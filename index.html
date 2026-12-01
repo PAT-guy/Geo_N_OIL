@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.65</title>
+<title>GeoExplorer V5.66</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -824,6 +824,7 @@ body.mobile-layout:not([data-mscreen="map"]) #guideBar{display:none;}
             <button data-val="passive">Marge passive</button>
             <button data-val="foreland">Avant-pays</button>
             <button data-val="aquitaine" title="Profondeurs modérées, orogenèse pyrénéenne, cas intermédiaire réel">Aquitaine</button>
+            <button data-val="fluvial" title="Grès de chenaux fluviatiles du Trias : la qualité du réservoir change brusquement d'un bloc à l'autre">Fluviatile</button>
           </div>
           <div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;">Niveau 3 : avancé</div>
           <div class="tg">
@@ -1445,6 +1446,7 @@ const BASIN_BRIEFS = {
   rift:      TR('📋 Bassin de rift : failles normales intenses, horsts et grabens, gradient thermique fort. Diversité structurale élevée. Bons réservoirs dans les flancs de horst.','📋 Rift basin: intense normal faulting, horsts and grabens, strong thermal gradient. High structural diversity. Good reservoirs on horst flanks.'),
   passive:   TR('📋 Marge passive : séquences progradantes, coin sédimentaire, possibilité de sel (évaporites). Réservoirs turbiditiques ou carbonatés de plateforme.','📋 Passive margin: prograding sequences, sedimentary wedge, possible salt (evaporites). Turbidite or shelf carbonate reservoirs.'),
   foreland:  TR('📋 Bassin d\'avant-pays : plissement compressif, anticlinaux en chevrons, chevauchements. Structures souvent bien définies mais profondeur variable.','📋 Foreland basin: compressional folding, chevron anticlines, thrusts. Structures are often well defined but depth varies.'),
+  fluvial: TR('📋 Bassin fluviatile (Trias continental) : le réservoir est un grès de chenaux sinueux au milieu d\'argiles de plaine d\'inondation. Un bloc dans un chenal a un très bon réservoir, le bloc voisin dans la plaine n\'en a presque pas : la qualité change brusquement, et l\'interpolation entre deux mesures est moins fiable qu\'ailleurs. La sismique 3D sur une zone révèle les chenaux. Profondeurs modérées, onshore.','📋 Fluvial basin (continental Triassic): the reservoir is a sandstone of sinuous channels in floodplain clays. A block in a channel has a very good reservoir, its neighbour on the plain almost none: quality changes abruptly and interpolation between two measurements is less reliable than elsewhere. 3D seismic over a zone reveals the channels. Moderate depths, onshore.'),
   aquitaine: TR('📋 Bassin d\'Aquitaine : profondeurs modérées (1300-2600m), failles et plis liés à l\'orogenèse pyrénéenne, sel triasique localisé. Onshore dominant avec une frange offshore (type Parentis). Bon cas intermédiaire entre Paris et Mer du Nord.','📋 Aquitaine Basin: moderate depths (1300-2600 m), faults and folds linked to the Pyrenean orogeny, localized Triassic salt. Mostly onshore with an offshore fringe (Parentis type). A good intermediate case between Paris and the North Sea.'),
   hydrogen:  TR('📋 Hydrogène naturel : socle ultramafique ou riche en fer qui fabrique de l\'hydrogène en continu (serpentinisation, radiolyse), couvert par des sills de dolérite ou des argilites, comme à Bourakébougou (Mali). L\'hydrogène fuit à travers la plupart des couvertures : seule une couverture excellente le garde. Le gaz est plus ou moins pur (azote, méthane) et se vend au kilo. Hypothèse de jeu : le champ se recharge un peu, donc la production plafonne à 20 % du débit initial ; la vraie vitesse de recharge est mal connue.','📋 Natural hydrogen: ultramafic or iron-rich basement that makes hydrogen continuously (serpentinization, radiolysis), covered by dolerite sills or claystones, as at Bourakébougou (Mali). Hydrogen leaks through most seals: only an excellent seal keeps it. The gas is more or less pure (nitrogen, methane) and sold by the kilogram. Game assumption: the field recharges a little, so output levels off at 20 % of the initial rate; the real recharge rate is poorly known.'),
   helium:    TR('📋 Hélium : craton archéen riche en uranium et en thorium, dont la désintégration produit de l\'hélium radiogénique qui monte et se piège sous le sel ou l\'anhydrite (Rukwa, Hugoton). Il arrive en faible proportion, mêlé à l\'azote et au méthane : la teneur décide du prix. Un gaz à 0,3 % ne se vend pas, un gaz à 8 % vaut une fortune. Le champ se vide comme un champ de gaz.','📋 Helium: Archaean craton rich in uranium and thorium, whose decay produces radiogenic helium that rises and is trapped under salt or anhydrite (Rukwa, Hugoton). It arrives in small proportions, mixed with nitrogen and methane: the concentration decides the price. A 0.3 % gas is not sold, an 8 % gas is worth a fortune. The field depletes like a gas field.'),
@@ -1799,6 +1801,48 @@ const BASIN_COLUMNS = {
     },
   },
 
+  // V5.66 : bassin fluviatile (Trias continental, type Chaunoy en Paris, Statfjord, Rotliegend fluvio-éolien) : le réservoir est un grès de chenaux sinueux au milieu d'argiles de plaine d'inondation.
+  fluvial: {
+    sequence: ['overburden','neutral_top','seal','reservoir','neutral_mid','source','evaporite','basement'],
+    deepResProb: 0.15,
+    thick: { overburden:[150,450], neutral_top:[150,450], seal:[100,300], reservoir:[30,90],
+             neutral_mid:[80,220], source:[60,160], evaporite:[80,260] },
+    pools: {
+      overburden: [
+        {id:'fl_alluv', name:TRN('Alluvions quaternaires','Quaternary alluvium'), lith:TRN('Sables, graviers et argiles de terrasse','Terrace sands, gravels and clays'), col:'#8B7355', light:'#b09070'},
+        {id:'fl_loess', name:TRN('Limons et loess','Loams and loess'), lith:TRN('Limons éoliens non consolidés','Unconsolidated aeolian loams'), col:'#9e8a60', light:'#c0aa70'},
+      ],
+      neutral_top: [
+        {id:'fl_craie',  name:TRN('Craie du Crétacé supérieur','Upper Cretaceous chalk'), lith:TRN('Calcaire micritique blanc, craie','White micritic limestone, chalk'), col:'#E0DCC8', light:'#f0eedd'},
+        {id:'fl_marl_j', name:TRN('Marnes et calcaires du Jurassique','Jurassic marls and limestones'), lith:TRN('Alternances marno-calcaires, non réservoir','Marl-limestone alternations, non-reservoir'), col:'#C8C4A0', light:'#e0dcc0'},
+      ],
+      seal: [
+        {id:'fl_lias_arg', name:TRN('Argiles du Lias','Lias clays'), lith:TRN('Argilite marine compacte, couverture régionale','Compacted marine claystone, regional seal'), col:'#3a4a5a', light:'#5a6a7a'},
+        {id:'fl_keup_arg', name:TRN('Argiles bariolées du Keuper','Keuper variegated clays'), lith:TRN('Argiles et marnes dolomitiques, peu perméables','Dolomitic clays and marls, low permeability'), col:'#6a5a68', light:'#8a7a88'},
+      ],
+      reservoir: [
+        {id:'fl_trias_ss',   name:TRN('Grès du Trias supérieur','Upper Triassic sandstone'), lith:TRN('Grès fluviatile du Trias, chenaux amalgamés','Triassic fluvial sandstone, amalgamated channels'), col:'#D0A868', light:'#e8c488'},
+        {id:'fl_statfjord',  name:TRN('Grès du Statfjord','Statfjord sandstone'), lith:TRN('Grès fluviatile du Trias supérieur au Jurassique inférieur','Upper Triassic to Lower Jurassic fluvial sandstone'), col:'#C99A54', light:'#e2b672'},
+        {id:'fl_rotliegend', name:TRN('Grès du Rotliegend','Rotliegend sandstone'), lith:TRN('Grès fluviatile et éolien du Permien, intercalations argileuses','Permian fluvial and aeolian sandstone with clay interbeds'), col:'#C4863A', light:'#e0a04a'},
+      ],
+      neutral_mid: [
+        {id:'fl_plaine', name:TRN('Argiles de plaine d\'inondation','Floodplain clays'), lith:TRN('Argiles rouges et silts, non réservoir','Red clays and silts, non-reservoir'), col:'#8a5a48', light:'#aa7a68'},
+        {id:'fl_silt',   name:TRN('Siltites du Trias','Triassic siltstones'), lith:TRN('Siltites à ciment argileux, très faible porosité','Siltstones with clay cement, very low porosity'), col:'#787868', light:'#989880'},
+      ],
+      source: [
+        {id:'fl_toarc',  name:TRN('Schistes carton du Toarcien','Toarcian black shales'), lith:TRN('Marnes noires marines, kérogène de type II','Marine black marls, type II kerogen'), col:'#1a1a2e', light:'#2a2a4e'},
+        {id:'fl_carb',   name:TRN('Argiles carbonifères','Carboniferous shales'), lith:TRN('Schistes noirs du Carbonifère, matière organique riche','Carboniferous black shales, rich organic matter'), col:'#2a3a20', light:'#3a4a30'},
+      ],
+      evaporite: [
+        {id:'fl_keuper', name:TRN('Sel du Keuper','Keuper salt'), lith:TRN('Halite et anhydrite du Trias supérieur','Upper Triassic halite and anhydrite'), col:'#F0E8F8', light:'#f8f0ff', mobileSalt:true},
+        {id:'fl_zech',   name:TRN('Évaporites du Zechstein','Zechstein evaporites'), lith:TRN('Anhydrite, halite et potasse du Permien supérieur','Upper Permian anhydrite, halite and potash'), col:'#E0C8E8', light:'#f0d8f8', mobileSalt:true},
+      ],
+      basement: [
+        {id:'fl_socle', name:TRN('Socle hercynien','Variscan basement'), lith:TRN('Granite et gneiss','Granite and gneiss'), col:'#2D1B00', light:'#4a3010'},
+      ],
+    },
+  },
+
   // Gulf Coast : le sel Louann (Jurassique) est tout en bas, sous la roche-mère
   // et le Norphlet, et c'est lui qui perce vers le haut (diapirs).
   gulf_coast: {
@@ -1896,6 +1940,26 @@ const GENERIC_TEMPLATES = {
 // structurale de continuer à corréler les couches par indice de position
 // sans réécriture plus large : seule la lithologie EXACTE change, pas la
 // structure (piège/réservoir/couverture/etc reste au même niveau partout).
+// V5.66 : CHENAUX. Dans un réservoir fluviatile, deltaïque ou turbiditique, le sable est rangé en chenaux sinueux entourés de plaine argileuse : la qualité change brusquement sur un bloc, pas de façon lisse.
+// Chaque monde tire quelques bandes sinueuses (largeur, amplitude et longueur d'onde selon le style) avec un générateur à part (graine + « chenaux » + style), donc le reste de la génération n'est pas décalé.
+// La qualité du faciès devient un mélange : plaine (peu de sable) ou chenal (bon réservoir), plus un liseré de levée autour du chenal.
+const CHAN_STYLES = {   // k : part de la qualité qui vient des chenaux (le reste garde le champ lisse d'origine) ; lo et hi : qualité de plaine et de chenal, a + b × champ lisse
+  fluvial:   { n:[2,4], w:[1.2,2.0], amp:[1.0,2.4], lam:[6,10],  lo:[.12,.15], hi:[.55,.45], drift:.25, k:1 },
+  deltaic:   { n:[3,5], w:[0.9,1.5], amp:[0.6,1.5], lam:[4,7],   lo:[.22,.20], hi:[.60,.50], drift:.35, k:.65 },
+  turbidite: { n:[2,3], w:[1.6,2.6], amp:[0.5,1.2], lam:[8,12],  lo:[.20,.20], hi:[.62,.50], drift:.15, k:.65 },
+};
+function chanStyleOf(layer){
+  if(!layer) return null; const t = (FRN(layer.lith||'')+' '+FRN(layer.name||''));
+  return /fluviatile|fluvial/i.test(t) ? 'fluvial' : /deltaï/i.test(t) ? 'deltaic' : /turbidit/i.test(t) ? 'turbidite' : /chenal/i.test(t) ? 'fluvial' : null;
+}
+function makeChannelField(style, gridSize, seedStr){
+  const S = CHAN_STYLES[style], r = makeRng(seedToInt(seedStr+'|chenaux|'+style)), rr = (a,b)=>a+(b-a)*r();
+  const nb = Math.round(rr(S.n[0], S.n[1]+0.99)), dirAng = rr(0, Math.PI), belts = [], sc = gridSize/12;
+  for(let i=0;i<nb;i++){ const ang = dirAng + rr(-0.35,0.35), dx = Math.cos(ang), dy = Math.sin(ang), nx = -dy, ny = dx, off = rr(-0.45,0.45)*gridSize, w = rr(S.w[0],S.w[1]), amp = rr(S.amp[0],S.amp[1])*(0.6+0.4*sc), lam = rr(S.lam[0],S.lam[1])*(0.7+0.3*sc), ph = rr(0,6.2832), dr = rr(-S.drift,S.drift), pts = [], L = gridSize*1.7;
+    for(let u=-L/2; u<=L/2; u+=0.25){ const lat = off + amp*Math.sin(6.2832*u/lam+ph) + dr*u*0.3; pts.push([gridSize/2 + u*dx + lat*nx, gridSize/2 + u*dy + lat*ny]); } belts.push({ pts, w }); }
+  return (x,y)=>{ let m = 0; for(const b of belts){ let d2 = 1e9; for(const q of b.pts){ const dd = (q[0]-x)*(q[0]-x)+(q[1]-y)*(q[1]-y); if(dd<d2) d2 = dd; } const d = Math.sqrt(d2), h = b.w/2, v = d<h ? 0.85+0.15*(1-d/h) : d<h+0.9 ? 0.85*Math.exp(-3*(d-h)) : 0; if(v>m) m = v; } return m; };
+}
+function chanBlend(style, f, sand){ const S = CHAN_STYLES[style], mix = (S.lo[0]+S.lo[1]*f)*(1-sand) + (S.hi[0]+S.hi[1]*f)*sand; return clamp((1-S.k)*f + S.k*mix, 0.03, 0.98); }
 function buildStratigraphy(basinType, rng, nVariants=1){
   const R = (a,b) => a + Math.floor(rng()*(b-a));
 
@@ -2183,6 +2247,7 @@ function generateGeology(gridSize, basinType, offshore, seed){
     // Bassins historiques réels, calibrés pour contraster avec les 6 ci-dessus
     // plutôt que pour dupliquer un profil déjà couvert.
     aquitaine: {saltP:.30,saltMax:2,fMin:1,fMax:3,aMin:2,aMax:4,dBase:1900,dRange:900, gMin:27,gRange:8, oRatio:.20,exhum:1.7},
+    fluvial:   {saltP:.20,saltMax:2,fMin:1,fMax:3,aMin:2,aMax:4,dBase:1700,dRange:800, gMin:26,gRange:8, oRatio:.35,exhum:1.5},
     gulf_coast:{saltP:.85,saltMax:3,fMin:2,fMax:5,aMin:1,aMax:2,dBase:3400,dRange:1800,gMin:26,gRange:9, oRatio:.80,exhum:1.0},
     permian:   {saltP:.30,saltMax:2,fMin:1,fMax:3,aMin:2,aMax:4,dBase:1900,dRange:1400,gMin:28,gRange:8, oRatio:0,  exhum:1.3},
     hydrogen:  {saltP:.05,saltMax:1,fMin:1,fMax:3,aMin:2,aMax:4,dBase:700, dRange:1300,gMin:25,gRange:8, oRatio:0,  exhum:1.2},
@@ -2267,6 +2332,8 @@ function generateGeology(gridSize, basinType, offshore, seed){
   // points de contrôle) grandit avec sizeScale pour garder des patches de
   // taille comparable, donc plus de patches distincts sur une grande carte.
   const resFacies = smoothField(gridSize, Math.round(4*structScale), rng);
+  const chanFields = {};   // un champ de chenaux par style, créé à la première utilisation
+  const chanSeed = String(seed ?? '');
   const sourceFacies = smoothField(gridSize, Math.round(5*structScale), rng);
   const sealFacies = smoothField(gridSize, Math.round(6*sizeScale), rng);
   // Champ à basse fréquence pour délimiter les provinces lithostratigraphiques
@@ -2390,7 +2457,9 @@ function generateGeology(gridSize, basinType, offshore, seed){
       const isGas = maturityClass==='Surmature (gaz)';
 
       // Facteurs du système pétrolier
-      const resFaciesVal = resFacies(x,y);
+      let resFaciesVal = resFacies(x,y), chanInfo = null;
+      { const cs = (reservoirIdx>=0 && !inSalt && !RESOURCE_BASINS[basinType]) ? chanStyleOf(localStrat[reservoirIdx]) : null;
+        if(cs){ const fld = chanFields[cs] || (chanFields[cs] = makeChannelField(cs, gridSize, chanSeed)), sand = fld(x,y); chanInfo = { style:cs, sand:+sand.toFixed(3) }; resFaciesVal = chanBlend(cs, resFaciesVal, sand); } }
       const srcFaciesVal = sourceFacies(x,y);
       const srcAbsent = !!(sourceIdx>=0 && localStrat[sourceIdx]?.hiatus); // province sans roche-mère profonde : rien n'est généré ici
       // Roche-mère superficielle AU-DESSUS du réservoir (Kimmeridge sur Brent) : elle ne charge pas vers le bas, sauf là où une faille de grand
@@ -2473,7 +2542,7 @@ function generateGeology(gridSize, basinType, offshore, seed){
         id, x, y, horizons, topOfReservoir, tempAtRes, tempAtSrc, pressureRes,
         maturity, maturityClass, isGas, res: RESOURCE_BASINS[basinType] || null,
         gradient, exhumation, paleoTemp, srcTopDepth, // exposés pour les quiz générés (Rock-Eval, Maturation) : aucun effet sur la géologie
-        trapFactor, trapKind, resFactor, sealFactor, genStrength, trueQuality, upperGen, faultJuxt, faultRole, faultInfo, faultAz,
+        trapFactor, trapKind, resFactor, sealFactor, genStrength, trueQuality, upperGen, faultJuxt, faultRole, faultInfo, faultAz, chan:chanInfo,
         resThicknessLocal, inSalt, faultThrow, isOffshore, provinceIdx, srcAbsent,
       });
     }
@@ -2631,7 +2700,7 @@ function generateGeology(gridSize, basinType, offshore, seed){
     return {
       id:b.id, x:b.x, y:b.y,
       el: null,
-      trueProbability, trueQuality:b.trueQuality, isGas:b.isGas, res:b.res,
+      trueProbability, trueQuality:b.trueQuality, isGas:b.isGas, res:b.res, chan:b.chan || null,
       horizons:b.horizons,
       topOfReservoir:b.topOfReservoir, tempAtRes:b.tempAtRes, tempAtSrc:b.tempAtSrc, pressureRes:b.pressureRes,
       maturity:b.maturity, maturityClass:b.maturityClass,
@@ -2795,6 +2864,18 @@ function vipWellEur(b){
   const res = b.horizons && b.horizons.find(h=>h.role==='reservoir'); if(!res) return null; const e = b.estimate || {};
   const q = e.quality!==undefined ? e.quality : 50, h = (res.thickness||40)*VIP_PRIOR.H.k, q0 = (q/100)*h*PROD_BASE*METHODS.vertical.prodMult*prodSite(b);
   let eur = 0; for(let m=0;m<300;m++){ const x = q0*declineFactor(m); if(x<5) break; eur += x; } return eur;
+}
+// V5.66 : ce que les études disent des chenaux. La sismique 3D les voit comme des corps d'amplitude (écart-type de 0,2 sur la teneur en sable), une sismique 2D les croise sans les cartographier (0,35), un forage les confirme (0,05). Sans étude : rien. La vérité (b.chan.sand) n'est jamais montrée avant forage.
+function chanEst(b){
+  if(!b.chan) return null; const t = vipTier(b), sd = t.drilled ? 0.05 : t.s3d ? 0.2 : t.s2d ? 0.35 : null; if(sd===null) return null;
+  return { est: clamp(b.chan.sand + sd*gauss(SR('chan', b.id)), 0, 1), sd };
+}
+function chanLabel(est){ return est>=0.6 ? TR('Dans un chenal (probable)','Inside a channel (probable)') : est>=0.25 ? TR('Bordure de chenal ou levée','Channel margin or levee') : TR('Plaine d\'inondation (peu de sable)','Floodplain (little sand)'); }
+function chanHtml(b){
+  if(G.simple || !b.chan) return ''; const c = chanEst(b); if(!c) return '';
+  const nm = { fluvial:TR('fluviatile','fluvial'), deltaic:TR('deltaïque','deltaic'), turbidite:TR('turbiditique','turbidite') }[b.chan.style];
+  return `<div class="ps-section">${TR('Faciès de chenal','Channel facies')}</div>` + infoRow(TR(`Réservoir ${nm}`,`${nm[0].toUpperCase()+nm.slice(1)} reservoir`), chanLabel(c.est)) +
+    `<div style="font-size:11px;color:var(--muted);margin:-2px 0 4px;">${TR(`Teneur en sable estimée ${Math.round(c.est*100)} % (± ${Math.round(c.sd*165)} points environ). Le sable est rangé en chenaux sinueux : la qualité du réservoir peut changer brusquement d'un bloc au suivant, et l'interpolation entre deux mesures est moins fiable ici qu'ailleurs. La sismique 3D sur une zone cartographie les chenaux.`,`Estimated sand content ${Math.round(c.est*100)} % (± about ${Math.round(c.sd*165)} points). The sand is arranged in sinuous channels: reservoir quality can change abruptly from one block to the next, and interpolation between two measurements is less reliable here than elsewhere. 3D seismic over a zone maps the channels.`)}</div>`;
 }
 function vipHtml(b){
   if(G.simple || isRes() || b.dryHole || (b.studyLevel||0) < 1) return '';
@@ -3215,9 +3296,12 @@ const GEO = (()=>{
 })();
 const GS_MODEL = { m:'gauss', a:3.3 };
 const GS_Z_LEV = 1;   // poids de la variance d'estimation de la tendance dans l'écart-type krigé de la profondeur (V5.45 ; mesuré : couverture à 90 % de 87 % à 92 % sur 1 539 blocs, 5 bassins)
+// V5.66 : qualité réservoir en chenaux fluviatiles : portée plus courte et pépite de 0,20 (mesuré : l'ancien modèle couvrait 80 % au lieu de 90 % dans le bassin fluviatile, celui-ci 90 %)
+// (appliqué seulement si au moins 30 % des blocs sont en réservoir fluviatile : en deltaïque ou turbiditique l'ancien modèle couvrait déjà 90 à 96 %)
+const GS_Q_CHAN_MODEL = { m:'gauss', a:2.6, nug:0.20 };
 const GS_F_MODEL = { m:'gauss', a:3.8, nug:0.05 };
 let GS_Z_MODEL = { m:'gauss', a:3.3, nug:0.08 };   // modèle de la profondeur du toit (V5.31) : variogramme empirique des résidus de profondeur sur 8 bassins ≈ gaussien de portée 3,3 à 3,6 avec une pépite d'environ 0,08 ; validé : rmsZ 1,01 (idéal 1)
-const GS_Q = { hydrogen:[28,10], helium:[30,10], permian:[30,10], paris:[40,14], rift:[29,10.5], aquitaine:[28,9.5], passive:[30,10.3], north_sea:[22,7.7], gulf_coast:[15.6,5.4], foreland:[32,12] };   // moyenne et écart-type de la qualité réservoir, mesurés par bassin
+const GS_Q = { hydrogen:[28,10], helium:[30,10], permian:[30,10], paris:[40,14], rift:[29,10.5], aquitaine:[28,9.5], fluvial:[25,11.5], passive:[30,10.3], north_sea:[22,7.7], gulf_coast:[15.6,5.4], foreland:[32,12] };   // moyenne et écart-type de la qualité réservoir, mesurés par bassin
 const gsQStat = () => GS_Q[G.basinType] || [29,10];
 let GS_VAL_UNC = false; try { GS_VAL_UNC = localStorage.getItem('geoexplorer_krgunc')==='1'; } catch(e){}   // V5.59 : hachures d'incertitude par-dessus les couches de valeur (qualité, profondeur), éteintes par défaut
 let GS_UNC_ON = false, GS_UNC_CACHE = { sig:'', v:null }, GS_KRG = '', GS_MODE = '';   // GS_MODE : bouton Cartes ('' éteint, 'unc' incertitude, 'q' qualité, 'z' profondeur) ; GS_UNC_ON et GS_KRG en découlent   // GS_KRG : couche de krigeage affichée sur la carte ('' aucune, 'q' qualité, 'z' profondeur)
@@ -3274,7 +3358,7 @@ function gsKrigeFit(data, tg, sd0, opt){
 }
 let GS_SURF_CACHE = {};
 const GS_SURF = {
-  q: { data:()=>{ const [mu,sd0]=gsQStat(), d=[]; blocks.forEach(b=>{ const e=b.estimate; if(e && e.quality!==undefined) d.push({ x:b.x, y:b.y, v:e.quality, sd:Math.max(1,(e.qualErr||0)/Math.sqrt(3)), id:b.id }); }); return { d, sd0, opt:{ mean:mu } }; },
+  q: { data:()=>{ const [mu,sd0]=gsQStat(), d=[]; blocks.forEach(b=>{ const e=b.estimate; if(e && e.quality!==undefined) d.push({ x:b.x, y:b.y, v:e.quality, sd:Math.max(1,(e.qualErr||0)/Math.sqrt(3)), id:b.id }); }); const chan = blocks.length && blocks.filter(b=>b.chan && b.chan.style==='fluvial').length/blocks.length > 0.3; return { d, sd0, opt: chan ? { mean:mu, model:GS_Q_CHAN_MODEL } : { mean:mu } }; },
        unit:'/100', fmt:v=>String(Math.round(v)), lo:0, hi:100 },
   z: { data:()=>{ const d=[]; blocks.forEach(b=>{ const e=b.estimate; if(e && e.depth!==undefined) d.push({ x:b.x, y:b.y, v:e.depth, sd:Math.max(5,(e.depthErr||0)/Math.sqrt(3)), id:b.id }); }); const m=d.length?d.reduce((t,p)=>t+p.v,0)/d.length:1500, sv=d.length>2?Math.sqrt(d.reduce((t,p)=>t+(p.v-m)**2,0)/d.length):0; return { d, sd0:Math.max(80,0.06*m,0.6*sv), opt:{ trend:true, model:GS_Z_MODEL, lev:GS_Z_LEV } }; },
        unit:' m', fmt:v=>String(Math.round(v/10)*10), lo:null, hi:null },
@@ -6412,6 +6496,7 @@ function renderGeoPanel(b){
   }
   html += vipHtml(b);
   html += fracNeighHtml(b);
+  html += chanHtml(b);
 
   // Carotte
   if(e?.core){
@@ -9126,7 +9211,7 @@ function formatM(v){
   if(v>=1e3) return s+(v/1e3).toFixed(0)+'\u00a0k$';
   return s+v.toFixed(0)+'\u00a0$';
 }
-const BASIN_NAMES = {random:TR('Bassin aléatoire','Random basin'), paris:TR('Bassin parisien','Paris Basin'), rift:TR('Bassin de rift','Rift basin'), passive:TR('Marge passive','Passive margin'), foreland:'Avant-pays', aquitaine:TR('Bassin aquitain','Aquitaine Basin'), north_sea:TR('Mer du Nord','North Sea'), gulf_coast:'Gulf Coast', hydrogen:TR('Hydrogène naturel','Natural hydrogen'), helium:TR('Hélium','Helium'), permian:TR('Bassin permien','Permian Basin')};
+const BASIN_NAMES = {random:TR('Bassin aléatoire','Random basin'), paris:TR('Bassin parisien','Paris Basin'), rift:TR('Bassin de rift','Rift basin'), passive:TR('Marge passive','Passive margin'), foreland:'Avant-pays', aquitaine:TR('Bassin aquitain','Aquitaine Basin'), fluvial:TR('Bassin fluviatile (Trias)','Fluvial basin (Triassic)'), north_sea:TR('Mer du Nord','North Sea'), gulf_coast:'Gulf Coast', hydrogen:TR('Hydrogène naturel','Natural hydrogen'), helium:TR('Hélium','Helium'), permian:TR('Bassin permien','Permian Basin')};
 const MODE_NAMES = {decouverte:TR('Découverte','Discovery'), junior:TR('Géologue junior','Junior geologist'), expert:TR('Géologue senior','Senior geologist'), tp:TR('Mode TP','Practice mode'), sandbox:TR('Bac à sable','Sandbox'), expedition:TR('Grande exploration','Grand exploration'), h2he:TR('Hydrogène et hélium','Hydrogen and helium')};
 
 // =====================================================================
@@ -9575,6 +9660,7 @@ const REALITY_ENTRIES = [
   {tag:'repere', term:TR('Roche-mère du Wolfcamp','Wolfcamp source rock'), def:TR('Repère réel : TOC de 1 à 3 % en carotte, jusqu\'à 6 à 8 % dans les faciès siliceux, maxima publiés de 8 à 10 % (IHS Markit, Colorado School of Mines, Hart Energy). Dans le jeu : TOC généré de 0,2 à 8,7 %, seuil d\'exploitation en frac de 1,5 %. Tmax : immature sous 435 °C, fenêtre à huile de 435 à 455 (type II), gaz au-delà de 470 ; le jeu place le gaz dès 460, un peu tôt.','Real benchmark: TOC of 1 to 3 % in core, up to 6 to 8 % in siliceous facies, published maxima of 8 to 10 % (IHS Markit, Colorado School of Mines, Hart Energy). In the game: generated TOC from 0.2 to 8.7 %, frac exploitation threshold of 1.5 %. Tmax: immature below 435 °C, oil window 435 to 455 (type II), gas beyond 470; the game puts gas from 460, slightly early.')},
   {tag:'jeu', term:'BSW', def:TR('Basic Sediment and Water : part d\'eau et de sédiments dans le liquide produit. Le rapport eau-huile (WOR) vaut BSW / (1 − BSW) : à 50 % de BSW, un baril d\'huile s\'accompagne d\'un baril d\'eau, à 90 % de neuf. Dans le jeu, l\'eau produite coûte du levage, du traitement et de l\'évacuation, et le BSW monte avec le temps (percée d\'eau). Repères réels sourcés : voir les entrées « Eau produite » et « Coût de l\'eau ».','Basic Sediment and Water: share of water and sediment in the produced liquid. The water-oil ratio (WOR) equals BSW / (1 − BSW): at 50 % BSW one barrel of oil comes with one barrel of water, at 90 % nine. In the game, produced water costs lifting, treatment and disposal, and BSW rises over time (water breakthrough). Sourced real benchmarks: see the “Produced water” and “Cost of water” entries.')},
   {tag:'jeu', term:TR('Injection d\'eau usée (SWD)','Saltwater disposal (SWD)'), def:TR('Puits qui réinjecte l\'eau produite dans une formation profonde. Coûteux à construire, bon marché à exploiter : il vaut le coup quand le volume d\'eau est grand, comme sur un bassin de shale.','A well that reinjects produced water into a deep formation. Costly to build, cheap to run: worth it when water volumes are large, as in a shale basin.')},
+  {term:TR('Chenal fluviatile, deltaïque ou turbiditique','Fluvial, deltaic or turbidite channel'), def:TR('Dans ces réservoirs le sable est rangé en bandes sinueuses (chenaux) entourées d\'argile de plaine d\'inondation ou de talus. Un bloc dans un chenal a un très bon réservoir, le bloc voisin hors du chenal presque aucun : la qualité change brusquement, pas progressivement. Conséquences : l\'interpolation entre deux mesures est moins fiable (le jeu élargit les intervalles), un forage dans la plaine peut être sec à côté d\'un chenal productif, et la sismique 3D sur une zone est le moyen de cartographier les chenaux. Le bassin fluviatile du Trias en est le cas d\'école.','In these reservoirs the sand is arranged in sinuous bands (channels) surrounded by floodplain or slope clay. A block inside a channel has a very good reservoir, its neighbour outside almost none: quality changes abruptly, not gradually. Consequences: interpolation between two measurements is less reliable (the game widens the intervals), a well on the floodplain can be dry next to a productive channel, and 3D seismic over a zone is the way to map the channels. The Triassic fluvial basin is the textbook case.')},
   {term:TR('Fermeture et point de fuite','Closure and spill point'), def:TR('Un piège structural est un haut fermé : le toit du réservoir descend de tous les côtés. Le point de fuite (spill point) est le col le plus bas par lequel les hydrocarbures s\'échapperaient ; la fermeture est la hauteur entre le sommet et ce col, et la colonne d\'hydrocarbures ne peut pas dépasser cette hauteur. Une coupe 2D n\'en voit qu\'une direction ; la sismique 3D sur une zone la cartographie. Une fermeture qui touche le bord de la zone n\'est pas prouvée : élargissez la zone.','A structural trap is a closed high: the reservoir top dips away on all sides. The spill point is the lowest saddle through which hydrocarbons would escape; the closure is the height between the crest and that saddle, and the hydrocarbon column cannot exceed it. A 2D section sees one direction only; 3D seismic over a zone maps it. A closure that touches the zone edge is not proven: widen the zone.')},
   {term:TR('Haut large et sommet (gravimétrie)','Broad high and crest (gravity)'), def:TR('La gravimétrie signale un haut structural quand la position du bloc, pendage régional retiré, dépasse 0,2. Un haut est large (2 à 5 blocs de rayon) alors que la fermeture d\'un piège en est le cœur : un haut sur trois à quatre est un piège utile. Le sommet est le bloc le plus haut de son voisinage de 5 × 5 blocs : un sommet sur deux est un piège utile (sauf dans un rift, où les failles dominent).','Gravity flags a structural high when the block\'s position, regional dip removed, exceeds 0.2. A high is broad (2 to 5 blocks of radius) whereas a trap\'s closure is its core: about one high in three or four is a useful trap. The crest is the highest block of its 5 × 5-block neighbourhood: about one crest in two is a useful trap (except in a rift, where faults dominate).')},
   {tag:'loi', term:TR('Intervalle à 90 % (« 9 fois sur 10 »)','90 % interval (“9 times out of 10”)'), def:TR('Fourchette qui doit contenir la vraie valeur 9 fois sur 10 : la valeur estimée plus ou moins 1,645 écart-type. Le jeu la vérifie contre la vérité cachée (couverture d\'environ 90 % pour la profondeur krigée). Dix fois sur dix serait trompeur : une fois sur dix la vraie valeur sort de la fourchette. Dans l\'industrie, le P90 désigne le cas bas (dépassé 9 fois sur 10), ce qui est le contraire de l\'intuition d\'un débutant.','A range that must contain the true value 9 times out of 10: the estimated value plus or minus 1.645 standard deviations. The game checks it against the hidden truth (coverage of about 90 % for the kriged depth). Ten out of ten would be misleading: one time in ten the true value falls outside. In the industry P90 means the low case (exceeded 9 times out of 10), the opposite of a beginner\'s intuition.')},
@@ -9638,7 +9724,7 @@ document.querySelectorAll('.menu-tab').forEach(tab=>{
 });
 
 // ── Accueil simple / personnalisé ──
-const QUICK_BASINS = [['random',TR('🎲 Aléatoire (libre)','🎲 Random (free)')],['paris',TR('Parisien · débutant','Paris Basin · beginner')],['rift',TR('Rift · intermédiaire','Rift · intermediate')],['passive',TR('Marge passive · intermédiaire','Passive margin · intermediate')],['foreland',TR('Avant-pays · intermédiaire','Foreland · intermediate')],['aquitaine',TR('Aquitaine · intermédiaire','Aquitaine · intermediate')],['north_sea',TR('Mer du Nord · avancé','North Sea · advanced')],['gulf_coast',TR('Gulf Coast · avancé','Gulf Coast · advanced')],['permian',TR('Permien · shale et eau','Permian · shale and water')],['hydrogen',TR('Hydrogène · socle ultramafique','Hydrogen · ultramafic basement')],['helium',TR('Hélium · craton sous le sel','Helium · craton under salt')]];
+const QUICK_BASINS = [['random',TR('🎲 Aléatoire (libre)','🎲 Random (free)')],['paris',TR('Parisien · débutant','Paris Basin · beginner')],['rift',TR('Rift · intermédiaire','Rift · intermediate')],['passive',TR('Marge passive · intermédiaire','Passive margin · intermediate')],['foreland',TR('Avant-pays · intermédiaire','Foreland · intermediate')],['aquitaine',TR('Aquitaine · intermédiaire','Aquitaine · intermediate')],['fluvial',TR('Fluviatile · intermédiaire','Fluvial · intermediate')],['north_sea',TR('Mer du Nord · avancé','North Sea · advanced')],['gulf_coast',TR('Gulf Coast · avancé','Gulf Coast · advanced')],['permian',TR('Permien · shale et eau','Permian · shale and water')],['hydrogen',TR('Hydrogène · socle ultramafique','Hydrogen · ultramafic basement')],['helium',TR('Hélium · craton sous le sel','Helium · craton under salt')]];
 (function initQuickHome(){
   const sel = document.getElementById('quickBasin'); if(!sel) return;
   // bandeau de premier lancement : visible tant qu'aucune partie n'a été lancée et que le joueur ne l'a pas écarté
@@ -13311,6 +13397,8 @@ html.no-anim .dra.ok .oil{transform:scaleY(1);} html.no-anim .dra.dry .dryx{opac
     for(let y=M.rect.y0;y<=M.rect.y1;y++) for(let x=M.rect.x0;x<=M.rect.x1;x++){ const b = byXY(x,y), v = b && depthOf(b)!==null ? depthOf(b) : M.mean;
       s += `<rect class="z3d-blk" data-id="${b?b.id:''}" x="${px(x-0.5).toFixed(1)}" y="${py(y-0.5).toFixed(1)}" width="${CS}" height="${CS}" fill="${rgb(cmap(t(v)))}" fill-opacity="0.55" stroke="var(--line)" stroke-width="0.6" style="cursor:pointer"><title>(${x},${y}) ${f0(v)} m</title></rect>`;
       if(x===M.rect.x0) s += `<text x="${ox-4}" y="${(py(y)+3).toFixed(1)}" text-anchor="end" font-size="9" fill="var(--muted)">${y}</text>`; if(y===M.rect.y0) s += `<text x="${px(x).toFixed(1)}" y="${oy-8}" text-anchor="middle" font-size="9" fill="var(--muted)">${x}</text>`; }
+    // V5.66 : corps de sable estimés (chenaux), en ocre, sur les blocs à réservoir de chenal
+    for(let y=M.rect.y0;y<=M.rect.y1;y++) for(let x=M.rect.x0;x<=M.rect.x1;x++){ const b = byXY(x,y), c = b ? chanEst(b) : null; if(c && c.est>0.2) s += `<rect x="${px(x-0.5).toFixed(1)}" y="${py(y-0.5).toFixed(1)}" width="${CS}" height="${CS}" fill="#d9902a" fill-opacity="${(0.10+0.5*c.est).toFixed(2)}" pointer-events="none"/>`; }
     // chance de fermeture par bloc : teinte verte et pourcentage sur les blocs à 10 % ou plus (hors fermeture déjà dessinée)
     { const pc = closProbs(M); for(let y=M.rect.y0;y<=M.rect.y1;y++) for(let x=M.rect.x0;x<=M.rect.x1;x++){ const b = byXY(x,y), p = b ? pc[b.id] : undefined; if(p!==undefined && p>=0.10){ s += `<rect x="${px(x-0.5).toFixed(1)}" y="${py(y-0.5).toFixed(1)}" width="${CS}" height="${CS}" fill="#2e9e5b" fill-opacity="${(0.12+0.35*p).toFixed(2)}" pointer-events="none"/>`; if(CS>=34) s += `<text x="${px(x).toFixed(1)}" y="${(py(y)+CS/2-3).toFixed(1)}" text-anchor="middle" font-size="9" fill="var(--text)" pointer-events="none">${Math.round(p*20)*5} %</text>`; } } }
     // fermetures : cases du maillage sous le point de fuite
@@ -13369,6 +13457,7 @@ html.no-anim .dra.ok .oil{transform:scaleY(1);} html.no-anim .dra.dry .dryx{opac
     rows.push([TR('Toit du réservoir','Reservoir top'), d!==null ? `${f0(d)} m ± ${f0(e.depthErr||35)} m` : '–']);
     rows.push([TR('Position','Position'), cl ? TR(`<b>Dans la fermeture ${c}</b> : ${f0(cl.spill-d)} m sous le point de fuite (${f0(cl.spill)} m), colonne possible jusqu'à ${f0(cl.height)} m au sommet`,`<b>Inside closure ${c}</b>: ${f0(cl.spill-d)} m below the spill point (${f0(cl.spill)} m), column up to ${f0(cl.height)} m at the crest`) : TR('Hors des fermetures repérées sur cette zone (la structure peut fuir par les bords de la zone)','Outside the closures found in this zone (the structure may leak past the zone edge)')]);
     { const pc = closProbs(M)[b.id]; if(pc!==undefined && (pc>=0.02 || cl)) rows.push([TR('Chance d\'être dans une fermeture','Chance of being inside a closure'), `${Math.round(pc*20)*5} % <span style="color:var(--muted);font-size:11px;">${TR('(erreur de profondeur rejouée 40 fois, étalonnée)','(depth error replayed 40 times, calibrated)')}</span>`]); }
+    { const ce = chanEst(b); if(ce) rows.push([TR('Faciès de chenal','Channel facies'), `${chanLabel(ce.est)} <span style="color:var(--muted);font-size:11px;">(${Math.round(ce.est*100)} % de sable)</span>`]); }
     if(e.prob!==undefined) rows.push([TR('Probabilité','Probability'), `${pct(e.prob)} ± ${pct(e.probErr||0)}`]);
     if(e.amplitude) rows.push([TR('Amplitude (DHI)','Amplitude (DHI)'), `${e.amplitude}${st && st.result && st.result.dhiMisleading && LAB && LAB.truth ? ' ⚠' : ''}`]);
     if(e.quality!==undefined) rows.push([TR('Qualité réservoir','Reservoir quality'), `${f0(e.quality)}/100 ± ${f0(e.qualErr||0)}`]);
