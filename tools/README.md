@@ -450,6 +450,16 @@ Suite de la mesure V5.51 (le sommet d'un anticlinal utile n'apparaît que dans 3
 
 Test : `coupe_fermeture.js` (zone et bouton sur un piège anticlinal réel, perpendiculaire passant par le bloc du sommet, rien sans sommet fermé).
 
+## V5.56 : volume en place avec intervalle « 9 fois sur 10 »
+
+La fiche du bloc (hors modes simples, hors puits secs, huile et gaz seulement) affiche le volume en place si le piège est plein : STOIIP en millions de barils ou GIIP en milliards de pieds cubes, avec médiane et intervalle à 90 %, le facteur qui pèse le plus dans l'incertitude, et l'étude qui le réduit. Volume = surface du piège × épaisseur utile × porosité × saturation en hydrocarbures / Bo (ou Bg). La probabilité de succès reste séparée.
+
+Vérité cachée par bloc : surface du piège (fraction du bloc de 25 km², tirée avec `SR('vipA', id)` : aucune carte existante ne change), épaisseur utile, porosité et saturation de la géologie du bloc. Estimation : quatre lois log-normales indépendantes, a priori régional (mesuré sur 7 300 blocs de 16 mondes : la surface varie d'un facteur 17 d'un bloc à l'autre, les trois autres facteurs bien moins), resserrées par les études (inférence bayésienne). Le volume est donc log-normal, médiane et intervalle sont exacts, sans tirage aléatoire. Le bruit de mesure est un tirage fixe par bloc et par facteur : refaire une étude ne retire pas le hasard.
+
+Calibration (`volume_en_place.js`, 4 mondes, environ 2 800 blocs par niveau) : l'intervalle couvre la vérité dans 90,8 % (gravimétrie seule), 90,6 % (2D), 89,8 % (3D), 90,7 % (diagraphies), 91,1 % (carotte). Largeur moyenne : ×15,5, ×8,6, ×4,8, ×3,7, ×3,6. La surface du piège porte l'essentiel de l'incertitude ; il faut un forage de délinéation pour la fixer, ce qui est réaliste. Un coefficient de 1,03 sur l'écart-type corrige la troncature du tirage de surface.
+
+Limite assumée : ce volume n'alimente pas l'économie du jeu, qui reste portée par qualité × épaisseur × PROD_BASE. Il donne l'ordre de grandeur et l'incertitude, pas la production. Hydrogène et hélium n'ont pas de volume en place (autre système).
+
 ## V5.55 : sauvegarde automatique, partie reprise à la réouverture
 
 La partie se sauvegarde toute seule (au plus toutes les 10 s, et au masquage ou à la fermeture de la page), dans une copie à part de la sauvegarde manuelle : le point de retour manuel n'est jamais écrasé. À l'accueil, « Reprendre la partie » charge la plus récente des deux ; si la manuelle est plus ancienne, un second bouton la propose. Une partie terminée ou abandonnée efface la sauvegarde automatique, une nouvelle partie aussi.

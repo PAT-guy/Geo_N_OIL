@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.55</title>
+<title>GeoExplorer V5.56</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -2707,6 +2707,55 @@ function seis3dFalseRate(){ return clamp((SEIS3D_FALSE_BASE[G.mode] ?? 0.18)*unc
 // médiocre, jusqu'à 83 % pour un très bon.
 function hcSaturationOf(b){
   return clamp(0.50 + (b.trueQuality ?? 50)*0.0035, 0.50, 0.85);
+}
+
+// VOLUME EN PLACE (V5.56) : huile (millions de barils au stock tank, STOIIP) ou gaz (milliards de pieds cubes, GIIP) contenus dans le piège s'il est plein.
+// V = surface du piège × épaisseur utile × porosité × saturation en hydrocarbures / facteur volumétrique. C'est un volume SI le piège existe : la probabilité de succès reste à part.
+// Vérité cachée par bloc : la surface du piège (fraction du bloc, tirée à part de la graine : les cartes existantes ne changent pas), l'épaisseur, la porosité et la saturation de la géologie du bloc.
+// Estimation : chaque facteur est une loi log-normale, a priori régional, resserrée par les études faites (inférence bayésienne : l'intervalle à 90 % couvre donc la vérité 9 fois sur 10).
+// Les facteurs sont indépendants et log-normaux, donc le volume l'est aussi : médiane et intervalle sont exacts, sans tirage aléatoire. N'alimente PAS l'économie du jeu (qui reste portée par qualité × épaisseur).
+const VIP_BLOCK_KM2 = 25, VIP_FILL_MED = 0.15, VIP_FILL_SD = 0.9, VIP_BO = 1.2, VIP_BG = 0.0045;
+// A priori régionaux = distribution réelle du générateur (mesurée sur 7 300 blocs de 16 mondes) : la surface varie d'un facteur 17 d'un bloc à l'autre, l'épaisseur utile, la porosité et la saturation beaucoup moins.
+const VIP_PRIOR = { A:{ med:3.6, sd:0.84 }, H:{ k:0.81, sd:0.15 }, P:{ med:11.2, sd:0.30 }, S:{ med:0.60, sd:0.06 } };
+function vipTruth(b){
+  const res = b.horizons && b.horizons.find(h=>h.role==='reservoir'); if(!res || isRes() || b.res || (res.thicknessLocal||0) < 3) return null;
+  const fill = clamp(VIP_FILL_MED*Math.exp(VIP_FILL_SD*gauss(SR('vipA', b.id))), 0.02, 0.6), ntg = clamp(1-(res.vshale||0)/100, 0.3, 0.95);
+  return { A: VIP_BLOCK_KM2*fill, H: res.thicknessLocal*ntg, P: res.porosity, S: hcSaturationOf(b), nominal: res.thickness };
+}
+function vipVolume(a, b, gas){ const m3 = a.A*1e6*a.H*(a.P/100)*a.S; return gas ? m3/VIP_BG*35.3147/1e9 : m3/VIP_BO*6.2898/1e6; }
+function vipTier(b){
+  const t = new Set(b.studies.map(q=>q.type)), e = b.estimate || {}, drilled = !!(b.well || b.dryHole);
+  return { drilled, logs: b.studyLevel>=4 || drilled, core: !!e.core, s3d: t.has('seismic3d'), s2d: t.has('seismic2d'), grav: t.has('gravity') || b.studyLevel>=1, q: e.quality!==undefined ? e.qualErr : null };
+}
+// Un facteur : a priori (μp, σp) en log, mesure éventuelle de bruit sm ; le bruit de mesure est un tirage fixe par bloc et par facteur (refaire la même étude ne le change pas).
+function vipFactor(name, b, truth, prior, sm){
+  let mu = Math.log(prior.med), sd = prior.sd;
+  if(sm){ const y = Math.log(truth) + sm*gauss(SR('vipm'+name, b.id)), pp = 1/(sd*sd), pm = 1/(sm*sm); mu = (mu*pp + y*pm)/(pp+pm); sd = Math.sqrt(1/(pp+pm)); }
+  return { mu, sd, measured: !!sm };
+}
+function vipEstimate(b){
+  const T = vipTruth(b); if(!T) return null; const t = vipTier(b), gas = !!(b.isGas || (b.estimate && b.estimate.isGas));
+  const sA = t.drilled ? 0.4 : t.s3d ? 0.35 : t.s2d ? 0.7 : t.grav ? 1.5 : null;
+  const sH = t.logs ? 0.08 : t.s3d ? 0.3 : t.s2d ? 0.35 : null;
+  const sP = t.core ? 0.05 : t.logs ? 0.1 : t.q!=null ? Math.max(0.08, t.q*0.33/Math.max(4, 2+(b.estimate.quality||50)*0.33)) : null;
+  const sS = t.core ? 0.08 : t.logs ? 0.12 : null;
+  const F = { A: vipFactor('A', b, T.A, VIP_PRIOR.A, sA), H: vipFactor('H', b, T.H, { med:T.nominal*VIP_PRIOR.H.k, sd:VIP_PRIOR.H.sd }, sH), P: vipFactor('P', b, T.P, VIP_PRIOR.P, sP), S: vipFactor('S', b, T.S, VIP_PRIOR.S, sS) };
+  const unitK = gas ? 35.3147/1e9/VIP_BG : 6.2898/1e6/VIP_BO, mu = Math.log(1e6*0.01*unitK) + F.A.mu + F.H.mu + F.P.mu + F.S.mu, v = F.A.sd**2 + F.H.sd**2 + F.P.sd**2 + F.S.sd**2, sd = Math.sqrt(v)*1.03;  // 1,03 : a priori de surface tronqué aux deux bouts dans le générateur, la vérité sort un peu plus souvent qu'une loi log-normale pure
+  const share = Object.fromEntries(Object.entries(F).map(([k,f])=>[k, f.sd**2/v]));
+  return { gas, p50: Math.exp(mu), lo: Math.exp(mu-1.645*sd), hi: Math.exp(mu+1.645*sd), sd, share, F, truth: vipVolume(T, b, gas) };
+}
+
+function vipFmt(v, gas){ const d = v>=100 ? 0 : v>=10 ? 0 : v>=1 ? 1 : 2, r = v>=100 ? Math.round(v/10)*10 : v>=10 ? Math.round(v/ (v>=30?5:1))*(v>=30?5:1) : +v.toFixed(d); return String(r).replace('.', DEC); }
+function vipHtml(b){
+  if(G.simple || isRes() || b.dryHole || (b.studyLevel||0) < 1) return '';
+  const E = vipEstimate(b); if(!E) return '';
+  const u = E.gas ? TR('milliards de pieds cubes (Gpc)','billion cubic feet (Bcf)') : TR('millions de barils','million barrels');
+  const dom = Object.entries(E.share).sort((x,y)=>y[1]-x[1])[0], pct = Math.round(dom[1]*100), t = vipTier(b);
+  const name = { A:TR('la surface du piège','the trap area'), H:TR("l'épaisseur utile",'the net thickness'), P:TR('la porosité','the porosity'), S:TR('la saturation en hydrocarbures','the hydrocarbon saturation') }[dom[0]];
+  const cure = { A: t.s3d||t.drilled ? TR('Seul un forage de délinéation la précisera davantage.','Only an appraisal well will pin it down further.') : TR('Une sismique 3D (outil Zone 3D pour un rectangle de blocs) la resserre le plus.','A 3D seismic survey (3D zone tool for a rectangle of blocks) tightens it most.'), H: TR('Des diagraphies après forage la fixent.','Well logs after drilling fix it.'), P: TR('Une carotte la mesure.','A core measures it.'), S: TR('Une carotte la mesure.','A core measures it.') }[dom[0]];
+  return `<div class="ps-section">${TR('Volume en place','Volume in place')}</div>` +
+    infoRow(E.gas ? TR('Gaz en place (si le piège est plein)','Gas in place (if the trap is full)') : TR('Huile en place (si le piège est plein)','Oil in place (if the trap is full)'), `≈ ${vipFmt(E.p50, E.gas)} ${E.gas?'Gpc':TR('Mbbl','MMbbl')}`) +
+    `<div style="font-size:11px;color:var(--muted);margin:-2px 0 4px;">${TR(`9 fois sur 10 entre ${vipFmt(E.lo,E.gas)} et ${vipFmt(E.hi,E.gas)} ${u}.`,`9 times out of 10 between ${vipFmt(E.lo,E.gas)} and ${vipFmt(E.hi,E.gas)} ${u}.`)} ${TR(`Le facteur qui pèse le plus est ${name} (${pct} % de l'incertitude). ${cure}`,`The biggest driver is ${name} (${pct} % of the uncertainty). ${cure}`)} ${TR('Volume récupérable : environ 20 à 35 % de ce chiffre. Ce volume suppose le piège rempli : la probabilité de succès reste celle affichée plus haut.','Recoverable volume: roughly 20 to 35 % of this figure. This volume assumes a full trap: the success probability stays the one shown above.')}</div>`;
 }
 // Tirage normal centré réduit (Box-Muller) à partir du générateur fourni.
 function gauss(rng){
@@ -6226,6 +6275,7 @@ function renderGeoPanel(b){
     if(e.pressureRes) html+=infoRow('Pression',`${e.pressureRes.toFixed(1)} MPa`);
     if(e.saltHint) html+=infoRow(TR('Anomalie gravimétrique','Gravity anomaly'), e.saltHint);
   }
+  html += vipHtml(b);
 
   // Carotte
   if(e?.core){
