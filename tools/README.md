@@ -450,6 +450,40 @@ Suite de la mesure V5.51 (le sommet d'un anticlinal utile n'apparaît que dans 3
 
 Test : `coupe_fermeture.js` (zone et bouton sur un piège anticlinal réel, perpendiculaire passant par le bloc du sommet, rien sans sommet fermé).
 
+## V5.58 : export et import de partie en fichier
+
+Menu pause : « Exporter la partie (fichier) » et « Importer une partie (fichier) » ; accueil : « Importer une partie (fichier) ». Le fichier `.json` (`geoexplorer-V5.xx-mode-moisN.json`, 0,5 Mo pour une grille 15, environ 2 Mo pour 30) contient la même charge que la sauvegarde, avec les horizons compactés. L'import vérifie la forme (blocs, état, mode connu) avant de toucher à la partie en cours : un fichier invalide est refusé avec un message et la partie n'est pas modifiée. Une partie importée est aussitôt réécrite dans la sauvegarde automatique. Test : `export_import.js` (export dans un navigateur, import dans un autre profil vierge, géologie identique bloc par bloc, quatre fichiers invalides refusés).
+
+Test `autosave.js` rendu stable : il est maintenant servi en HTTP. Sur `file://`, Chromium ne partage pas toujours le localStorage entre deux onglets du même fichier ; le test échouait environ une fois sur six sans lien avec le jeu. Sur GitHub Pages (https) le stockage est partagé normalement. 15 exécutions de suite sans échec.
+
+## V5.57 : carnet de retours dans le jeu
+
+Bouton 💬 dans la barre du haut, dans le menu pause et sur l'accueil. On choisit une catégorie (bug, équilibrage, idée, texte, autre), on écrit, et le contexte est joint automatiquement : version, mode, bassin, graine, mois, bloc sélectionné avec ses études et son état de forage, outil, budget, langue. Les retours restent dans le navigateur (clé `geoexplorer_feedback`, hors sauvegarde de partie, 100 au plus), aucun envoi réseau. « Copier tout » ou « Télécharger (.txt) » produit un texte à transmettre ensuite ; chaque retour peut être supprimé. Le HTML saisi est affiché tel quel, et les raccourcis du jeu (8, 9) ne partent pas pendant la frappe. Sur écran de 900 px ou moins le bouton 💬 de la barre du haut est masqué (la barre est pleine : il rognait le montant du budget, constaté par `tactile_mobile.js`) ; le retour reste dans le menu pause et sur l'accueil. Test : `retours.js` (écran large et 390 px).
+
+## V5.56 : volume en place avec intervalle « 9 fois sur 10 »
+
+La fiche du bloc (hors modes simples, hors puits secs, huile et gaz seulement) affiche le volume en place si le piège est plein : STOIIP en millions de barils ou GIIP en milliards de pieds cubes, avec médiane et intervalle à 90 %, le facteur qui pèse le plus dans l'incertitude, et l'étude qui le réduit. Volume = surface du piège × épaisseur utile × porosité × saturation en hydrocarbures / Bo (ou Bg). La probabilité de succès reste séparée.
+
+Vérité cachée par bloc : surface du piège (fraction du bloc de 25 km², tirée avec `SR('vipA', id)` : aucune carte existante ne change), épaisseur utile, porosité et saturation de la géologie du bloc. Estimation : quatre lois log-normales indépendantes, a priori régional (mesuré sur 7 300 blocs de 16 mondes : la surface varie d'un facteur 17 d'un bloc à l'autre, les trois autres facteurs bien moins), resserrées par les études (inférence bayésienne). Le volume est donc log-normal, médiane et intervalle sont exacts, sans tirage aléatoire. Le bruit de mesure est un tirage fixe par bloc et par facteur : refaire une étude ne retire pas le hasard.
+
+Calibration (`volume_en_place.js`, 4 mondes, environ 2 800 blocs par niveau) : l'intervalle couvre la vérité dans 90,8 % (gravimétrie seule), 90,6 % (2D), 89,8 % (3D), 90,7 % (diagraphies), 91,1 % (carotte). Largeur moyenne : ×15,5, ×8,6, ×4,8, ×3,7, ×3,6. La surface du piège porte l'essentiel de l'incertitude ; il faut un forage de délinéation pour la fixer, ce qui est réaliste. Un coefficient de 1,03 sur l'écart-type corrige la troncature du tirage de surface.
+
+Limite assumée : ce volume n'alimente pas l'économie du jeu, qui reste portée par qualité × épaisseur × PROD_BASE. Il donne l'ordre de grandeur et l'incertitude, pas la production. Hydrogène et hélium n'ont pas de volume en place (autre système).
+
+## V5.55 : sauvegarde automatique, partie reprise à la réouverture
+
+La partie se sauvegarde toute seule (au plus toutes les 10 s, et au masquage ou à la fermeture de la page), dans une copie à part de la sauvegarde manuelle : le point de retour manuel n'est jamais écrasé. À l'accueil, « Reprendre la partie » charge la plus récente des deux ; si la manuelle est plus ancienne, un second bouton la propose. Une partie terminée ou abandonnée efface la sauvegarde automatique, une nouvelle partie aussi.
+
+Taille : les horizons de chaque bloc répétaient les mêmes champs (nom, lithologie, couleurs), 2,5 Mo sur 4 Mo pour une grille 30 × 30. Chaque bloc ne garde plus que les champs qui diffèrent d'une référence par horizon (sans perte, vérifié sur 900 blocs). La copie automatique est en plus compressée en gzip, car une grille 40 ou 50 dépasserait sinon le plafond du navigateur (environ 5 M de caractères pour tout le site). La manuelle reste non compressée. Format de sauvegarde passé à la version 3, les versions 1 et 2 se chargent toujours (`sauvegardes_anciennes.js`).
+
+Limite : l'écriture compressée est asynchrone ; fermer l'onglet dans la seconde qui suit un changement peut perdre jusqu'à 10 s de jeu. Le stockage est celui du navigateur : navigation privée ou effacement des données du site vident la sauvegarde. Test : `autosave.js` (fermeture complète du navigateur puis réouverture du même profil).
+
+## V5.54 : le guide et le tutoriel connaissent la Zone 3D, mesure d'équilibrage avec un robot qui l'utilise
+
+Le tutoriel (« Les cinq gestes », geste 4) décrit l'outil Zone 3D. Le guide propose la zone sur un sommet gravimétrique (fiche du bloc, avec le prix d'un rectangle de 4 × 4 blocs) tant qu'aucune zone ne couvre le bloc, et l'étape « tracez une coupe » cite cette autre voie. Texte seul : l'action proposée par le guide ne change pas, donc le robot qui suit le guide n'est pas modifié. Test : `guide_zone.js`.
+
+Mesure d'équilibrage (`sim_equilibrage.js`, stratégie `zone`, 30 parties par cas) : Junior 57 % / 60 % contre 53 % / 67 % sans zone, Expert 47 % / 57 % contre 47 % / 57 %. Une fermeture est trouvée dans 10 à 11 parties sur 30, coût moyen de la zone 2,03 M$. L'outil ne casse pas l'équilibre ; il n'avantage pas non plus ce robot, qui ne sait pas lire la fermeture comme un humain.
+
 ## V5.53 : sismique 3D sur une zone, carte structurale, modèle 3D, faux signal par mode, gravimétrie à deux niveaux
 Demande du joueur après le council sur les pièges et la 3D : zone de taille libre, modèle 3D interactif du gisement avec une fiche par bloc, et un préréglage du faux signal selon le mode de jeu et la difficulté.
 

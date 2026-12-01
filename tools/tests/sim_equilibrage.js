@@ -1,6 +1,6 @@
 // Mesure (sans verdict) : un joueur automatique qui suit le guide joue des parties complètes. Sert à regarder le taux de victoire, la valeur nette finale et le poids des pannes de matériel dans les échecs.
 // Usage : node tools/tests/sim_equilibrage.js [mode] [nombre de parties] [stratégie]   (modes : decouverte, junior, expert ; défaut decouverte 40)
-// Stratégies : base (défaut : production avancée selon le mode), frac (sondage + carotte + Rock-Eval puis frac), prog (option Dimensionner le forage), fracprog (les deux),
+// Stratégies : zone (V5.54 : zone 3D de 4 × 4 autour du meilleur sommet gravimétrique puis forage au sommet de la fermeture ; s'ajoute aux autres), base (défaut : production avancée selon le mode), frac (sondage + carotte + Rock-Eval puis frac), prog (option Dimensionner le forage), fracprog (les deux),
 // noadv (production avancée forcée à off), adv (forcée à on, sans leviers), advlev (forcée à on, le joueur joue les leviers : SWD, unité de gaz, maintien de pression). Se combinent : fracadvlev, etc.
 const { chromium } = require('playwright'); const path = require('path');
 const MODE = process.argv[2] || 'decouverte', N = parseInt(process.argv[3] || '40', 10), STRAT_BOT = process.argv[4] || 'base', OFF = parseInt(process.argv[5] || '0', 10);
@@ -15,9 +15,17 @@ const MODE = process.argv[2] || 'decouverte', N = parseInt(process.argv[3] || '4
       if(mode==='decouverte'){ menuConfig.basinType='paris'; menuConfig.gridSize=8; menuConfig.offshore=false; menuConfig.financeMode=false; LABOPT = labNormOpt({ ...LAB_DEFAULT_OPT, ...LAB_PRESETS.decouverte.o, cheat:false, finance:false }); }
       else { menuConfig.basinType = BASINX || ['paris','rift','aquitaine','passive'][s%4]; menuConfig.gridSize = 12; menuConfig.offshore = false; menuConfig.financeMode = true; LABOPT = labNormOpt({ ...LAB_DEFAULT_OPT, ...LAB_PRESETS.decouverte.o, finance:true }); }
       LABOPT.rigprog = /prog/.test(strat); LABOPT.advfluids = /noadv/.test(strat) ? false : /adv/.test(strat) ? true : !!LAB_MODE_ADV[mode]; document.getElementById('menu').classList.add('hidden'); startGame(); setSpeed(0);
+      window.__zoneDone = false; window.__zoneClos = 0; window.__zoneSpent = 0;
       const m = MODES[G.mode], maxM = (m.maxYears||25)*12; let ended = null, guard = 0;
       const flush = ()=>{ [drillRevealCur, ...drillRevealQueue].forEach(it=>{ try{ drillRevealFlush(it); }catch(e){} }); drillRevealQueue.length = 0; drillRevealPlaying = false; drillRevealBatch = []; drillRevealRecapOpen = false; document.getElementById('drillRevealModal')?.classList.remove('open'); };
       while(!ended && G.month < maxM + 2 && guard++ < 5000){
+        // stratégie « zone » (V5.54) : après la gravimétrie, une zone 3D de 4 × 4 blocs autour du meilleur sommet gravimétrique, puis un forage au sommet de la fermeture repérée (le guide continue ensuite normalement)
+        if(/zone/.test(strat) && !G.simple && !window.__zoneDone && blocks.some(b=>b.estimate && b.estimate.structPos!==undefined) && G.budget > 6e6){ window.__zoneDone = true; try{
+          const Zm = window.__z3d, cand = blocks.filter(b=>!b.isOffshore && !b.inSalt && gravPeak(b)).sort((u,w)=>w.estimate.structPos-u.estimate.structPos)[0];
+          if(cand){ const by=(x,y)=>blocks.find(q=>q.x===x && q.y===y), NN = Math.max(...blocks.map(b=>b.x)), a = by(Math.max(0,cand.x-1), Math.max(0,cand.y-1)), c = by(Math.min(NN,cand.x+2), Math.min(NN,cand.y+2)), rect = Zm.rectFrom(a.id, c.id), pr = Zm.price(rect.ids);
+            if(G.budget > pr.total + 4e6){ const b0 = G.budget; Zm.launch(rect); document.getElementById('z3dModal').classList.remove('open'); window.__zoneSpent = (window.__zoneSpent||0) + (b0-G.budget); const M = Zm.Z.model, crest = M && M.closures[0] ? M.closures[0].crest : null; window.__zoneClos = (window.__zoneClos||0) + (crest?1:0);
+              if(crest){ const tgt = rect.ids.map(i=>blocks[i]).filter(q=>!q.inSalt && !q.well && !q.dryHole).sort((u,w)=>Math.hypot(u.x-crest.x,u.y-crest.y)-Math.hypot(w.x-crest.x,w.y-crest.y))[0]; if(tgt){ const pl = drillPlan(tgt,'vertical'); if(pl && pl.equip && G.budget > pl.cost + 1e6){ drillBlock(tgt.id,'vertical',pl.equip,tgt.playerEst, undefined); flush(); } } } } }
+        }catch(e){ errs.push('zone:'+e.message); } }
         for(let k=0;k<4;k++){ const g = guideCompute(); if(!g || !g.act || !g.act.ok) break; try{
           const call = g.act.call;
           if(/guideDo\('section'\)/.test(call)){ const c = blocks.filter(b=>!b.inSalt).sort((u,w)=>(w.estimate?.structPos??-1)-(u.estimate?.structPos??-1)); const A = c[0], B = c.find(x=>x.id!==A.id && Math.hypot(x.x-A.x,x.y-A.y)>=2 && Math.hypot(x.x-A.x,x.y-A.y)<=4) || c[1]; G.sectionA = A.id; G.sectionB = B.id; secRemember(A.id, B.id); setTool('select'); renderSection(); }
@@ -53,12 +61,12 @@ const MODE = process.argv[2] || 'decouverte', N = parseInt(process.argv[3] || '4
         if(document.getElementById('endScreen').style.display==='flex'){ ended = true; }
       }
       const dry = blocks.filter(b=>b.dryHole && b.dryHoleInfo), tech = dry.filter(b=>b.dryHoleInfo.techFail).length;
-      const dr = [...G.wells.map(w=>blocks[w.blockId]), ...dry.map(x=>x)]; const tp = dr.length ? dr.reduce((t,b)=>t+b.trueProbability,0)/dr.length : 0, ep = dr.filter(b=>b.estAtDrill&&b.estAtDrill.p!=null); out.push({ tp, ep: ep.length? ep.reduce((t,b)=>t+b.estAtDrill.p,0)/ep.length : null, s, win: netWorth()>=m.winGoal && m.winGoal>0, nw: Math.round(netWorth()/1e5)/10, wells: G.wells.length, dry: dry.length, tech, months: G.month });
+      const dr = [...G.wells.map(w=>blocks[w.blockId]), ...dry.map(x=>x)]; const tp = dr.length ? dr.reduce((t,b)=>t+b.trueProbability,0)/dr.length : 0, ep = dr.filter(b=>b.estAtDrill&&b.estAtDrill.p!=null); out.push({ zc:(window.__zoneClos||0), zs:(window.__zoneSpent||0), tp, ep: ep.length? ep.reduce((t,b)=>t+b.estAtDrill.p,0)/ep.length : null, s, win: netWorth()>=m.winGoal && m.winGoal>0, nw: Math.round(netWorth()/1e5)/10, wells: G.wells.length, dry: dry.length, tech, months: G.month });
       document.getElementById('endScreen').style.display = 'none';
     }
     return out; }, [MODE, N, STRAT_BOT, OFF, process.env.BASIN || '']);
   const n = res.length, wins = res.filter(r=>r.win).length, dry = res.reduce((t,r)=>t+r.dry,0), tech = res.reduce((t,r)=>t+r.tech,0), wells = res.reduce((t,r)=>t+r.wells,0);
   const nws = res.map(r=>r.nw).sort((a,b)=>a-b);
-  console.log(JSON.stringify({ mode:MODE, parties:n, victoires:wins, tauxVictoire:Math.round(wins/n*100)+' %', valeurNetteMediane:nws[Math.floor(n/2)]+' M$', pire:nws[0], meilleure:nws[n-1], puitsProductifsParPartie:+(wells/n).toFixed(1), puitsSecsParPartie:+(dry/n).toFixed(1), pannesMaterielParmiSecs: dry ? Math.round(tech/dry*100)+' %' : 'n/a', probaVraieMoyenneDesForages:+(res.reduce((t,r)=>t+r.tp,0)/n).toFixed(2), probaAnnonceeMoyenne:+(res.filter(r=>r.ep!=null).reduce((t,r)=>t+r.ep,0)/Math.max(1,res.filter(r=>r.ep!=null).length)).toFixed(2), moisMoyens: Math.round(res.reduce((t,r)=>t+r.months,0)/n) }));
+  console.log(JSON.stringify({ zonesAvecFermeture:res.filter(r=>r.zc>0).length, coutZoneMoyenM$:+(res.reduce((t,r)=>t+r.zs,0)/Math.max(1,res.filter(r=>r.zs>0).length)/1e6).toFixed(2), mode:MODE, parties:n, victoires:wins, tauxVictoire:Math.round(wins/n*100)+' %', valeurNetteMediane:nws[Math.floor(n/2)]+' M$', pire:nws[0], meilleure:nws[n-1], puitsProductifsParPartie:+(wells/n).toFixed(1), puitsSecsParPartie:+(dry/n).toFixed(1), pannesMaterielParmiSecs: dry ? Math.round(tech/dry*100)+' %' : 'n/a', probaVraieMoyenneDesForages:+(res.reduce((t,r)=>t+r.tp,0)/n).toFixed(2), probaAnnonceeMoyenne:+(res.filter(r=>r.ep!=null).reduce((t,r)=>t+r.ep,0)/Math.max(1,res.filter(r=>r.ep!=null).length)).toFixed(2), moisMoyens: Math.round(res.reduce((t,r)=>t+r.months,0)/n) }));
   console.log('erreurs', JSON.stringify(errs.slice(0,3)));
   await br.close(); })();
