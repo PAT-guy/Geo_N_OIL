@@ -450,6 +450,10 @@ Suite de la mesure V5.51 (le sommet d'un anticlinal utile n'apparaît que dans 3
 
 Test : `coupe_fermeture.js` (zone et bouton sur un piège anticlinal réel, perpendiculaire passant par le bloc du sommet, rien sans sommet fermé).
 
+## V5.57 : carnet de retours dans le jeu
+
+Bouton 💬 dans la barre du haut, dans le menu pause et sur l'accueil. On choisit une catégorie (bug, équilibrage, idée, texte, autre), on écrit, et le contexte est joint automatiquement : version, mode, bassin, graine, mois, bloc sélectionné avec ses études et son état de forage, outil, budget, langue. Les retours restent dans le navigateur (clé `geoexplorer_feedback`, hors sauvegarde de partie, 100 au plus), aucun envoi réseau. « Copier tout » ou « Télécharger (.txt) » produit un texte à transmettre ensuite ; chaque retour peut être supprimé. Le HTML saisi est affiché tel quel, et les raccourcis du jeu (8, 9) ne partent pas pendant la frappe. Test : `retours.js` (écran large et 390 px).
+
 ## V5.56 : volume en place avec intervalle « 9 fois sur 10 »
 
 La fiche du bloc (hors modes simples, hors puits secs, huile et gaz seulement) affiche le volume en place si le piège est plein : STOIIP en millions de barils ou GIIP en milliards de pieds cubes, avec médiane et intervalle à 90 %, le facteur qui pèse le plus dans l'incertitude, et l'étude qui le réduit. Volume = surface du piège × épaisseur utile × porosité × saturation en hydrocarbures / Bo (ou Bg). La probabilité de succès reste séparée.
