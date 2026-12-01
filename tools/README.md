@@ -450,6 +450,20 @@ Suite de la mesure V5.51 (le sommet d'un anticlinal utile n'apparaît que dans 3
 
 Test : `coupe_fermeture.js` (zone et bouton sur un piège anticlinal réel, perpendiculaire passant par le bloc du sommet, rien sans sommet fermé).
 
+## V5.70 : lisibilité et ergonomie (Council), liste des familles d'EOR
+
+Audit avant (écran Senior, fiche de bloc ouverte) : 29 % des textes sous 11 px (minimum 10 px), 65 % sous 12,5 px (téléphone : 40 % et 60 %), 16 boutons sur 26 de moins de 32 px sur ordinateur (barre du haut 30 px, outils de carte 30 px, Informateur et alertes de prix 22 px, « Masquer le guide » 15 px), pastille « Indice » à 3,8 de contraste en sombre.
+
+Quatre chantiers :
+1. Plancher de taille : toutes les déclarations `font-size` de 8,5 à 12 px montent (8,5 et 9 → 11 et 12 ; 10, 10,5 et 11,5 → 12,5 ; 11 → 12 puis 12,5 ; 12 → 12,5). Résultat mesuré : plus aucun texte visible sous 12,5 px (0 % au lieu de 65 %), police minimale 12,5 px, à 1 300, 390 et 360 px, en clair et en sombre. Les textes des schémas SVG et des canevas ne sont pas touchés.
+2. Cibles : 34 px minimum sur ordinateur (boutons, onglets, outils, barre du haut, « Masquer le guide »), uniquement au-dessus de 720 px : sur téléphone les règles tactiles de 40 px s'appliquent déjà (une première version écrasait la règle de 40 px, `cartes_fluides_mobile.js` l'a vu). Liseré de focus visible au clavier. 0 bouton sous 34 px au lieu de 16.
+3. Fiche du bloc à deux étages : ce qui change le prochain geste reste visible (médiane et intervalle du volume et des réserves, qualité frac interpolée et son intervalle, faciès de chenal ou de récif et teneur en sable), l'explication se plie par défaut dans un `<details class="fold">` (nombre de puits que le piège porte, facteur dominant, puits frac le plus proche et limites, pourquoi la qualité saute d'un bloc à l'autre). Le résumé contient la décision, pas un titre.
+4. Contraste : pastille « Indice » en texte normal (13,0 en clair, 7,2 en sombre, seuil AA 4,5).
+Au passage, un défaut trouvé : le texte de la fiche des faciès de chenal affichait « undefined » en anglais (un `TR` imbriqué de V5.66) ; corrigé, et le test d'ergonomie contrôle l'anglais.
+Limites : la barre du haut passe sur deux lignes à 1 300 px avec les polices agrandies ; mesure de contraste approximative (opacités ignorées). Test : `ergonomie.js` (cinq combinaisons de thème, largeur et langue).
+
+Glossaire : « Récupération assistée (EOR) : les grandes familles » : thermique (vapeur cyclique, SAGD, combustion in situ : absent du jeu), gaz (CO2 miscible ou immiscible, azote, gaz hydrocarboné, WAG : CO2, réinjection du gaz associé et WAG par le maintien de pression sont dans le jeu), chimique (polymère, surfactant, alcalin, ASP : absent), eau améliorée (faible salinité : absent), microbien et mousse. Le bouton « EOR » générique du panneau Finance (+35 % de débit pendant 24 mois pour 0,5 M$) est une abstraction qui ne choisit aucune famille.
+
 ## V5.69 : légendes des lames minces, texte justifié
 
 Légendes : sous chaque image de lame, un cadre avec un carré de couleur par constituant, selon le mode et la roche, avec les couleurs exactes de `lmPaint`. Lumière naturelle : pore (résine bleue), quartz, feldspath, fragment de roche (ou sparite, oolithe, micrite en carbonate), ciment et argile présents. Polars croisés : pore noir, quartz en gris à jaune pâle, quadrillage du feldspath potassique, macles du plagioclase, croix d'extinction des oolithes, pastels de la calcite. Fluides : eau, huile ou gaz seulement s'il y en a. UV : couleur de l'huile selon l'API, eau et gaz noirs. Écoulement : dégradé de flux, pores isolés, sens de l'onde. Rappel de la barre d'échelle. Français et anglais.
