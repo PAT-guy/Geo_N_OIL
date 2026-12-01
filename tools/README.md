@@ -432,3 +432,15 @@ Parcours. (1) Un exercice par outil : GR (toit du réservoir), résistivité (co
 Technique. Les puits sortent de `wlGrid` sur une géologie générée puis jetée (`withGeology` : sauvegarde et restauration de `blocks`, `STRAT`, `STRAT_PROVINCES`, `GS`), donc la partie en cours n'est jamais touchée ; une génération prend de 6 à 9 ms. Le trou éboulé et le caliper sont synthétiques (le moteur de logs du jeu n'a pas de caliper) : le caliper s'élargit, la densité baisse de 0,17 g/cc et le neutron monte de 5 points par tranche de 3 pouces d'ouverture. L'épaisseur utile utilise Vsh linéaire sur le GR (argile à 115 API), φ de la densité de la matrice du réservoir et Sw d'Archie (a = 1, m = 2, n = 2) avec le Rw du puits, ce qui reste une approximation d'enseignement (la densité d'un réservoir à gaz surestime un peu φ). Le meilleur score de chaque parcours est gardé dans le navigateur.
 
 Test : `atelier_diagraphies.js` (accueil, 14 jeux, quatre parcours joués avec les bonnes réponses puis avec de mauvaises).
+
+## V5.50 : tutoriel et glossaire à jour
+Mise à jour de texte, sans changement de règle. Tutoriel : la dernière diapositive cite l'Atelier diagraphies, « Cette faille scelle-t-elle ? » et « Lire une lame mince » ; la diapositive d'incertitude décrit les fourchettes « neuf fois sur dix » et la bande de la coupe ; la diapositive de frac prévient que le pourcentage de la carte est une probabilité de piège conventionnel, sans lien avec une frac. Glossaire : quatre termes (intervalle à 90 % avec la convention P90 de l'industrie, épaisseur utile, caliper et trou éboulé, probabilité de piège et frac). Test : `tuto_guide_v550.js`.
+
+## V5.51 : les pièges sont-ils vus (gravimétrie, coupe) ? Mesures et type de piège
+Question du joueur, council à l'appui. Ajout d'un champ `trapKind` sur les blocs (type du piège dominant : anticlinal, biseau, sel, faille ; aucun tirage, aucun effet de jeu) et d'une mesure sans verdict, `sim_pieges_vus.js`.
+
+Types. Parmi les blocs à piège utile (facteur réel d'au moins 0,5) : 88 à 100 % d'anticlinaux, 0 à 12 % de biseaux, 0 % de flancs de sel, 0 % de failles (la force des pièges de faille est volontairement faible, 0,05 + 0,10 × s, à cause de `calibration_bassin`). Le tutoriel parle d'anticlinal, de faille, de biseau et de flanc de sel : en pratique seuls les anticlinaux comptent.
+
+Gravimétrie. 84 à 94 % des anticlinaux utiles sont signalés « haut structural » (structPos au-dessus de 0,2) ; les biseaux sont invisibles. Peu de précision (un haut sur 4 à 9 est un piège utile), c'est connu depuis V5.44.
+
+Coupe. Pour un anticlinal utile, un profil 2D passant par le bloc en montre le sommet (sommet intérieur, relief de 80 m, fermeture de 40 m, à un bloc près) dans 42 à 72 % des cas pour une ligne et 33 à 67 % pour une colonne ; avec les deux profils perpendiculaires, 74 à 86 %. La fermeture est de l'ordre de l'erreur de pointé de la sismique 2D (écart-type de 127 m) : relief sur écart-type de 0,5 à 1,5 (médiane). La coupe ne marque aucun piège (ni sommet, ni point de fuite) et, depuis V5.46, la bande d'incertitude (± 200 m) a la taille du relief.
