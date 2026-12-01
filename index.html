@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.50</title>
+<title>GeoExplorer V5.51</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -2401,6 +2401,7 @@ function generateGeology(gridSize, basinType, offshore, seed){
         if(sc.s>=0.6){ if(lowered){ const ft = FAULT_TRAP_A + FAULT_TRAP_B*sc.s*Math.min(1, T/80); if(ft>faultTrap){ faultTrap = ft; faultRole = 'piege'; faultInfo = { T:Math.round(T), s:+sc.s.toFixed(2), open:false, blind:!!f.tipFrac, breach }; } } }
         else if(sc.s<0.3 && breach){ leakMult *= 0.55 + 0.45*(sc.s/0.3); if(faultTrap<0.35){ faultRole = 'drain'; faultInfo = { T:Math.round(T), s:+sc.s.toFixed(2), open:!!f.open, blind:!!f.tipFrac, breach:true }; } } });
       const trapFactor     = clamp(Math.max(anticlineTop, pinchTrap, saltFlank, faultTrap), .03, .97);
+      const trapKind = (() => { const parts = { anticlinal:anticlineTop, biseau:pinchTrap, sel:saltFlank, faille:faultTrap }, k = Object.keys(parts).sort((u,w)=>parts[w]-parts[u])[0]; return parts[k] >= 0.3 ? k : null; })();   // V5.51 : type du piège dominant (mesure et bilan ; aucun tirage)
       const resFactor      = inSalt ? .01 : clamp(.2+resFaciesVal*.75, .05, .95);
       // La lithologie de la couverture compte : sel et anhydrite scellent mieux qu'une argile, et
       // une argile pure mieux qu'une siltite. Avant, le facteur ne dépendait que du faciès spatial.
@@ -2446,7 +2447,7 @@ function generateGeology(gridSize, basinType, offshore, seed){
         id, x, y, horizons, topOfReservoir, tempAtRes, tempAtSrc, pressureRes,
         maturity, maturityClass, isGas, res: RESOURCE_BASINS[basinType] || null,
         gradient, exhumation, paleoTemp, srcTopDepth, // exposés pour les quiz générés (Rock-Eval, Maturation) : aucun effet sur la géologie
-        trapFactor, resFactor, sealFactor, genStrength, trueQuality, upperGen, faultJuxt, faultRole, faultInfo, faultAz,
+        trapFactor, trapKind, resFactor, sealFactor, genStrength, trueQuality, upperGen, faultJuxt, faultRole, faultInfo, faultAz,
         resThicknessLocal, inSalt, faultThrow, isOffshore, provinceIdx, srcAbsent,
       });
     }
@@ -2609,7 +2610,7 @@ function generateGeology(gridSize, basinType, offshore, seed){
       topOfReservoir:b.topOfReservoir, tempAtRes:b.tempAtRes, tempAtSrc:b.tempAtSrc, pressureRes:b.pressureRes,
       maturity:b.maturity, maturityClass:b.maturityClass,
       gradient:b.gradient, exhumation:b.exhumation, paleoTemp:b.paleoTemp, srcTopDepth:b.srcTopDepth,
-      trapFactor:b.trapFactor, resFactor:b.resFactor, sealFactor:b.sealFactor, srcFactor:b.srcFactor,
+      trapFactor:b.trapFactor, trapKind:b.trapKind, resFactor:b.resFactor, sealFactor:b.sealFactor, srcFactor:b.srcFactor,
       genStrength:b.genStrength,
       resThicknessLocal:b.resThicknessLocal, inSalt:b.inSalt, faultThrow:b.faultThrow, provinceIdx:b.provinceIdx, srcAbsent:b.srcAbsent, chargeFrom:b.chargeFrom, viaFault:b.viaFault, upperGen:b.upperGen, faultRole:b.faultRole, faultInfo:b.faultInfo, faultAz:b.faultAz,
       isOffshore:b.isOffshore,
