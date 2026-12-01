@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.51</title>
+<title>GeoExplorer V5.52</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -6956,7 +6956,28 @@ function srcMaturityNote(profileBlocks){
                  : TR(`Pas de soulèvement notable : la profondeur actuelle (~${now} m) est proche de l'enfouissement maximal. `,`No notable uplift: the present depth (~${now} m) is close to the maximum burial. `);
   return `<div style="margin-top:6px;color:var(--text);">🌡 <b>${TR('Roche-mère','Source rock')}</b> ${TR(`vers ${now} m aujourd'hui. `,`at about ${now} m today. `)}${upTxt}${TR(`Température maximale estimée ≈ ${tmax} °C (±10) : `,`Estimated maximum temperature ≈ ${tmax} °C (±10): `)}${win}. <span style="color:var(--muted);">${TR('À confirmer par Rock-Eval.','To be confirmed by Rock-Eval.')}</span></div>`;
 }
+// V5.52 : sommet intérieur d'un profil (profondeur minimale entre deux flancs) et sa fermeture sur ce profil = le plus bas des deux sommets de flanc moins le sommet. Partagé par l'interprétation et le tracé de la coupe.
+let LAST_CREST = null;
+function secCrestInfo(tops){   // mêmes règles que interpretSection : relief de 80 m, sommet intérieur dont la fermeture (40 m au moins) l'emporte sur le creux intérieur éventuel
+  if(!tops || tops.length<3) return null;
+  const mn = Math.min(...tops), mx = Math.max(...tops); if(mx-mn < 80) return null;
+  const i = tops.indexOf(mn), j = tops.indexOf(mx);
+  const topInt = (i>0 && i<tops.length-1) ? Math.min(Math.max(...tops.slice(0,i)), Math.max(...tops.slice(i+1))) - mn : 0;
+  const botInt = (j>0 && j<tops.length-1) ? mx - Math.max(Math.min(...tops.slice(0,j)), Math.min(...tops.slice(j+1))) : 0;
+  if(!(topInt>=40 && topInt>=botInt)) return null;
+  const spill = mn + topInt; let a = i, b = i; while(a>0 && tops[a-1]<=spill) a--; while(b<tops.length-1 && tops[b+1]<=spill) b++;
+  return { i, mn, spill, closure:topInt, a, b };
+}
+// Coupe perpendiculaire au profil courant, passant par le sommet repéré : l'autre direction est la plus utile pour savoir si la fermeture est latérale (un profil 2D n'en voit qu'une).
+function secPerpendicular(){
+  const c = LAST_CREST; if(!c || G.sectionA===null || G.sectionB===null) return;
+  const A = blocks[G.sectionA], B = blocks[G.sectionB], crest = blocks[c.id], N = Math.max(...blocks.map(b=>Math.max(b.x,b.y)));
+  const by = (x,y) => blocks.find(b=>b.x===x && b.y===y), horizontal = Math.abs(B.x-A.x) >= Math.abs(B.y-A.y);
+  const a = horizontal ? by(crest.x,1) : by(1,crest.y), z = horizontal ? by(crest.x,N-1) : by(N-1,crest.y); if(!a || !z || a.id===z.id) return;
+  secRemember(a.id, z.id); secReopen(a.id, z.id);
+}
 function interpretSection(blockData, profileBlocks){
+  LAST_CREST = null;
   const panel = document.getElementById('sectionInterpret');
   if(!panel) return;
 
@@ -7002,7 +7023,7 @@ function interpretSection(blockData, profileBlocks){
     // V5.44 : sommet intérieur (profondeur minimale au centre) = haut structural. Les deux libellés étaient inversés : un anticlinal s'affichait « Synclinal » et inversement.
     const isSymmetric = Math.abs(minIdx/dataPoints.length - 0.5) < 0.25;
     structureType = isSymmetric ? 'Anticlinal' : TR('Haut structural','Structural high');
-    const spill = Math.min(leftMax, rightMax);
+    const spill = Math.min(leftMax, rightMax); LAST_CREST = { id:dataPoints[minIdx].b.id, closure:topInt, spill:minTop+topInt, minTop };
     details.push(`${TR(`Haut structural : le réservoir est plus superficiel au centre (`,`Structural high: the reservoir is shallower at the centre (`)}${Math.round(minTop)}${TR(`m) que sur les flancs (jusqu'à `,`m) than on the flanks (down to `)}${Math.round(spill)}${TR(`m). Fermeture sur ce profil : `,`m). Closure on this profile: `)}${Math.round(topInt)}${TR(`m. Une coupe 2D ne voit qu'une direction : elle ne prouve pas la fermeture latérale, et un haut peut aussi venir d'un bloc de faille ou du côté haut du pendage régional. Une coupe perpendiculaire ou la sismique 3D tranche.`,`m. A 2D section sees one direction only: it does not prove lateral closure, and a high can also come from a fault block or the up-dip side of the regional dip. A perpendicular section or 3D seismic settles it.`)}`);
   } else if(botInt >= 40){
     // Creux au centre (profondeur maximale au centre) → synclinal
@@ -7038,6 +7059,7 @@ function interpretSection(blockData, profileBlocks){
       : réservoir entre `,`
       : reservoir between `)}${Math.round(minTop)}m et ${Math.round(maxTop)}${TR(`m sur ce profil.`,`m on this profile.`)}</div>
     ${details.map(d=>`<div style="color:var(--muted); margin-top:3px;">${d}</div>`).join('')}
+    ${LAST_CREST ? `<div style="margin-top:6px;"><button class="study-btn study-btn-compact" onclick="secPerpendicular()">${TR('↗ Tracer la coupe perpendiculaire au sommet','↗ Draw the section perpendicular to the crest')}</button> <span style="font-size:11px;color:var(--muted);">${TR('Un profil ne voit la fermeture que dans une direction : deux profils perpendiculaires la confirment bien plus souvent.','A profile sees closure in one direction only: two perpendicular profiles confirm it far more often.')}</span></div>` : ''}
     ${srcMaturityNote(profileBlocks)}
   `;
 }
@@ -8138,6 +8160,10 @@ function renderSection(){
       if(sd){ cur2.push({ x:xOf(bd.t), top:l.top, h:1.645*sd }); } else { if(cur2.length) runs2.push(cur2); cur2 = []; } }); if(cur2.length) runs2.push(cur2);
     const bands = runs2.filter(r=>r.length>=2).map(r=>{ const up = r.map(q=>`${q.x.toFixed(1)},${yOf(q.top-q.h).toFixed(1)}`), dn = r.slice().reverse().map(q=>`${q.x.toFixed(1)},${yOf(q.top+q.h).toFixed(1)}`); return `<polygon class="sec-band" points="${up.concat(dn).join(' ')}" fill="var(--amber)" fill-opacity="0.3" stroke="var(--sec-text-strong)" stroke-opacity="0.75" stroke-width="1.1" stroke-dasharray="4 3" pointer-events="none"><title>${TR('Toit du réservoir : 9 fois sur 10 dans cette bande (intervalle à 90 %)','Reservoir top: 9 times out of 10 inside this band (90 % interval)')}</title></polygon>`; });
     if(bands.length){ svg += `<g clip-path="url(#sectionPlotClip)">${bands.join('')}</g>`; }
+    // V5.52 : zone fermée sur ce profil, d'après les profondeurs affichées : le toit sous le point de fuite (le plus bas des deux sommets de flanc), ombré, avec la ligne de fuite en pointillés
+    { const rI = STRAT.findIndex(l=>l.role==='reservoir'), pts2 = blockData.filter(d=>d.layers && d.layers[rI] && d.layers[rI].top>0).map(d=>({ x:xOf(d.t), top:d.layers[rI].top })), ci = secCrestInfo(pts2.map(q=>q.top));
+      if(ci){ const seg = pts2.slice(ci.a, ci.b+1), up = seg.map(q=>`${q.x.toFixed(1)},${yOf(q.top).toFixed(1)}`), ys2 = yOf(ci.spill).toFixed(1);
+        svg += `<g clip-path="url(#sectionPlotClip)"><polygon class="sec-closure" points="${up.join(' ')} ${seg[seg.length-1].x.toFixed(1)},${ys2} ${seg[0].x.toFixed(1)},${ys2}" fill="var(--green)" fill-opacity="0.28" stroke="none" pointer-events="none"><title>${TR(`Fermeture sur ce profil : ${Math.round(ci.closure)} m (sous le point de fuite à ${Math.round(ci.spill)} m). Non prouvée latéralement.`,`Closure on this profile: ${Math.round(ci.closure)} m (below the spill point at ${Math.round(ci.spill)} m). Not proven laterally.`)}</title></polygon><line x1="${(seg[0].x-14).toFixed(1)}" y1="${ys2}" x2="${(seg[seg.length-1].x+14).toFixed(1)}" y2="${ys2}" stroke="var(--green)" stroke-width="1.1" stroke-dasharray="5 3" pointer-events="none"/></g>`; } }
   }
   svg += `<g clip-path="url(#sectionPlotClip)">`;
 
