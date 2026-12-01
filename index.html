@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.53</title>
+<title>GeoExplorer V5.54</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -8537,6 +8537,10 @@ function guideGeoHint(b){
   if(es && es.length){ const e = es.slice().sort((u,v)=>v.jump-u.jump)[0], raised = e.raised===b.id, pr = e.level==='probable';
     h += TR(` Ce bloc touche une faille ${pr?'probable':'possible'} (rejet d'environ ${Math.round(e.jump/10)*10} m) et se trouve sur le compartiment ${raised?'relevé':'abaissé'} : ${raised?'le côté relevé ne piège pas contre la faille':'un piège de faille est possible si elle est étanche'}. Voyez la carte Faille de sa fiche.`,
             ` This block touches a ${pr?'probable':'possible'} fault (throw of about ${Math.round(e.jump/10)*10} m) and lies on the ${raised?'raised':'downthrown'} block: ${raised?'the raised side does not trap against the fault':'a fault trap is possible if it seals'}. See the Fault card on its sheet.`); }
+  if(typeof gravPeak==='function' && gravPeak(b) && typeof z3dZones==='function' && !z3dZones().some(z=>z.ids.includes(b.id)) && !b.studies.some(q=>q.type==='seismic3d') && window.__z3d){
+    try{ const N = Math.max(...blocks.map(q=>q.x)), by = (x,y)=>blocks.find(q=>q.x===x && q.y===y), a = by(Math.max(0,b.x-1),Math.max(0,b.y-1)), c = by(Math.min(N,b.x+2),Math.min(N,b.y+2)), pr = window.__z3d.price(window.__z3d.rectFrom(a.id,c.id).ids).total;
+      h += TR(` C'est un sommet gravimétrique : une zone 3D de 4 × 4 blocs autour (outil Zone 3D, environ ${formatM(pr)}) dessinerait sa fermeture et son point de fuite avant de forer.`,` This is a gravity crest: a 3D zone of 4 × 4 blocks around it (3D zone tool, about ${formatM(pr)}) would draw its closure and spill point before drilling.`); }catch(e){}
+  }
   const nb = gsNextBest('z'); if(nb.length) h += TR(` Le bouton Cartes montre en orange où une mesure de plus retire le plus d'incertitude.`,` The Maps button shows in orange where one more measurement removes the most uncertainty.`);
   return h;
 }
@@ -8602,7 +8606,7 @@ function guideCompute(){
     if(G.tool==='section' && G.sectionA!==null)
       return {cur:1, text:TR(`Bloc A posé en (${blocks[G.sectionA].x}, ${blocks[G.sectionA].y}). Cliquez maintenant le bloc B pour terminer la coupe.`,`Block A set at (${blocks[G.sectionA].x}, ${blocks[G.sectionA].y}). Now click block B to finish the section.`), act:null};
     return {cur:1, text:drillable.length ? TR("Les blocs étudiés ne suffisent pas : tracez une nouvelle coupe à travers un autre haut structural.","The studied blocks are not enough: draw a new section across another structural high.")
-                        : TR("Tracez une coupe A→B à travers un haut structural (les zones ocre foncé de la carte).","Draw an A→B section across a structural high (the dark ochre zones on the map)."),
+                        : TR("Tracez une coupe A→B à travers un haut structural (les zones ocre foncé de la carte). Autre voie : l'outil Zone 3D acquiert un rectangle autour d'un sommet gravimétrique (pastille « Sommet gravimétrique » sur la fiche du bloc) et en dessine la fermeture.","Draw an A→B section across a structural high (the dark ochre zones on the map). Another route: the 3D zone tool acquires a rectangle around a gravity crest (“Gravity crest” chip on the block sheet) and draws its closure."),
             act:{label:TR("Tracer une coupe","Draw a section"), call:"guideDo('section')", ok:true}};
   }
   const prof = getProfileBlocks(G.sectionA, G.sectionB);
@@ -11645,7 +11649,7 @@ function _doStartGame(){
         <b>${TR(`1. Cartographier`,`1. Map`)}</b>${TR(` : la gravimétrie couvre toute la carte et révèle les hauts structuraux.`,` : gravity covers the whole map and reveals the structural highs.`)}<br>
         <b>${TR(`2. Tracer une coupe`,`2. Draw a section`)}</b>${TR(` : outil `,` : tool `)}<i>${TR(`Coupe A→B`,`Section A→B`)}</i>${TR(`, deux clics sur la carte. Toutes vos coupes restent visibles sur la carte (bouton `,`, two clicks on the map. All your sections stay visible on the map (button `)}<i>${TR(`Traits de coupe`,`Section lines`)}</i>${TR(` pour les masquer) ; un clic sur un trait ancien la rouvre.`,` to hide them); a click on an old line reopens it.`)}<br>
         <b>${TR(`3. Sismique 2D`,`3. 2D seismic`)}</b>${TR(` : précise la profondeur des couches et les failles le long de la coupe.`,` : refines the depth of the layers and the faults along the section.`)}<br>
-        <b>${TR(`4. Sismique 3D`,`4. 3D seismic`)}</b>${TR(` : la meilleure information sans forer, avec une probabilité de succès estimée.`,` : the best information without drilling, with an estimated probability of success.`)}<br>
+        <b>${TR(`4. Sismique 3D`,`4. 3D seismic`)}</b>${TR(` : la meilleure information sans forer, avec une probabilité de succès estimée. L'outil <i>Zone 3D</i> (barre de la carte, deux clics, 6 × 6 blocs au plus, sans 2D préalable) acquiert tout un rectangle d'un coup et en tire une <b>carte structurale</b> : courbes de niveau, <b>fermetures</b> et point de fuite, puis un <b>modèle 3D</b> que l'on fait tourner, avec une fiche par bloc. Un sommet de la gravimétrie, ou un haut sur une coupe, est l'endroit où le placer ; une fermeture qui touche le bord de la zone n'est pas prouvée : élargissez.`,` : the best information without drilling, with an estimated probability of success. The <i>3D zone</i> tool (map toolbar, two clicks, 6 × 6 blocks at most, no prior 2D) acquires a whole rectangle at once and draws a <b>structural map</b> from it: contours, <b>closures</b> and the spill point, then a <b>3D model</b> you can rotate, with a sheet per block. A gravity crest, or a high on a section, is where to place it; a closure touching the zone edge is not proven: widen the zone.`)}<br>
         <b>${TR(`5. Forer`,`5. Drill`)}</b>${TR(` : le seul moyen de savoir.`,` : the only way to know.`)}<br><br>${TR(`
         Le log et la carotte ne s'obtiennent qu'en forant, ou, moins cher, avec un `,`
         The log and the core are only obtained by drilling, or, cheaper, with a `)}<b>${TR(`sondage stratigraphique`,`stratigraphic survey hole`)}</b>${TR(` (carte Sondage de l'onglet Études).`,` (Survey hole card in the Studies tab).`)}`,

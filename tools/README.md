@@ -450,6 +450,12 @@ Suite de la mesure V5.51 (le sommet d'un anticlinal utile n'apparaît que dans 3
 
 Test : `coupe_fermeture.js` (zone et bouton sur un piège anticlinal réel, perpendiculaire passant par le bloc du sommet, rien sans sommet fermé).
 
+## V5.54 : le guide et le tutoriel connaissent la Zone 3D, mesure d'équilibrage avec un robot qui l'utilise
+
+Le tutoriel (« Les cinq gestes », geste 4) décrit l'outil Zone 3D. Le guide propose la zone sur un sommet gravimétrique (fiche du bloc, avec le prix d'un rectangle de 4 × 4 blocs) tant qu'aucune zone ne couvre le bloc, et l'étape « tracez une coupe » cite cette autre voie. Texte seul : l'action proposée par le guide ne change pas, donc le robot qui suit le guide n'est pas modifié. Test : `guide_zone.js`.
+
+Mesure d'équilibrage (`sim_equilibrage.js`, stratégie `zone`, 30 parties par cas) : Junior 57 % / 60 % contre 53 % / 67 % sans zone, Expert 47 % / 57 % contre 47 % / 57 %. Une fermeture est trouvée dans 10 à 11 parties sur 30, coût moyen de la zone 2,03 M$. L'outil ne casse pas l'équilibre ; il n'avantage pas non plus ce robot, qui ne sait pas lire la fermeture comme un humain.
+
 ## V5.53 : sismique 3D sur une zone, carte structurale, modèle 3D, faux signal par mode, gravimétrie à deux niveaux
 Demande du joueur après le council sur les pièges et la 3D : zone de taille libre, modèle 3D interactif du gisement avec une fiche par bloc, et un préréglage du faux signal selon le mode de jeu et la difficulté.
 
