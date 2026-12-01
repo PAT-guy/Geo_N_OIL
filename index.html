@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.61</title>
+<title>GeoExplorer V5.62</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -2721,13 +2721,21 @@ function hcSaturationOf(b){
 // Vérité cachée par bloc : la surface du piège (fraction du bloc, tirée à part de la graine : les cartes existantes ne changent pas), l'épaisseur, la porosité et la saturation de la géologie du bloc.
 // Estimation : chaque facteur est une loi log-normale, a priori régional, resserrée par les études faites (inférence bayésienne : l'intervalle à 90 % couvre donc la vérité 9 fois sur 10).
 // Les facteurs sont indépendants et log-normaux, donc le volume l'est aussi : médiane et intervalle sont exacts, sans tirage aléatoire. N'alimente PAS l'économie du jeu (qui reste portée par qualité × épaisseur).
-const VIP_BLOCK_KM2 = 25, VIP_FILL_MED = 0.15, VIP_FILL_SD = 0.9, VIP_BO = 1.2, VIP_BG = 0.0045;
+// V5.62 : échelle du jeu, 1 km² par bloc. À 25 km² le volume récupérable d'un bloc valait en moyenne 100 fois ce qu'un puits en tire (mesuré : EUR d'un puits 0,22 Mbbl, réserves du bloc 22,8 Mbbl) ; à 1 km², un puits type en récupère 24 % et un bloc porte environ quatre puits.
+const VIP_BLOCK_KM2 = 1, VIP_FILL_MED = 0.15, VIP_FILL_SD = 0.9, VIP_BO = 1.2, VIP_BG = 0.0045, VIP_RF_OIL = { med:0.27, sd:0.17 }, VIP_RF_GAS = { med:0.65, sd:0.12 };
 // A priori régionaux = distribution réelle du générateur (mesurée sur 7 300 blocs de 16 mondes) : la surface varie d'un facteur 17 d'un bloc à l'autre, l'épaisseur utile, la porosité et la saturation beaucoup moins.
-const VIP_PRIOR = { A:{ med:3.6, sd:0.84 }, H:{ k:0.81, sd:0.15 }, P:{ med:11.2, sd:0.30 }, S:{ med:0.60, sd:0.06 } };
+const VIP_PRIOR = { A:{ med:0.144*VIP_BLOCK_KM2, sd:0.84 }, H:{ k:0.81, sd:0.15 }, P:{ med:11.2, sd:0.30 }, S:{ med:0.60, sd:0.06 } };
 function vipTruth(b){
   const res = b.horizons && b.horizons.find(h=>h.role==='reservoir'); if(!res || isRes() || b.res || (res.thicknessLocal||0) < 3) return null;
   const fill = clamp(VIP_FILL_MED*Math.exp(VIP_FILL_SD*gauss(SR('vipA', b.id))), 0.02, 0.6), ntg = clamp(1-(res.vshale||0)/100, 0.3, 0.95);
-  return { A: VIP_BLOCK_KM2*fill, H: res.thicknessLocal*ntg, P: res.porosity, S: hcSaturationOf(b), nominal: res.thickness };
+  const gas = !!b.isGas, rfp = gas ? VIP_RF_GAS : VIP_RF_OIL, RF = clamp(rfp.med*Math.exp(rfp.sd*gauss(SR('vipRF', b.id))), 0.08, gas ? 0.9 : 0.55);   // taux de récupération réel du bloc
+  return { A: VIP_BLOCK_KM2*fill, H: res.thicknessLocal*ntg, P: res.porosity, S: hcSaturationOf(b), nominal: res.thickness, RF };
+}
+// Réserves récupérables du bloc en unités du jeu (barils d'huile ou Mcf de gaz) : plafond cumulé de tous les puits conventionnels du bloc (puits initial, développement, sidetrack). Rien en mode simple, ni pour les puits frac (roche-mère, pas ce piège) et les ressources hydrogène et hélium.
+function vipReservesGame(b){
+  if(G.simple || b.res || isRes()) return null;
+  if(b.__vipR === undefined){ const T = vipTruth(b); b.__vipR = T ? vipVolume(T, b, !!b.isGas)*T.RF*1e6 : null; }   // Mbbl ou Gpc en unités : ×10⁶ donne barils ou Mcf
+  return b.__vipR;
 }
 function vipVolume(a, b, gas){ const m3 = a.A*1e6*a.H*(a.P/100)*a.S; return gas ? m3/VIP_BG*35.3147/1e9 : m3/VIP_BO*6.2898/1e6; }
 function vipTier(b){
@@ -2747,9 +2755,11 @@ function vipEstimate(b){
   const sP = t.core ? 0.05 : t.logs ? 0.1 : t.q!=null ? Math.max(0.08, t.q*0.33/Math.max(4, 2+(b.estimate.quality||50)*0.33)) : null;
   const sS = t.core ? 0.08 : t.logs ? 0.12 : null;
   const F = { A: vipFactor('A', b, T.A, VIP_PRIOR.A, sA), H: vipFactor('H', b, T.H, { med:T.nominal*VIP_PRIOR.H.k, sd:VIP_PRIOR.H.sd }, sH), P: vipFactor('P', b, T.P, VIP_PRIOR.P, sP), S: vipFactor('S', b, T.S, VIP_PRIOR.S, sS) };
+  const rfp = gas ? VIP_RF_GAS : VIP_RF_OIL, Frf = { mu:Math.log(rfp.med), sd:rfp.sd };   // taux de récupération : a priori seul, aucune étude ne le mesure avant plusieurs mois de production
   const unitK = gas ? 35.3147/1e9/VIP_BG : 6.2898/1e6/VIP_BO, mu = Math.log(1e6*0.01*unitK) + F.A.mu + F.H.mu + F.P.mu + F.S.mu, v = F.A.sd**2 + F.H.sd**2 + F.P.sd**2 + F.S.sd**2, sd = Math.sqrt(v)*1.03;  // 1,03 : a priori de surface tronqué aux deux bouts dans le générateur, la vérité sort un peu plus souvent qu'une loi log-normale pure
   const share = Object.fromEntries(Object.entries(F).map(([k,f])=>[k, f.sd**2/v]));
-  return { gas, p50: Math.exp(mu), lo: Math.exp(mu-1.645*sd), hi: Math.exp(mu+1.645*sd), sd, share, F, truth: vipVolume(T, b, gas) };
+  const sdR = Math.sqrt(v + Frf.sd**2)*1.03, muR = mu + Frf.mu, shareR = Object.fromEntries(Object.entries({ ...F, R:Frf }).map(([k,f])=>[k, f.sd**2/(v+Frf.sd**2)]));
+  return { gas, p50: Math.exp(mu), lo: Math.exp(mu-1.645*sd), hi: Math.exp(mu+1.645*sd), sd, share, F, truth: vipVolume(T, b, gas), r50: Math.exp(muR), rlo: Math.exp(muR-1.645*sdR), rhi: Math.exp(muR+1.645*sdR), shareR, truthR: vipVolume(T, b, gas)*T.RF };
 }
 
 function vipFmt(v, gas){ const d = v>=100 ? 0 : v>=10 ? 0 : v>=1 ? 1 : 2, r = v>=100 ? Math.round(v/10)*10 : v>=10 ? Math.round(v/ (v>=30?5:1))*(v>=30?5:1) : +v.toFixed(d); return String(r).replace('.', DEC); }
@@ -2763,16 +2773,26 @@ function fracNeighHtml(b){
     infoRow(TR('Qualité frac interpolée','Interpolated frac quality'), `${k.fmt}/100`) +
     `<div style="font-size:11px;color:var(--muted);margin:-2px 0 4px;">${gsRangeText(k.m, k.sd, { step:1, min:0, max:100, unit:'/100' })} ${TR(`d'après ${k.n} puits frac.`,`from ${k.n} frac well${k.n>1?'s':''}.`)} ${nearTxt} ${TR('Cette qualité décrit la roche-mère (TOC, maturité, fragilité) : elle ne dit rien du piège conventionnel du bloc, et un puits frac peut encore échouer sur une roche-mère trop mince ou immature.','This quality describes the source rock (TOC, maturity, brittleness): it says nothing about the block\'s conventional trap, and a frac well can still fail on a source rock that is too thin or immature.')}</div>`;
 }
+// EUR d'un puits vertical type sur ce bloc (barils ou Mcf sur 25 ans), d'après la qualité estimée si on la connaît, sinon la qualité régionale moyenne : sert à dire combien de puits le piège peut porter.
+function vipWellEur(b){
+  const res = b.horizons && b.horizons.find(h=>h.role==='reservoir'); if(!res) return null; const e = b.estimate || {};
+  const q = e.quality!==undefined ? e.quality : 50, h = (res.thickness||40)*VIP_PRIOR.H.k, q0 = (q/100)*h*PROD_BASE*METHODS.vertical.prodMult*prodSite(b);
+  let eur = 0; for(let m=0;m<300;m++){ const x = q0*declineFactor(m); if(x<5) break; eur += x; } return eur;
+}
 function vipHtml(b){
   if(G.simple || isRes() || b.dryHole || (b.studyLevel||0) < 1) return '';
   const E = vipEstimate(b); if(!E) return '';
-  const u = E.gas ? TR('milliards de pieds cubes (Gpc)','billion cubic feet (Bcf)') : TR('millions de barils','million barrels');
-  const dom = Object.entries(E.share).sort((x,y)=>y[1]-x[1])[0], pct = Math.round(dom[1]*100), t = vipTier(b);
-  const name = { A:TR('la surface du piège','the trap area'), H:TR("l'épaisseur utile",'the net thickness'), P:TR('la porosité','the porosity'), S:TR('la saturation en hydrocarbures','the hydrocarbon saturation') }[dom[0]];
-  const cure = { A: t.s3d||t.drilled ? TR('Seul un forage de délinéation la précisera davantage.','Only an appraisal well will pin it down further.') : TR('Une sismique 3D (outil Zone 3D pour un rectangle de blocs) la resserre le plus.','A 3D seismic survey (3D zone tool for a rectangle of blocks) tightens it most.'), H: TR('Des diagraphies après forage la fixent.','Well logs after drilling fix it.'), P: TR('Une carotte la mesure.','A core measures it.'), S: TR('Une carotte la mesure.','A core measures it.') }[dom[0]];
-  return `<div class="ps-section">${TR('Volume en place','Volume in place')}</div>` +
-    infoRow(E.gas ? TR('Gaz en place (si le piège est plein)','Gas in place (if the trap is full)') : TR('Huile en place (si le piège est plein)','Oil in place (if the trap is full)'), `≈ ${vipFmt(E.p50, E.gas)} ${E.gas?'Gpc':TR('Mbbl','MMbbl')}`) +
-    `<div style="font-size:11px;color:var(--muted);margin:-2px 0 4px;">${TR(`9 fois sur 10 entre ${vipFmt(E.lo,E.gas)} et ${vipFmt(E.hi,E.gas)} ${u}.`,`9 times out of 10 between ${vipFmt(E.lo,E.gas)} and ${vipFmt(E.hi,E.gas)} ${u}.`)} ${TR(`Le facteur qui pèse le plus est ${name} (${pct} % de l'incertitude). ${cure}`,`The biggest driver is ${name} (${pct} % of the uncertainty). ${cure}`)} ${TR('Volume récupérable : environ 20 à 35 % de ce chiffre. Ce volume suppose le piège rempli : la probabilité de succès reste celle affichée plus haut.','Recoverable volume: roughly 20 to 35 % of this figure. This volume assumes a full trap: the success probability stays the one shown above.')}</div>`;
+  const unit = E.gas ? TR('milliards de pieds cubes (Gpc)','billion cubic feet (Bcf)') : TR('millions de barils','million barrels'), ush = E.gas ? 'Gpc' : TR('Mbbl','MMbbl');
+  const dom = Object.entries(E.shareR).sort((x,y)=>y[1]-x[1])[0], pct = Math.round(dom[1]*100), t = vipTier(b);
+  const name = { A:TR('la surface du piège','the trap area'), H:TR("l'épaisseur utile",'the net thickness'), P:TR('la porosité','the porosity'), S:TR('la saturation en hydrocarbures','the hydrocarbon saturation'), R:TR('le taux de récupération','the recovery factor') }[dom[0]];
+  const cure = { A: t.s3d||t.drilled ? TR('Seul un forage de délinéation la précisera davantage.','Only an appraisal well will pin it down further.') : TR('Une sismique 3D (outil Zone 3D pour un rectangle de blocs) la resserre le plus.','A 3D seismic survey (3D zone tool for a rectangle of blocks) tightens it most.'), H: TR('Des diagraphies après forage la fixent.','Well logs after drilling fix it.'), P: TR('Une carotte la mesure.','A core measures it.'), S: TR('Une carotte la mesure.','A core measures it.'), R: TR('Seul l\'historique de production du bloc la révèle.','Only the block\'s production history reveals it.') }[dom[0]];
+  const eur = vipWellEur(b), k = E.gas ? 1e6 : 1e6, nw = eur ? v => v*k/eur : null, nwTxt = nw ? TR(`Un puits type du bloc en récupère environ ${vipFmt(eur/k, E.gas)} ${ush} : le piège peut en porter environ ${vipFmt(nw(E.r50),false)} (9 fois sur 10 entre ${vipFmt(nw(E.rlo),false)} et ${vipFmt(nw(E.rhi),false)}). Les puits de développement et les sidetracks se partagent ces réserves ; un bloc vidé s'arrête.`, `A typical well on this block recovers about ${vipFmt(eur/k, E.gas)} ${ush}: the trap can carry about ${vipFmt(nw(E.r50),false)} of them (9 times out of 10 between ${vipFmt(nw(E.rlo),false)} and ${vipFmt(nw(E.rhi),false)}). Development wells and sidetracks share these reserves; a drained block stops.`) : '';
+  const prod = (b.cumProd||0) > 0 ? TR(` Déjà produit : ${vipFmt(b.cumProd/1e6, E.gas)} ${ush}, soit ${Math.round(100*b.cumProd/1e6/E.r50)} % de la valeur médiane estimée.`, ` Produced so far: ${vipFmt(b.cumProd/1e6, E.gas)} ${ush}, i.e. ${Math.round(100*b.cumProd/1e6/E.r50)} % of the estimated median.`) : '';
+  return `<div class="ps-section">${TR('Volume en place et réserves','Volume in place and reserves')}</div>` +
+    infoRow(E.gas ? TR('Gaz en place (si le piège est plein)','Gas in place (if the trap is full)') : TR('Huile en place (si le piège est plein)','Oil in place (if the trap is full)'), `≈ ${vipFmt(E.p50, E.gas)} ${ush}`) +
+    `<div style="font-size:11px;color:var(--muted);margin:-2px 0 4px;">${TR(`9 fois sur 10 entre ${vipFmt(E.lo,E.gas)} et ${vipFmt(E.hi,E.gas)} ${unit}.`,`9 times out of 10 between ${vipFmt(E.lo,E.gas)} and ${vipFmt(E.hi,E.gas)} ${unit}.`)}</div>` +
+    infoRow(TR('Réserves récupérables','Recoverable reserves'), `≈ ${vipFmt(E.r50, E.gas)} ${ush}`) +
+    `<div style="font-size:11px;color:var(--muted);margin:-2px 0 4px;">${TR(`9 fois sur 10 entre ${vipFmt(E.rlo,E.gas)} et ${vipFmt(E.rhi,E.gas)} ${unit}.`,`9 times out of 10 between ${vipFmt(E.rlo,E.gas)} and ${vipFmt(E.rhi,E.gas)} ${unit}.`)} ${nwTxt}${prod} ${TR(`Le facteur qui pèse le plus est ${name} (${pct} % de l'incertitude). ${cure}`,`The biggest driver is ${name} (${pct} % of the uncertainty). ${cure}`)} ${TR('Ces volumes supposent le piège rempli : la probabilité de succès reste celle affichée plus haut.','These volumes assume a full trap: the success probability stays the one shown above.')}</div>`;
 }
 // Tirage normal centré réduit (Box-Muller) à partir du générateur fourni.
 function gauss(rng){
@@ -4933,6 +4953,8 @@ function monthTick(){
       if(w.eorMonthsLeft<=0){ w.eorActive=false; addLog(TR(`EOR terminé : puits (${blocks[w.blockId].x},${blocks[w.blockId].y}).`,`EOR finished: well (${blocks[w.blockId].x},${blocks[w.blockId].y}).`)); }
     }
 
+    let capHit = false;
+    if(w.method!=='frac'){ const bl = blocks[w.blockId], Rg = vipReservesGame(bl); if(Rg!==null){ const rem = Math.max(0, Rg - (bl.cumProd||0)); if(w.production > rem) w.production = rem; if(rem - w.production < 5) capHit = true; } }
     const econ = wellEconomics(w);
     if(strikeActive || (stormActive && w.offshore)){
       opex += econ.fixedOp; // production arrêtée (grève, ou tempête pour les puits en mer) : seuls les coûts fixes courent
@@ -4945,6 +4967,7 @@ function monthTick(){
         revenue += econ.revenue * taxMult;
       }
       opex += econ.opex;
+      if(w.method!=='frac' && vipReservesGame(blocks[w.blockId])!==null){ const bl = blocks[w.blockId]; bl.cumProd = (bl.cumProd||0) + w.production; }
       if(econ.waterBbl>0){ waterAll += econ.waterBbl; if(!w.offshore) waterOn += econ.waterBbl; }
       if(G.advOn){ const os = G.ops || (G.ops = { water:0, transport:0, flare:0, gasRev:0, hold:0 }); os.water += econ.waterCost||0; os.transport += econ.transport||0; os.flare += econ.fluidCost||0; os.gasRev += econ.gasRev||0; }
       if(econ.curt!==undefined && econ.transport!==undefined && infraCounts(w)){ defOil += econ.deferred||0; soldOil += econ.prodEffective; soldLiquid += econ.prodEffective + econ.waterBbl; pfNum += (econ.pf||1)*econ.prodEffective; }
@@ -4961,7 +4984,7 @@ function monthTick(){
 
     if(w.rd) w.cum = (w.cum||0) + econ.prodEffective;
     w.production = wellRate(w);
-    if(w.production<5){ w.status='depleted'; const ab = payAbandon(w); addLog(TR(`Puits (${blocks[w.blockId].x},${blocks[w.blockId].y}) épuisé après ${w.monthsActive} mois.${ab>0?' Coût d\'abandon : '+formatM(ab)+'.':''}`,`Well (${blocks[w.blockId].x},${blocks[w.blockId].y}) depleted after ${w.monthsActive} months.${ab>0?' Abandonment cost: '+formatM(ab)+'.':''}`)); }
+    if(w.production<5 || capHit){ w.status='depleted'; if(capHit && w.production>=5) addLog(TR(`Puits (${blocks[w.blockId].x},${blocks[w.blockId].y}) : le piège est vidé, les réserves récupérables du bloc sont épuisées.`,`Well (${blocks[w.blockId].x},${blocks[w.blockId].y}): the trap is drained, the block's recoverable reserves are exhausted.`), 'ev'); const ab = payAbandon(w); addLog(TR(`Puits (${blocks[w.blockId].x},${blocks[w.blockId].y}) épuisé après ${w.monthsActive} mois.${ab>0?' Coût d\'abandon : '+formatM(ab)+'.':''}`,`Well (${blocks[w.blockId].x},${blocks[w.blockId].y}) depleted after ${w.monthsActive} months.${ab>0?' Abandonment cost: '+formatM(ab)+'.':''}`)); }
   });
 
   G._infraLock = null;

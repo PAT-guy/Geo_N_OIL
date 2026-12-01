@@ -450,6 +450,16 @@ Suite de la mesure V5.51 (le sommet d'un anticlinal utile n'apparaît que dans 3
 
 Test : `coupe_fermeture.js` (zone et bouton sur un piège anticlinal réel, perpendiculaire passant par le bloc du sommet, rien sans sommet fermé).
 
+## V5.62 : volume en place économique (réserves récupérables, plafond par bloc)
+
+Constat qui a motivé le changement : à 25 km² par bloc, les réserves récupérables médianes d'un bloc valaient 22,8 Mbbl alors qu'un puits en tire 0,22 Mbbl en 25 ans, soit 1 % (rapport médian 0,009, p90 0,027). Le volume affiché n'avait aucune échelle commune avec l'économie du jeu. Bloc ramené à 1 km² (échelle du jeu) : un puits type récupère 24 % des réserves médianes du bloc (p10 8 %, p90 75 %), le bloc porte environ quatre puits.
+
+Vérité cachée ajoutée : taux de récupération par bloc (huile 0,27 avec écart log 0,17, gaz 0,65 avec 0,12, tirage `SR('vipRF', id)`). Réserves = volume en place × taux. Estimation : le taux entre comme cinquième facteur a priori seul. Couverture de l'intervalle à 90 % des réserves : 89,2 % (gravimétrie), 88,6 % (2D), 87,9 % (3D), 89,8 % (diagraphies), 90,3 % (carotte).
+
+Effet économique : la production cumulée des puits conventionnels d'un bloc (puits initial, puits de développement, sidetracks) est plafonnée par ses réserves réelles ; le bloc vidé s'arrête (puits `depleted`, message dans le journal). Pas de plafond en frac (la roche-mère, pas ce piège), en mode simple (Découverte), ni pour hydrogène et hélium. Compteur `b.cumProd` conservé dans la sauvegarde. Fiche du bloc : volume en place, réserves avec intervalle, nombre de puits que le piège peut porter (EUR d'un puits type), déjà produit, facteur dominant de l'incertitude.
+
+Équilibrage mesuré (robot qui suit le guide, 120 parties) : Junior et Senior strictement inchangés (victoires 64 sur 120 et 48 sur 120 ; valeurs nettes médianes identiques), car un puits seul épuise le piège dans 5,7 % des blocs (21 % au-dessus de la moitié) et le robot fore rarement en développement. L'effet joue pour un joueur qui multiplie les puits de développement sur un petit piège : il le voit désormais venir sur la fiche. Tests : `reserves_plafond.js` (plafond exact à 20 000 barils, partage entre deux puits, frac, mode simple, échelle) et `volume_en_place.js` (couverture du volume et des réserves).
+
 ## V5.61 : chance de fermeture dans la zone 3D (après calibration)
 
 Mesure préalable (8 mondes d'étalonnage, zones 4 × 4 puis 6 × 6) : la fermeture dessinée est rare (1,5 % des blocs d'une zone 6 × 6, 0,3 % en 4 × 4) mais utile : un bloc dans la fermeture calculée sur les vraies profondeurs a 3,1 à 3,4 fois plus de chances de succès (29 à 37 % contre 9 à 11 %). En rejouant 40 fois la carte avec des profondeurs perturbées dans leur erreur (± depthErr), la fréquence brute avec laquelle un bloc tombe dans une fermeture est trop confiante : 0,54 annoncé pour 0,29 observé, 0,75 pour 0,52, 0,98 pour 0,86. L'erreur indépendante bloc par bloc fabrique des bosses que la vraie surface n'a pas. L'étalonnage observé ≈ annoncé² décrit bien la courbe et est retenu (`CLOS_POW`).
