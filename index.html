@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.60</title>
+<title>GeoExplorer V5.61</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -12956,6 +12956,17 @@ function _doStartGame(){
     for(let k=0;k<NX*NY;k++) cid[k] = used[k];
     return { rect, w, h, d, NX, NY, Z, gx, gy, samp, mn, mx, mean, relief, ci, levels, closures, cid };
   }
+  // PROBABILITÉ DE FERMETURE (V5.61) : la fermeture dessinée vient de profondeurs mesurées avec une erreur (± depthErr). On rejoue 40 fois la carte avec des profondeurs perturbées dans leur erreur et on compte, bloc par bloc,
+  // la fréquence où il tombe dans une fermeture. Cette fréquence brute est trop confiante (l'erreur indépendante bloc par bloc fabrique des bosses que la vraie surface n'a pas : 0,54 annoncé pour 0,29 observé) ;
+  // l'étalonnage mesuré sur 8 mondes donne observé ≈ annoncé², retenu ici. Vérité = la fermeture calculée sur les vraies profondeurs (voir tools/tests/fermeture_proba.js).
+  const CLOS_N = 40, CLOS_POW = 2;
+  function closProbs(M){
+    if(M.pc) return M.pc; const r = M.rect, ids = [], keep = [], rng = SR('clos', `${r.x0},${r.y0},${r.x1},${r.y1}`), cnt = {};
+    for(let y=r.y0;y<=r.y1;y++) for(let x=r.x0;x<=r.x1;x++){ const b = byXY(x,y); if(b && b.estimate && b.estimate.depth!==undefined){ ids.push(b); keep.push(b.estimate.depth); cnt[b.id] = 0; } }
+    try { for(let k=0;k<CLOS_N;k++){ ids.forEach((b,i)=>{ b.estimate.depth = keep[i] + (rng()*2-1)*(b.estimate.depthErr||0); }); const m = buildModel(r); if(m) ids.forEach(b=>{ if(closureAt(m, b.x, b.y)) cnt[b.id]++; }); } }
+    finally { ids.forEach((b,i)=>{ b.estimate.depth = keep[i]; }); }
+    M.pc = {}; ids.forEach(b=>{ M.pc[b.id] = Math.pow(cnt[b.id]/CLOS_N, CLOS_POW); }); return M.pc;
+  }
   function closureAt(M, x, y){   // fermeture contenant le point (x,y) en coordonnées de blocs, 0 sinon
     const i = Math.max(0, Math.min(M.NX-1, Math.round((x-(M.rect.x0-0.5))*R))), j = Math.max(0, Math.min(M.NY-1, Math.round((y-(M.rect.y0-0.5))*R)));
     return M.cid[j*M.NX+i];
@@ -12972,6 +12983,8 @@ function _doStartGame(){
     for(let y=M.rect.y0;y<=M.rect.y1;y++) for(let x=M.rect.x0;x<=M.rect.x1;x++){ const b = byXY(x,y), v = b && depthOf(b)!==null ? depthOf(b) : M.mean;
       s += `<rect class="z3d-blk" data-id="${b?b.id:''}" x="${px(x-0.5).toFixed(1)}" y="${py(y-0.5).toFixed(1)}" width="${CS}" height="${CS}" fill="${rgb(cmap(t(v)))}" fill-opacity="0.55" stroke="var(--line)" stroke-width="0.6" style="cursor:pointer"><title>(${x},${y}) ${f0(v)} m</title></rect>`;
       if(x===M.rect.x0) s += `<text x="${ox-4}" y="${(py(y)+3).toFixed(1)}" text-anchor="end" font-size="9" fill="var(--muted)">${y}</text>`; if(y===M.rect.y0) s += `<text x="${px(x).toFixed(1)}" y="${oy-8}" text-anchor="middle" font-size="9" fill="var(--muted)">${x}</text>`; }
+    // chance de fermeture par bloc : teinte verte et pourcentage sur les blocs à 10 % ou plus (hors fermeture déjà dessinée)
+    { const pc = closProbs(M); for(let y=M.rect.y0;y<=M.rect.y1;y++) for(let x=M.rect.x0;x<=M.rect.x1;x++){ const b = byXY(x,y), p = b ? pc[b.id] : undefined; if(p!==undefined && p>=0.10){ s += `<rect x="${px(x-0.5).toFixed(1)}" y="${py(y-0.5).toFixed(1)}" width="${CS}" height="${CS}" fill="#2e9e5b" fill-opacity="${(0.12+0.35*p).toFixed(2)}" pointer-events="none"/>`; if(CS>=34) s += `<text x="${px(x).toFixed(1)}" y="${(py(y)+CS/2-3).toFixed(1)}" text-anchor="middle" font-size="9" fill="var(--text)" pointer-events="none">${Math.round(p*20)*5} %</text>`; } } }
     // fermetures : cases du maillage sous le point de fuite
     const cs = CS/R; for(let j=0;j<M.NY;j++) for(let i=0;i<M.NX;i++){ if(M.cid[j*M.NX+i]) s += `<rect x="${(px(M.gx(i))-cs/2).toFixed(1)}" y="${(py(M.gy(j))-cs/2).toFixed(1)}" width="${cs.toFixed(1)}" height="${cs.toFixed(1)}" fill="#2e9e5b" fill-opacity="0.33" pointer-events="none"/>`; }
     // courbes de niveau (marching squares), toutes les cinq courbes plus épaisses ; le niveau du point de fuite en vert
@@ -13027,6 +13040,7 @@ function _doStartGame(){
     const rows = [];
     rows.push([TR('Toit du réservoir','Reservoir top'), d!==null ? `${f0(d)} m ± ${f0(e.depthErr||35)} m` : '–']);
     rows.push([TR('Position','Position'), cl ? TR(`<b>Dans la fermeture ${c}</b> : ${f0(cl.spill-d)} m sous le point de fuite (${f0(cl.spill)} m), colonne possible jusqu'à ${f0(cl.height)} m au sommet`,`<b>Inside closure ${c}</b>: ${f0(cl.spill-d)} m below the spill point (${f0(cl.spill)} m), column up to ${f0(cl.height)} m at the crest`) : TR('Hors des fermetures repérées sur cette zone (la structure peut fuir par les bords de la zone)','Outside the closures found in this zone (the structure may leak past the zone edge)')]);
+    { const pc = closProbs(M)[b.id]; if(pc!==undefined && (pc>=0.02 || cl)) rows.push([TR('Chance d\'être dans une fermeture','Chance of being inside a closure'), `${Math.round(pc*20)*5} % <span style="color:var(--muted);font-size:11px;">${TR('(erreur de profondeur rejouée 40 fois, étalonnée)','(depth error replayed 40 times, calibrated)')}</span>`]); }
     if(e.prob!==undefined) rows.push([TR('Probabilité','Probability'), `${pct(e.prob)} ± ${pct(e.probErr||0)}`]);
     if(e.amplitude) rows.push([TR('Amplitude (DHI)','Amplitude (DHI)'), `${e.amplitude}${st && st.result && st.result.dhiMisleading && LAB && LAB.truth ? ' ⚠' : ''}`]);
     if(e.quality!==undefined) rows.push([TR('Qualité réservoir','Reservoir quality'), `${f0(e.quality)}/100 ± ${f0(e.qualErr||0)}`]);
@@ -13078,7 +13092,7 @@ function _doStartGame(){
   }
   window.addEventListener('resize', () => { if($('z3dModal').classList.contains('open') && Zs.model && Zs.tab==='3d') draw3d(Zs.model); });
   window.z3dIsSel = id => !!(Zs.rect && Zs.rect.ids.includes(id)) || Zs.corner===id;
-  window.__z3d = { rectFrom, price, buildModel, openModel, launch, closureAt, zonesAcquired, falseRate, get Z(){ return Zs; }, draw3d, pick3d, project };   // pour les tests
+  window.__z3d = { rectFrom, price, buildModel, openModel, launch, closureAt, closProbs, zonesAcquired, falseRate, get Z(){ return Zs; }, draw3d, pick3d, project };   // pour les tests
 })();
 </script>
 <style>
