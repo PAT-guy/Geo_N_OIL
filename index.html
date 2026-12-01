@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.54</title>
+<title>GeoExplorer V5.55</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -986,6 +986,7 @@ body.mobile-layout:not([data-mscreen="map"]) #guideBar{display:none;}
     </div>
 
     <button class="adv-reset" id="continueSavedBtn" style="width:100%;text-align:center;margin-bottom:8px;display:none;">💾 <span class="i18n" data-fr="Reprendre la partie sauvegardée" data-en="Resume saved game">Reprendre la partie sauvegardée</span></button>
+    <button class="adv-reset" id="continueManualBtn" style="width:100%;text-align:center;margin-bottom:8px;display:none;">💾 <span class="i18n" data-fr="Charger ma sauvegarde manuelle" data-en="Load my manual save">Charger ma sauvegarde manuelle</span></button>
     <button class="adv-reset" id="openLithoHomeBtn" style="width:100%;text-align:center;margin-bottom:8px;">📚 <span class="i18n" data-fr="Bibliothèque des lithologies" data-en="Lithology library">Bibliothèque des lithologies</span></button>
     <button class="adv-reset" id="openTutorialBtn" style="width:100%;text-align:center;margin-bottom:8px;">🎓 <span class="i18n" data-fr="Tutoriel (2 min)" data-en="Tutorial (2 min)">Tutoriel (2 min)</span></button>
     <button class="adv-reset" id="dailyBtn" style="width:100%;text-align:center;margin-bottom:8px;">🎯 <span id="dailyLbl">Défi du jour</span></button>
@@ -5460,6 +5461,7 @@ function recapMarketCalibHtml(){
 }
 function showEnd(reason){
   setSpeed(0);
+  try { deleteAutoSave(); } catch(e){}  // une partie terminée ne se reprend pas
   // Une fenêtre de forage ou d'alerte encore ouverte ne doit pas rester par-dessus l'écran de fin.
   [drillRevealCur, ...drillRevealQueue].forEach(it=>{ try{ drillRevealFlush(it); }catch(e){} });
   drillRevealQueue.length = 0; drillRevealPlaying = false; drillRevealBatch = []; drillRevealRecapOpen = false;
@@ -9712,8 +9714,12 @@ function applyLang(lang){
 (function initContinueBtn(){
   const btn = document.getElementById('continueSavedBtn');
   if(!btn) return;
-  btn.addEventListener('click', loadGame);
-  setTimeout(()=>{ if(hasSavedGame()) btn.style.display = ''; }, 50);
+  btn.addEventListener('click', ()=>loadGame());
+  const man = document.getElementById('continueManualBtn'); if(man) man.addEventListener('click', ()=>loadGame(SAVE_KEY));
+  setTimeout(()=>{ if(!hasSavedGame()) return; btn.style.display = '';
+    const a = savedInfo(AUTO_KEY), m = savedInfo(SAVE_KEY), last = (a && (!m || a.at >= m.at)) ? a : m, lbl = btn.querySelector('.i18n');
+    if(last && lbl){ const d = new Date(last.at).toLocaleString(), fr = (last===a ? 'Reprendre la partie (sauvegarde automatique du ' : 'Reprendre la partie sauvegardée (') + d + ')', en = (last===a ? 'Resume game (autosave of ' : 'Resume saved game (') + d + ')'; lbl.dataset.fr = fr; lbl.dataset.en = en; lbl.textContent = (document.documentElement.lang==='en') ? en : fr; }
+    if(man && a && m && a.at > m.at) man.style.display = ''; }, 50);
 })();
 
 // Seed aléatoire
@@ -9803,49 +9809,135 @@ function startGame(){
 // =====================================================================
 const SAVE_KEY = 'geoexplorer_save';
 
-function saveGame(){
-  if(!blocks.length){ addLog(TR('Aucune partie en cours à sauvegarder.','No game in progress to save.'), 'bad'); return; }
-  try {
-    const payload = {
-      version: 2,
+// Les horizons de chaque bloc répètent les mêmes champs statiques (nom, lithologie, couleurs...) : sur 900 blocs
+// cela pesait 2,5 Mo sur 4 Mo et approchait le plafond du navigateur (environ 5 M de caractères pour tout le site).
+// On garde, par identifiant d'horizon, une référence complète, et par bloc seulement les champs qui diffèrent d'elle.
+function packBlocks(){
+  const refs = {};
+  const out = blocks.map(b => {
+    const { el, horizons, ...rest } = b;   // .el n'est pas sérialisable
+    if(Array.isArray(horizons)){
+      rest._hz = horizons.map(h => {
+        const r = refs[h.id] || (refs[h.id] = h);
+        if(r === h) return { id: h.id, _ref: 1, ...h };
+        const d = { id: h.id };
+        for(const k in h){ if(k!=='id' && JSON.stringify(h[k]) !== JSON.stringify(r[k])) d[k] = h[k]; }
+        for(const k in r){ if(!(k in h)) (d._del || (d._del = [])).push(k); }
+        return d;
+      });
+    }
+    return rest;
+  });
+  const refOut = {}; for(const id in refs){ refOut[id] = { ...refs[id] }; }
+  // la référence est stockée une seule fois ; le premier bloc ne répète donc pas ses champs
+  out.forEach(b => { if(b._hz) b._hz = b._hz.map(h => h._ref ? { id: h.id } : h); });
+  return { refs: refOut, blocks: out };
+}
+function unpackBlocks(payload){
+  const refs = payload.hzRefs || {};
+  return payload.blocks.map(b => {
+    const o = { ...b, el: null };
+    if(b._hz){
+      o.horizons = b._hz.map(d => { const r = refs[d.id] || {}, h = { ...r, ...d }; (d._del||[]).forEach(k => delete h[k]); delete h._del; return h; });
+      delete o._hz;
+    }
+    return o;
+  });
+}
+
+const AUTO_KEY = 'geoexplorer_autosave';
+function buildPayload(){
+    const pk = packBlocks();
+    return {
+      version: 3,
       savedAt: Date.now(),
       ADV: { ...ADV },
       G: { ...G },
-      blocks: blocks.map(b => { const { el, ...rest } = b; return rest; }), // .el n'est pas sérialisable
+      blocks: pk.blocks, hzRefs: pk.refs,
       STRAT_PROVINCES, STRAT, GS,
       menuConfig, selectedBlock, zoomIdx, zoomCell: CELL_SIZES[zoomIdx],
     };
-    localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+}
+function saveGame(){
+  if(!blocks.length){ addLog(TR('Aucune partie en cours à sauvegarder.','No game in progress to save.'), 'bad'); return false; }
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(buildPayload()));
     addLog(TR('💾 Partie sauvegardée.','💾 Game saved.'), 'ev');
+    return true;
   } catch(e){
     addLog(TR('Échec de la sauvegarde (','Save failed (') + e.message + ').', 'bad');
+    return false;
   }
 }
+// La sauvegarde automatique est compressée (gzip puis base64) : une grille de 40 ou 50 dépasserait sinon le plafond du navigateur.
+async function gzipB64(str){
+  const buf = await new Response(new Blob([str]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer(), u = new Uint8Array(buf); let bin = '';
+  for(let i=0;i<u.length;i+=32768) bin += String.fromCharCode.apply(null, u.subarray(i,i+32768));
+  return btoa(bin);
+}
+async function gunzipB64(b64){
+  const bin = atob(b64), u = new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i] = bin.charCodeAt(i);
+  return await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+}
+let _autoBusy = false;
+async function autoSaveNow(){
+  if(_autoBusy || !blocks.length) return false; _autoBusy = true;
+  try {
+    const at = Date.now(), txt = await gzipB64(JSON.stringify(buildPayload()));
+    localStorage.setItem(AUTO_KEY, 'gz1:' + at + ':' + txt);  // date et données dans une seule écriture : une fermeture en plein milieu ne laisse pas un état à moitié écrit
+    return true;
+  } catch(e){ if(!autoSaveNow._warned){ autoSaveNow._warned = true; addLog(TR('Sauvegarde automatique impossible (','Autosave impossible (') + e.message + ').', 'bad'); } return false; }
+  finally { _autoBusy = false; }
+}
+
+// Sauvegarde automatique : une copie à part, pour ne pas écraser la sauvegarde manuelle (point de retour voulu).
+// Déclenchée au plus toutes les 10 s pendant le jeu, et à la fermeture ou au masquage de la page.
+let _autoLast = 0;
+function autoSave(force){
+  try {
+    if(!blocks.length || typeof G==='undefined' || !G.mode) return;
+    if(document.getElementById('endScreen').style.display==='flex') return;
+    if(!document.getElementById('menu').classList.contains('hidden')) return;
+    const now = Date.now(); if(!force && now - _autoLast < 10000) return;
+    _autoLast = now; autoSaveNow();
+  } catch(e){}
+}
+function deleteAutoSave(){ try { localStorage.removeItem(AUTO_KEY); } catch(e){} }
+function savedInfo(key){ try { const raw = localStorage.getItem(key); if(!raw) return null; const m = key===AUTO_KEY ? /^gz1:(\d+):/.exec(raw.slice(0,40)) : /"savedAt":(\d+)/.exec(raw.slice(0,400)); return { key, at: m ? +m[1] : 0 }; } catch(e){ return null; } }
+setInterval(()=>autoSave(false), 10000);
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='hidden') autoSave(true); });
+window.addEventListener('pagehide', ()=>autoSave(true));
+window.addEventListener('beforeunload', ()=>autoSave(true));
 
 function hasSavedGame(){
-  try { return !!localStorage.getItem(SAVE_KEY); } catch(e){ return false; }
+  try { return !!(localStorage.getItem(SAVE_KEY) || localStorage.getItem(AUTO_KEY)); } catch(e){ return false; }
 }
 
 function deleteSavedGame(){
   try { localStorage.removeItem(SAVE_KEY); } catch(e){}
 }
 
-function loadGame(){
+function loadGame(key){
   let payload;
+  if(typeof key!=='string'){ const a = savedInfo(AUTO_KEY), m = savedInfo(SAVE_KEY); key = (a && (!m || a.at >= m.at)) ? AUTO_KEY : SAVE_KEY; }  // sans précision : la plus récente des deux
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
+    const raw = localStorage.getItem(key);
     if(!raw){ addLog(TR('Aucune sauvegarde trouvée.','No save found.'), 'bad'); return; }
+    if(raw.startsWith('gz1:')){ gunzipB64(raw.slice(raw.indexOf(':', 4) + 1)).then(t=>applyPayload(JSON.parse(t))).catch(e=>addLog(TR('Sauvegarde illisible (','Unreadable save (') + e.message + ').', 'bad')); return; }
     payload = JSON.parse(raw);
   } catch(e){
     addLog(TR('Sauvegarde illisible (','Unreadable save (') + e.message + ').', 'bad'); return;
   }
+  applyPayload(payload);
+}
+function applyPayload(payload){
   document.getElementById('menu').classList.add('hidden');
   document.getElementById('endScreen').style.display = 'none';
   Object.assign(G, payload.G);
   G.advOn = payload.G.advOn; G.roseV = payload.G.roseV;   // Object.assign garde la valeur de la partie en cours quand la sauvegarde n'a pas la clé : on lit la sauvegarde seule
   advMigrate(G);
   if(G.labOpt) LABOPT = labNormOpt(G.labOpt); else LABOPT = labNormOpt({ ...LAB_PRESETS.decouverte.o }); // sauvegarde d'avant V4.33 : règles d'origine
-  blocks = payload.blocks.map(b => ({ ...b, el: null })); // .el sera réattaché par buildGrid()
+  blocks = unpackBlocks(payload); // .el sera réattaché par buildGrid()
   ROSE_SEAL_POW = (RESOURCES[G.resource] || {}).sealPow || 1;
   ROSE_V = G.roseV || 1; PCAL_MODE = G.pmode==='rose' ? 'rose' : 'rank'; PCAL_W = G.pcalW ?? 0; PCAL_E = G.pcalW===undefined ? 3 : PCAL.exp; // anciennes sauvegardes : étalonnage par rang seul et exposant 3, comme à leur création
   _pRawFor = null;
@@ -9912,6 +10004,7 @@ function applyCostMultipliers(){
 
 function _doStartGame(){
   clearInterval(gameLoopId); gameLoopId=null;
+  deleteAutoSave(); _autoLast = Date.now();  // nouvelle partie : l'ancienne sauvegarde automatique ne doit plus être proposée
   try { localStorage.setItem('geoexplorer_played','1'); } catch(e){}
   const m = MODES[menuConfig.mode];
   if(m.basinChoices && !m.basinChoices.includes(menuConfig.basinType)){ const sd = menuConfig.seed ? seedToInt(String(menuConfig.seed)) : Math.floor(Math.random()*1e6); menuConfig.basinType = m.basinChoices[sd % m.basinChoices.length]; }   // hydrogène ou hélium selon la graine

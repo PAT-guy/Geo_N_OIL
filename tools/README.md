@@ -450,6 +450,14 @@ Suite de la mesure V5.51 (le sommet d'un anticlinal utile n'apparaît que dans 3
 
 Test : `coupe_fermeture.js` (zone et bouton sur un piège anticlinal réel, perpendiculaire passant par le bloc du sommet, rien sans sommet fermé).
 
+## V5.55 : sauvegarde automatique, partie reprise à la réouverture
+
+La partie se sauvegarde toute seule (au plus toutes les 10 s, et au masquage ou à la fermeture de la page), dans une copie à part de la sauvegarde manuelle : le point de retour manuel n'est jamais écrasé. À l'accueil, « Reprendre la partie » charge la plus récente des deux ; si la manuelle est plus ancienne, un second bouton la propose. Une partie terminée ou abandonnée efface la sauvegarde automatique, une nouvelle partie aussi.
+
+Taille : les horizons de chaque bloc répétaient les mêmes champs (nom, lithologie, couleurs), 2,5 Mo sur 4 Mo pour une grille 30 × 30. Chaque bloc ne garde plus que les champs qui diffèrent d'une référence par horizon (sans perte, vérifié sur 900 blocs). La copie automatique est en plus compressée en gzip, car une grille 40 ou 50 dépasserait sinon le plafond du navigateur (environ 5 M de caractères pour tout le site). La manuelle reste non compressée. Format de sauvegarde passé à la version 3, les versions 1 et 2 se chargent toujours (`sauvegardes_anciennes.js`).
+
+Limite : l'écriture compressée est asynchrone ; fermer l'onglet dans la seconde qui suit un changement peut perdre jusqu'à 10 s de jeu. Le stockage est celui du navigateur : navigation privée ou effacement des données du site vident la sauvegarde. Test : `autosave.js` (fermeture complète du navigateur puis réouverture du même profil).
+
 ## V5.54 : le guide et le tutoriel connaissent la Zone 3D, mesure d'équilibrage avec un robot qui l'utilise
 
 Le tutoriel (« Les cinq gestes », geste 4) décrit l'outil Zone 3D. Le guide propose la zone sur un sommet gravimétrique (fiche du bloc, avec le prix d'un rectangle de 4 × 4 blocs) tant qu'aucune zone ne couvre le bloc, et l'étape « tracez une coupe » cite cette autre voie. Texte seul : l'action proposée par le guide ne change pas, donc le robot qui suit le guide n'est pas modifié. Test : `guide_zone.js`.
