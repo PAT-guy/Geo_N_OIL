@@ -450,6 +450,17 @@ Suite de la mesure V5.51 (le sommet d'un anticlinal utile n'apparaît que dans 3
 
 Test : `coupe_fermeture.js` (zone et bouton sur un piège anticlinal réel, perpendiculaire passant par le bloc du sommet, rien sans sommet fermé).
 
+## V5.71 : récupération assistée par familles, écran de criblage
+
+Suite du Council. Faits mesurés avant d'écrire (10 bassins, puits conventionnels à huile) : huile lourde (API sous 22) sur 90 % des blocs du bassin parisien et 14 % de la marge passive, presque nulle ailleurs ; perméabilité des grès : médiane 0,7 mD, 90 % sous 5 mD ; température médiane 76 °C ; profondeur médiane 1 990 m. Conséquence : un polymère aux seuils du métier (de l'ordre de dix millidarcys) n'aurait été éligible nulle part ; le seuil est ramené à 3 mD (environ 15 % des grès) et affiché « seuil du jeu » ; l'azote, la combustion in situ, le SAGD et les chimies ASP restent hors jeu (critères hors de portée de notre géologie, expliqués dans le glossaire).
+
+Écran de criblage : en production avancée (puits à huile hors shale), la pastille ⚡ EOR du puits ouvre un écran qui liste six méthodes avec, pour chaque critère, la valeur du puits, le seuil et un voyant vert ou rouge, le gain attendu (débit, réserves) et le coût au baril supplémentaire. Trois familles nouvelles :
+- Vapeur cyclique : API ≤ 22, toit ≤ 1 500 m, à terre ; gain de débit 1 + 0,07 × (24 − API) entre ×1,25 et ×1,9, réserves ×(1 + 0,9 × gain), 2,5 M$, 6 + 0,04 × prix du brut par baril supplémentaire (environ 9 $), 3 mois de montée. Éligible sur 91 % des blocs du bassin parisien, nulle part en Permien, fluviatile ou mer du Nord.
+- Eau à faible salinité : grès avec argiles réactives, sous injection d'eau, ≤ 100 °C ; ×1,05, réserves ×1,06, 0,4 M$, 0,25 $ par baril supplémentaire.
+- Polymère : perméabilité ≥ 3 mD (seuil du jeu), ≤ 90 °C, grès, sous injection d'eau ; ×1,12, réserves ×1,15, 1 M$, 2,2 $ par baril supplémentaire.
+Les trois méthodes déjà au jeu (maintien de pression par l'eau, CO2, réinjection du gaz) figurent dans le même écran avec leur éligibilité réelle. Une méthode à la fois par puits ; arrêt possible. Effets : `eorBoost` (débit, avec montée progressive), `eorUnitCost` (frais de fluides), `eorUplift` (réserves du bloc, plafond de V5.62, multiplicatif avec le maintien de pression, plafonné à ×2,4). Le guide propose la vapeur quand elle se rembourse en moins de trois ans (marge de 30 %). Anciennes sauvegardes : aucun champ `eor`, comportement inchangé ; le bouton générique (+35 % pendant 24 mois, 0,5 M$) reste hors production avancée. Glossaire mis à jour.
+Équilibrage (robot Senior) : bassin parisien 54 victoires sur 80 avant, 56 après (le robot lance la vapeur quand le guide le propose), mélange de bassins inchangé (47 sur 120). Tests : `eor_familles.js` ; `drainage_assiste.js` accepte maintenant la pastille d'écran de criblage (`eorscr`) en plus de l'ancienne (`eor`), la CI l'avait relevé.
+
 ## V5.70 : lisibilité et ergonomie (Council), liste des familles d'EOR
 
 Audit avant (écran Senior, fiche de bloc ouverte) : 29 % des textes sous 11 px (minimum 10 px), 65 % sous 12,5 px (téléphone : 40 % et 60 %), 16 boutons sur 26 de moins de 32 px sur ordinateur (barre du haut 30 px, outils de carte 30 px, Informateur et alertes de prix 22 px, « Masquer le guide » 15 px), pastille « Indice » à 3,8 de contraste en sombre.
