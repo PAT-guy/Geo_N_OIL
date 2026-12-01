@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.66</title>
+<title>GeoExplorer V5.67</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -2884,8 +2884,12 @@ function vipTruth(b){
 function vipReservesGame(b){
   if(G.simple || b.res || isRes()) return null;
   if(b.__vipR === undefined){ const T = vipTruth(b); b.__vipR = T ? vipVolume(T, b, !!b.isGas)*T.RF*1e6 : null; }   // Mbbl ou Gpc en unités : ×10⁶ donne barils ou Mcf
-  return b.__vipR;
+  return b.__vipR===null ? null : b.__vipR * maintUplift(b);
 }
+// V5.67 : le maintien de pression par réinjection de l'eau produite fait plus que gonfler le débit : il relève le taux de récupération du bloc (de l'ordre de 5 à 10 points sur 25 à 35 % pour une poussée par gaz dissous, bien moins avec un aquifère actif qui pousse déjà).
+// Facteur sur les réserves = 1 + 2,5 × (gain de débit du mécanisme) : gaz dissous ×1,38, chapeau de gaz ×1,20, aquifère ×1,08.
+const MAINT_RES_GAIN = 2.5;
+function maintUplift(b){ let u = 1; if(typeof G!=='undefined' && G.wells) G.wells.forEach(w=>{ if(w.blockId===b.id && w.maint && w.rd && DRIVE[w.rd.mech]) u = Math.max(u, 1 + MAINT_RES_GAIN*(DRIVE[w.rd.mech].boost-1)); }); return u; }
 function vipVolume(a, b, gas){ const m3 = a.A*1e6*a.H*(a.P/100)*a.S; return gas ? m3/VIP_BG*35.3147/1e9 : m3/VIP_BO*6.2898/1e6; }
 function vipTier(b){
   const t = new Set(b.studies.map(q=>q.type)), e = b.estimate || {}, drilled = !!(b.well || b.dryHole);
@@ -2949,6 +2953,7 @@ function vipHtml(b){
   const dom = Object.entries(E.shareR).sort((x,y)=>y[1]-x[1])[0], pct = Math.round(dom[1]*100), t = vipTier(b);
   const name = { A:TR('la surface du piège','the trap area'), H:TR("l'épaisseur utile",'the net thickness'), P:TR('la porosité','the porosity'), S:TR('la saturation en hydrocarbures','the hydrocarbon saturation'), R:TR('le taux de récupération','the recovery factor') }[dom[0]];
   const cure = { A: t.s3d||t.drilled ? TR('Seul un forage de délinéation la précisera davantage.','Only an appraisal well will pin it down further.') : TR('Une sismique 3D (outil Zone 3D pour un rectangle de blocs) la resserre le plus.','A 3D seismic survey (3D zone tool for a rectangle of blocks) tightens it most.'), H: TR('Des diagraphies après forage la fixent.','Well logs after drilling fix it.'), P: TR('Une carotte la mesure.','A core measures it.'), S: TR('Une carotte la mesure.','A core measures it.'), R: TR('Seul l\'historique de production du bloc la révèle.','Only the block\'s production history reveals it.') }[dom[0]];
+  const up = maintUplift(b); if(up>1){ E.r50 *= up; E.rlo *= up; E.rhi *= up; }   // maintien de pression actif : réserves relevées
   const eur = vipWellEur(b), k = E.gas ? 1e6 : 1e6, nw = eur ? v => v*k/eur : null, nwTxt = nw ? TR(`Un puits type du bloc en récupère environ ${vipFmt(eur/k, E.gas)} ${ush} : le piège peut en porter environ ${vipFmt(nw(E.r50),false)} (9 fois sur 10 entre ${vipFmt(nw(E.rlo),false)} et ${vipFmt(nw(E.rhi),false)}). Les puits de développement et les sidetracks se partagent ces réserves ; un bloc vidé s'arrête.`, `A typical well on this block recovers about ${vipFmt(eur/k, E.gas)} ${ush}: the trap can carry about ${vipFmt(nw(E.r50),false)} of them (9 times out of 10 between ${vipFmt(nw(E.rlo),false)} and ${vipFmt(nw(E.rhi),false)}). Development wells and sidetracks share these reserves; a drained block stops.`) : '';
   const prod = (b.cumProd||0) > 0 ? TR(` Déjà produit : ${vipFmt(b.cumProd/1e6, E.gas)} ${ush}, soit ${Math.round(100*b.cumProd/1e6/E.r50)} % de la valeur médiane estimée.`, ` Produced so far: ${vipFmt(b.cumProd/1e6, E.gas)} ${ush}, i.e. ${Math.round(100*b.cumProd/1e6/E.r50)} % of the estimated median.`) : '';
   return `<div class="ps-section">${TR('Volume en place et réserves','Volume in place and reserves')}</div>` +
@@ -4682,7 +4687,14 @@ function bswAt(p, t){
   if(p.kind==='frac') return clamp(p.b0 + (p.binf-p.b0)*(1-Math.exp(-t/(p.tau||18))), 0, 0.9);
   const sc = 8 + 0.1*p.tb; return clamp(p.b0 + (p.bmax-p.b0)/(1+Math.exp(-(t-p.tb)/sc)), 0, 0.95);
 }
-const wellBsw = w => bswAt(w.wp, w.monthsActive||0);
+// V5.67 : l'eau injectée finit par arriver au puits producteur : après le début du maintien de pression, la percée (milieu de la montée du BSW) arrive 30 % plus tôt et le plafond monte de 8 points, avec une transition étalée sur 12 mois (pas de saut).
+const MAINT_BSW = { tbShrink:0.7, bmaxAdd:0.08, ramp:12 };
+function wellBsw(w){
+  const t = w.monthsActive||0, base = bswAt(w.wp, t);
+  if(!w.maint || !w.wp || w.wp.kind!=='conv') return base;
+  const k = clamp((t - (w.maintSince ?? t))/MAINT_BSW.ramp, 0, 1); if(k<=0) return base;
+  return base + (bswAt({ ...w.wp, tb: w.wp.tb*MAINT_BSW.tbShrink, bmax: Math.min(0.95, w.wp.bmax + MAINT_BSW.bmaxAdd) }, t) - base)*k;
+}
 const bswToWor = (f, gas) => f<=0 ? 0 : f/(1-f) * (gas ? WATER.gasBblPerMcf : 1);
 function waterUnit(w){
   if(w.maint && !w.offshore) return MAINT.inject;
@@ -4961,9 +4973,18 @@ function maintBuy(blockId){
   const b = blocks[blockId], w = b && b.well; if(!w || w.status!=='producing' || !w.rd || w.maint || w.offshore || w.rd.mech==='tight' || w.rd.mech==='gasdep') return;
   if(wellEconomics(w).waterBbl < MAINT.minWater){ toast(TR('Pas assez d\'eau produite à réinjecter.','Not enough produced water to reinject.')); return; }
   if(G.budget < MAINT.capex && G.mode!=='sandbox'){ toast(TR('Budget insuffisant.','Insufficient budget.')); return; }
-  if(G.mode!=='sandbox') G.budget -= MAINT.capex; w.maint = true; w.maintCost = MAINT.capex;
+  if(G.mode!=='sandbox') G.budget -= MAINT.capex; w.maint = true; w.maintSince = w.monthsActive||0; w.maintCost = MAINT.capex;
   addLog(TR(`💧 Maintien de pression sur le puits (${b.x},${b.y}) : ${formatM(MAINT.capex)}. L'eau produite est réinjectée (${MAINT.inject.toFixed(1)} $/bbl).`,`💧 Pressure maintenance on well (${b.x},${b.y}): ${formatM(MAINT.capex)}. Produced water is reinjected (${MAINT.inject.toFixed(1)} $/bbl).`), 'ev');
   updateHud(); renderStudiesPanel(b); renderGisementsPanel();
+}
+// V5.67 : schéma animé du balayage : l'injecteur (gauche) pousse un front d'eau qui chasse l'huile vers le producteur (droite). Image fixe si les animations sont coupées.
+function maintAnimHtml(){
+  return `<svg viewBox="0 0 300 84" width="100%" role="img" aria-label="${TR('Balayage par injection d\'eau : le front d\'eau pousse l\'huile vers le puits producteur','Waterflood sweep: the water front pushes the oil toward the producing well')}" style="max-width:320px;display:block;margin:2px auto 6px;background:var(--panel);border:1px solid var(--line);border-radius:8px;font-family:var(--sans);font-size:10px;">
+    <rect x="30" y="36" width="240" height="26" fill="#d9b44a"/><rect x="30" y="36" width="240" height="26" fill="#2e9e5b" opacity=".55"/>
+    <rect class="fg-front" x="30" y="36" width="240" height="26" fill="#4a90c2" opacity=".85"/>
+    <line x1="30" y1="14" x2="30" y2="62" stroke="var(--text)" stroke-width="3"/><line x1="270" y1="14" x2="270" y2="62" stroke="var(--text)" stroke-width="3"/>
+    <text x="30" y="11" text-anchor="middle" fill="var(--text)" font-weight="600">${TR('injecteur','injector')}</text><text x="270" y="11" text-anchor="middle" fill="var(--text)" font-weight="600">${TR('producteur','producer')}</text>
+    <text x="150" y="78" text-anchor="middle" fill="var(--muted)">${TR('eau (bleu) chasse l\'huile (vert) vers le puits','water (blue) sweeps the oil (green) toward the well')}</text></svg>`;
 }
 function wellPressureRows(w){
   if(!w.rd) return ''; const b = blocks[w.blockId], p = pressureFrac(w), g = driveGuess(w), nm = DRIVE_NAME(), rh = b.horizons.find(h=>h.role==='reservoir');
@@ -4971,8 +4992,9 @@ function wellPressureRows(w){
   if(w.fp && w.fp.kind==='oil') h += infoRow(TR('GOR actuel','Current GOR'), `${Math.round(gorNow(w)).toLocaleString()} scf/bbl ${gorNow(w)>w.fp.gor*1.05 ? '▲' : ''}`);
   if(rh && !w.isGas){ const th = rh.thicknessLocal ?? rh.thickness, owc = rh.top + hcFracOf(b)*th; h += infoRow(TR('Contact eau-huile','Water-oil contact'), `${Math.round(owc)} m · ${TR('colonne d\'huile','oil column')} ${Math.round(hcFracOf(b)*th)} m / ${Math.round(th)} m`); }
   h += infoRow(TR('Mécanisme de drainage','Drive mechanism'), g ? `${nm[g]} ${TR('(déduit)','(inferred)')}` : (w.rd.mech==='gasdep' ? nm.gasdep : (w.monthsActive||0) < 18 ? TR('pas encore lisible (18 mois de production nécessaires)','not readable yet (18 months of production needed)') : TR('indéterminé','undetermined')));
-  if(w.maint) h += infoRow(TR('Maintien de pression','Pressure maintenance'), TR(`actif : +${Math.round((DRIVE[w.rd.mech].boost-1)*100)} % de production`,`active: +${Math.round((DRIVE[w.rd.mech].boost-1)*100)} % production`));
-  else if(!w.offshore && w.rd.mech!=='tight' && w.rd.mech!=='gasdep') h += `<div style="text-align:right;margin-top:4px;"><button class="cg-close" style="padding:2px 8px;" ${G.budget>=MAINT.capex||G.mode==='sandbox'?'':'disabled'} onclick="maintBuy(${b.id})">${TR('💧 Maintenir la pression','💧 Maintain pressure')} · ${formatM(MAINT.capex)}</button></div>`;
+  if(w.maint){ const bl = blocks[w.blockId], up = maintUplift(bl);
+    h += infoRow(TR('Maintien de pression','Pressure maintenance'), TR(`actif : +${Math.round((DRIVE[w.rd.mech].boost-1)*100)} % de production, réserves ×${up.toFixed(2).replace('.',DEC)}`,`active: +${Math.round((DRIVE[w.rd.mech].boost-1)*100)} % production, reserves ×${up.toFixed(2)}`)) + `<div style="font-size:11px;color:var(--muted);margin:-2px 0 4px;">${TR(`L'eau produite est renvoyée au réservoir : elle soutient la pression et chasse l'huile vers le puits, ce qui relève la récupération. En contrepartie, l'eau injectée finit par arriver au producteur : la percée d'eau (BSW) vient environ 30 % plus tôt et le BSW final monte de 8 points. Les puits de développement du bloc partagent ces réserves.`,`Produced water is sent back to the reservoir: it supports pressure and sweeps the oil toward the well, which raises recovery. In return, the injected water eventually reaches the producer: water breakthrough (BSW) comes about 30 % earlier and the final BSW rises by 8 points. Development wells on the block share these reserves.`)}</div>` + maintAnimHtml(); }
+  else if(!w.offshore && w.rd.mech!=='tight' && w.rd.mech!=='gasdep') h += `<div style="text-align:right;margin-top:4px;"><button class="cg-close" style="padding:2px 8px;" ${G.budget>=MAINT.capex||G.mode==='sandbox'?'':'disabled'} title="${TR('Réinjecte l\'eau produite : plus de débit et de réserves, mais percée d\'eau plus précoce.','Reinjects produced water: more rate and reserves, but earlier water breakthrough.').replace(/"/g,'&quot;')}" onclick="maintBuy(${b.id})">${TR('💧 Maintenir la pression','💧 Maintain pressure')} · ${formatM(MAINT.capex)}</button></div>`;
   h += co2Rows(w);
   return h;
 }
@@ -9726,6 +9748,7 @@ const REALITY_ENTRIES = [
   {tag:'jeu', term:'BSW', def:TR('Basic Sediment and Water : part d\'eau et de sédiments dans le liquide produit. Le rapport eau-huile (WOR) vaut BSW / (1 − BSW) : à 50 % de BSW, un baril d\'huile s\'accompagne d\'un baril d\'eau, à 90 % de neuf. Dans le jeu, l\'eau produite coûte du levage, du traitement et de l\'évacuation, et le BSW monte avec le temps (percée d\'eau). Repères réels sourcés : voir les entrées « Eau produite » et « Coût de l\'eau ».','Basic Sediment and Water: share of water and sediment in the produced liquid. The water-oil ratio (WOR) equals BSW / (1 − BSW): at 50 % BSW one barrel of oil comes with one barrel of water, at 90 % nine. In the game, produced water costs lifting, treatment and disposal, and BSW rises over time (water breakthrough). Sourced real benchmarks: see the “Produced water” and “Cost of water” entries.')},
   {tag:'jeu', term:TR('Injection d\'eau usée (SWD)','Saltwater disposal (SWD)'), def:TR('Puits qui réinjecte l\'eau produite dans une formation profonde. Coûteux à construire, bon marché à exploiter : il vaut le coup quand le volume d\'eau est grand, comme sur un bassin de shale.','A well that reinjects produced water into a deep formation. Costly to build, cheap to run: worth it when water volumes are large, as in a shale basin.')},
   {term:TR('Chenal fluviatile, deltaïque ou turbiditique','Fluvial, deltaic or turbidite channel'), def:TR('Dans ces réservoirs le sable est rangé en bandes sinueuses (chenaux) entourées d\'argile de plaine d\'inondation ou de talus. Un bloc dans un chenal a un très bon réservoir, le bloc voisin hors du chenal presque aucun : la qualité change brusquement, pas progressivement. Conséquences : l\'interpolation entre deux mesures est moins fiable (le jeu élargit les intervalles), un forage dans la plaine peut être sec à côté d\'un chenal productif, et la sismique 3D sur une zone est le moyen de cartographier les chenaux. Le bassin fluviatile du Trias en est le cas d\'école.','In these reservoirs the sand is arranged in sinuous bands (channels) surrounded by floodplain or slope clay. A block inside a channel has a very good reservoir, its neighbour outside almost none: quality changes abruptly, not gradually. Consequences: interpolation between two measurements is less reliable (the game widens the intervals), a well on the floodplain can be dry next to a productive channel, and 3D seismic over a zone is the way to map the channels. The Triassic fluvial basin is the textbook case.')},
+  {term:TR('Maintien de pression par injection d\'eau','Pressure maintenance by water injection'), def:TR('Quand un réservoir produit, sa pression baisse et le débit avec. Réinjecter l\'eau produite dans le réservoir soutient la pression et pousse l\'huile vers le puits : le débit et la récupération montent (le gain dépend du mécanisme de drainage : fort avec le gaz dissous, faible avec un aquifère actif qui pousse déjà). Contrepartie : l\'eau injectée finit par atteindre le puits producteur, la percée d\'eau (le BSW) arrive plus tôt et la production d\'eau, qu\'il faut traiter, augmente. Combiné au CO2, c\'est l\'alternance eau-gaz (WAG), qui retarde la percée de gaz.','When a reservoir produces, its pressure falls and so does the rate. Reinjecting the produced water into the reservoir supports pressure and pushes the oil toward the well: rate and recovery rise (the gain depends on the drive mechanism: strong with solution gas, weak with an active aquifer that already pushes). The trade-off: the injected water eventually reaches the producer, water breakthrough (BSW) comes earlier and the water to be treated increases. Combined with CO2 this is water-alternating-gas (WAG), which delays gas breakthrough.')},
   {term:TR('Delta et chenaux distributaires','Delta and distributary channels'), def:TR('Un delta est un éventail : le fleuve se divise en chenaux distributaires qui portent le sable vers la mer et le déposent en barres d\'embouchure. Entre les chenaux, la plaine deltaïque est argileuse. Le réservoir est donc excellent dans les chenaux et les barres, médiocre entre eux, avec une géométrie en éventail que la sismique 3D sur une zone cartographie. Golfe du Mexique et Brent en mer du Nord en sont des exemples.','A delta is a fan: the river splits into distributary channels that carry sand to the sea and drop it in mouth bars. Between the channels the delta plain is clayey. The reservoir is therefore excellent in channels and bars, poor between them, with a fan geometry that 3D seismic over a zone maps. The Gulf of Mexico and the Brent in the North Sea are examples.')},
   {term:TR('Récif (construction carbonatée)','Reef (carbonate buildup)'), def:TR('Un récif est une construction de coraux, d\'algues et de débris, isolée ou en barrière. Son cœur a une très forte porosité de charpente et ses bords sont raides ; autour, le lagon ou le sédiment fin n\'a presque pas de réservoir. Un bloc dans le récif peut être excellent, le bloc voisin sec. Le piège est souvent la construction elle-même (piège stratigraphique), enveloppée de roche étanche, et la sismique 3D sur une zone dessine ses contours.','A reef is a buildup of corals, algae and debris, isolated or in a barrier. Its core has very high framework porosity and its margins are steep; around it, the lagoon or fine sediment has almost no reservoir. A block inside the reef can be excellent, the neighbouring block dry. The trap is often the buildup itself (stratigraphic trap), wrapped in sealing rock, and 3D seismic over a zone draws its outline.')},
   {term:TR('Fermeture et point de fuite','Closure and spill point'), def:TR('Un piège structural est un haut fermé : le toit du réservoir descend de tous les côtés. Le point de fuite (spill point) est le col le plus bas par lequel les hydrocarbures s\'échapperaient ; la fermeture est la hauteur entre le sommet et ce col, et la colonne d\'hydrocarbures ne peut pas dépasser cette hauteur. Une coupe 2D n\'en voit qu\'une direction ; la sismique 3D sur une zone la cartographie. Une fermeture qui touche le bord de la zone n\'est pas prouvée : élargissez la zone.','A structural trap is a closed high: the reservoir top dips away on all sides. The spill point is the lowest saddle through which hydrocarbons would escape; the closure is the height between the crest and that saddle, and the hydrocarbon column cannot exceed it. A 2D section sees one direction only; 3D seismic over a zone maps it. A closure that touches the zone edge is not proven: widen the zone.')},
@@ -13286,6 +13309,7 @@ function _doStartGame(){
 
 /* ANIMATIONS (V5.65) : schémas du tutoriel, résultat de forage, lames minces. Coupées par le réglage « réduire les animations » du système et par l'option Animations des paramètres de confort (classe no-anim sur <html>). */
 @keyframes fgFlow{to{stroke-dashoffset:-22}}
+@keyframes fgFront{0%{transform:scaleX(.08)}85%,100%{transform:scaleX(.82)}}
 @keyframes fgDraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @keyframes fgPop{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:scale(1)}}
 @keyframes fgGrow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
@@ -13295,6 +13319,7 @@ function _doStartGame(){
 @keyframes fgNarrow{0%,42%{opacity:0}55%,92%{opacity:.34}100%{opacity:0}}
 @keyframes fgNew{0%,42%{opacity:0;transform:scale(.3)}55%,92%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.3)}}
 .fg-flow{stroke-dasharray:7 5; animation:fgFlow 1s linear infinite;}
+.fg-front{transform-box:fill-box; transform-origin:left; transform:scaleX(.55); animation:fgFront 6s ease-in-out infinite;}
 .fg-draw{stroke-dasharray:1; animation:fgDraw 2.4s ease-out both;}
 .fg-pop{transform-box:fill-box; transform-origin:center; animation:fgPop .4s ease-out both;}
 .fg-grow{transform-box:fill-box; transform-origin:bottom; animation:fgGrow .8s ease-out both;}
