@@ -450,6 +450,12 @@ Suite de la mesure V5.51 (le sommet d'un anticlinal utile n'apparaît que dans 3
 
 Test : `coupe_fermeture.js` (zone et bouton sur un piège anticlinal réel, perpendiculaire passant par le bloc du sommet, rien sans sommet fermé).
 
+## V5.60 : voisinage de frac sur la fiche du bloc
+
+Nouvelle surface krigée `f` (qualité frac de la roche-mère : TOC, maturité, fragilité) à partir des puits fracturés déjà forés, qu'ils aient produit ou échoué (la qualité est mesurée dans les deux cas). Variogramme empirique sur 24 mondes : gaussien de portée environ 3,8 blocs, pépite faible (γ à 1 bloc 0,25, à 2 blocs 0,58, à 3 blocs 0,79 ; le palier est atteint vers 6 à 8 blocs), donc la qualité frac se prédit bien depuis un voisin proche. La fiche d'un bloc sans puits frac affiche « Voisinage de frac » : qualité interpolée, intervalle « 9 fois sur 10 », nombre de puits, puits le plus proche (distance, qualité, résultat). Elle précise que cette qualité décrit la roche-mère et pas le piège conventionnel, et qu'un puits frac peut encore échouer sur une roche-mère trop mince ou immature. Rien en mode simple, en mer ni trop loin d'un puits frac.
+
+Calibration (`frac_voisinage.js`, 16 mondes, trois densités de puits frac : 5, 12 et 25 % des blocs éligibles) : couverture de l'intervalle à 90 % de 90,3 %, 91,5 % et 91,5 % sur environ 10 000 blocs. Erreur absolue moyenne de 5,3 à 3,5 points sur 100. L'écart a priori retenu (9 points) vient de ce réglage : à 11 la couverture montait à 95 %, à 8 elle tombait à 84 à 88 %. Pas de couche sur la carte : fiche seulement.
+
 ## V5.59 : valeur et incertitude séparées sur la carte
 
 Les couches de valeur du bouton Cartes (qualité, profondeur du toit) montrent maintenant la valeur seule. L'incertitude garde sa propre couche (hachures seules). Une case « Hachures d'incertitude », visible sur les couches de valeur et mémorisée (`geoexplorer_krgunc`), superpose les deux pour ceux qui le veulent. Avant, la couleur et les hachures étaient toujours mélangées, ce qui rendait la couleur plus difficile à lire dans les zones peu connues. Légendes et info-bulle réécrites. Test : `carte_valeur_incertitude.js` ; `krigeage_carte.js` et `geostat.js` inchangés et verts.
