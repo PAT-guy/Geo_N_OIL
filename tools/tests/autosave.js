@@ -8,7 +8,7 @@ const { chromium } = require('playwright'); const path = require('path'); const 
   let pg=await ctx.newPage(); pg.on('pageerror',e=>errs.push(e.message));
   await pg.addInitScript(()=>{try{localStorage.setItem('geoexplorer_tutorialSeen','1');localStorage.setItem('geoexplorer_played','1')}catch(e){}});
   await pg.goto(url); await pg.waitForTimeout(500);
-  const a = await pg.evaluate(async()=>{ menuConfig.mode='expert'; menuConfig.gridSize=30; menuConfig.seed='4242'; labOptLaunch(); await new Promise(r=>setTimeout(r,700)); setSpeed(0);
+  const a = await pg.evaluate(async()=>{ menuConfig.mode='expert'; menuConfig.gridSize=30; document.getElementById('geoSeed').value='4242'; menuConfig.seed='4242'; labOptLaunch(); await new Promise(r=>setTimeout(r,700)); setSpeed(0);
     performStudy(null,'gravity'); G.budget=123456789; const keep={budget:G.budget, studies:blocks.reduce((n,b)=>n+b.studies.length,0), hz:JSON.stringify(blocks.map(b=>b.horizons),(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(x=>[x,v[x]])):v), month:G.month};
     saveGame(); const man=localStorage.getItem('geoexplorer_save').length; autoSave(true); for(let i=0;i<100 && !localStorage.getItem('geoexplorer_autosave');i++) await new Promise(r=>setTimeout(r,100)); await new Promise(r=>setTimeout(r,300)); const au=localStorage.getItem('geoexplorer_autosave'); return {keep, man, auLen:au?au.length:0}; });
   ok(a.auLen>0,'une sauvegarde automatique est écrite ('+Math.round(a.auLen/1024)+' ko compressés)'); ok(a.man<2.8e6,'sauvegarde compacte sur une grille 30 × 30 : '+Math.round(a.man/1024)+' ko (avant : 3 350 ko)');
