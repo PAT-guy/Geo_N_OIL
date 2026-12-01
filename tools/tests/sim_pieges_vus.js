@@ -8,7 +8,7 @@ const { chromium } = require('playwright'); const path = require('path');
 (async()=>{ const br=await chromium.launch(); const pg=await br.newPage(); await pg.addInitScript(()=>{try{localStorage.setItem('geoexplorer_tutorialSeen','1');localStorage.setItem('geoexplorer_played','1')}catch(e){}});
  await pg.goto('file://'+path.resolve(__dirname,'../../index.html')); await pg.waitForTimeout(400);
  const r=await pg.evaluate(async()=>{ const BAS=['paris','permian','rift','north_sea','aquitaine','passive'], out=[];
-  for(const bt of BAS){ const cnt={anticlinal:0,biseau:0,sel:0,faille:0,null:0}, hi={anticlinal:[0,0],biseau:[0,0],sel:[0,0],faille:[0,0],null:[0,0]}; let tot=0;
+  for(const bt of BAS){ const cnt={anticlinal:0,biseau:0,sel:0,faille:0,récifal:0,null:0}, hi={anticlinal:[0,0],biseau:[0,0],sel:[0,0],faille:[0,0],récifal:[0,0],null:[0,0]}; let tot=0;
    for(let s=0;s<6;s++){ const seed=String(7000+s*13+BAS.indexOf(bt)); document.getElementById('geoSeed').value=seed; menuConfig.mode='expert'; menuConfig.basinType=bt; menuConfig.seed=seed; labOptLaunch(); await new Promise(r=>setTimeout(r,60)); setSpeed(0); G.budget=80e6; performStudy(null,'gravity');
     blocks.filter(b=>!b.isOffshore&&!b.inSalt&&b.trapFactor>=0.5).forEach(b=>{ const k=b.trapKind||'null'; cnt[k]++; tot++; hi[k][0]++; if((b.estimate?.structPos??-1)>0.2) hi[k][1]++; }); }
    out.push({bt, utiles:tot, parType:Object.fromEntries(Object.entries(cnt).map(([k,v])=>[k, v+' ('+(tot?Math.round(v/tot*100):0)+' %)'])), gravHaut:Object.fromEntries(Object.entries(hi).map(([k,v])=>[k, v[0]?Math.round(v[1]/v[0]*100)+' %':'-'])) }); }

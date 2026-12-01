@@ -450,6 +450,28 @@ Suite de la mesure V5.51 (le sommet d'un anticlinal utile n'apparaît que dans 3
 
 Test : `coupe_fermeture.js` (zone et bouton sur un piège anticlinal réel, perpendiculaire passant par le bloc du sommet, rien sans sommet fermé).
 
+## V5.67 : injection d'eau (maintien de pression) reliée aux réserves et au BSW
+
+Constat avant d'écrire du code : la réinjection de l'eau produite existe déjà (« Maintenir la pression », 1,2 M$ puis 0,8 $/bbl, gain de débit de 3 à 15 % selon le mécanisme de drainage, pression qui baisse moins vite, alternance eau-gaz avec le CO2) ; la capacité de traitement des liquides, qui plafonne eau et huile ensemble, joue déjà le rôle d'un traitement du brut. Le Council avait recommandé un waterflood et une décote de BSW : le premier existait, la seconde aurait doublé la capacité de traitement (le BSW du jeu est la part d'eau produite, pas la teneur résiduelle du brut vendu). Ce qui manquait, ce sont deux liens :
+- Réserves : le maintien de pression relève le taux de récupération du bloc. Facteur 1 + 2,5 × (gain de débit du mécanisme) : gaz dissous ×1,38, chapeau de gaz ×1,20, aquifère actif ×1,08, rien en shale ni en gaz. Le plafond de V5.62 suit ; les puits de développement du bloc partagent ces réserves ; le volume en place affiche les réserves relevées.
+- BSW : l'eau injectée finit par arriver au producteur. Après le début du maintien (`maintSince`), la percée arrive 30 % plus tôt et le plafond du BSW monte de 8 points, avec une transition de 12 mois (écart maximal mesuré de 19 points de BSW vers le mois 60, variation de l'écart au plus 2,5 points par pas de 2 mois, BSW final 88 % contre 79 %).
+Affichage : la fiche du puits dit les réserves relevées et la contrepartie (percée plus précoce), avec un schéma animé du balayage (front d'eau qui pousse l'huile vers le producteur ; fixe en mouvement réduit) ; infobulle sur le bouton d'achat ; entrée de glossaire.
+Équilibrage : le robot Senior qui joue les leviers (`advlev`, 80 parties) est inchangé (20 et 13 victoires sur 40 avant et après, mêmes valeurs nettes) : il n'exploite pas assez le maintien pour que le lien change son résultat. Test : `injection_eau.js`.
+
+## V5.66 : chenaux fluviatiles, deltaïques et turbiditiques, récifs, deux nouveaux bassins
+
+Constat avant d'écrire du code (8 mondes par bassin) : aucun bassin conventionnel n'avait de réservoir fluviatile (le Trias, le Statfjord et le Rotliegend existaient dans les colonnes mais jamais en rôle de réservoir) ; les réservoirs à chenaux existants sont deltaïques ou turbiditiques (Golfe 72 %, Permien 100 %, mer du Nord 22 %, avant-pays 18 %) ; les récifs n'apparaissaient que dans le bassin aléatoire (7 %). Choix de l'utilisateur : « les deux », donc de nouveaux bassins et les faciès sur les bassins existants.
+
+Modèle : champ de corps de sable par style, tiré avec un générateur à part (`graine|chenaux|style`, le reste de la génération n'est pas décalé). Fluviatile : bandes sinueuses. Deltaïque : éventail de chenaux distributaires depuis un apex en amont, barres d'embouchure aux extrémités. Turbiditique : chenaux peu sinueux. Récif : constructions elliptiques et barrière allongée, cœur très poreux, bord raide. La qualité du faciès devient un mélange plaine / corps (fluviatile entièrement, deltaïque et turbiditique à 65-70 % pour garder la structure d'origine). Le récif est lui-même le piège (`récifal`, 0,6 × teneur du corps). Mesuré : qualité moyenne conservée (Permien 24,8 à 25,4, Golfe 12,8 à 13,7, mer du Nord 21,8 à 21,4, marge passive 29,1 à 29,3), corrélation entre voisins en baisse (Golfe 0,85 à 0,65, fluviatile 0,70, récifal 0,60). Paris, rift, Aquitaine et avant-pays : géologie strictement identique (hash de 4 mondes × 1 024 blocs).
+
+Nouveaux bassins : « Bassin fluviatile (Trias) » et « Plate-forme récifale » (type Leduc, Capitan), dans le sélecteur, les notices et le sélecteur rapide ; hors du tirage du bassin aléatoire. Les cartes existantes des bassins deltaïques, turbiditiques et du bassin aléatoire (variantes récifales) changent : c'était voulu.
+
+Affichage : la fiche donne le faciès (chenal, bordure, plaine ; récif, flanc, lagon) et la teneur en sable estimée après une étude (3D : ± 0,2, 2D : ± 0,35, forage : ± 0,05), jamais la vérité avant forage ; la carte de la zone 3D teinte en ocre les corps de sable estimés et la fiche de zone porte le faciès ; deux entrées de glossaire (chenaux, delta, récif).
+
+Krigeage de la qualité : en fluviatile et en récifal l'ancien modèle était trop confiant (couverture à 90 % mesurée à 80 % en fluviatile, 84 % en récifal) ; modèle à portée 2,6 et pépite 0,20 : 89,7 % et 90,2 %. En deltaïque et turbiditique l'ancien modèle couvrait déjà 90 à 96 %, inchangé.
+
+Équilibrage (robot Senior, 40 parties) : Permien 2 victoires sur 40 avant et après, Golfe 5 puis 4, mer du Nord 8 et 8, marge passive 25 et 25 ; bassin fluviatile 16 sur 40 (40 %) ; bassin récifal environ 60 %. Tests : `facies_chenaux.js`.
+
 ## V5.65 : animations utiles (schémas du tutoriel, résultat de forage, lames minces)
 
 Question posée : des animations, bonne idée ? Réponse retenue : seulement là où le mouvement explique, jamais sur la carte principale. Choix de l'utilisateur : schémas du tutoriel, résultat de forage, lames minces.
