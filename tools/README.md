@@ -450,6 +450,10 @@ Suite de la mesure V5.51 (le sommet d'un anticlinal utile n'apparaît que dans 3
 
 Test : `coupe_fermeture.js` (zone et bouton sur un piège anticlinal réel, perpendiculaire passant par le bloc du sommet, rien sans sommet fermé).
 
+## V5.59 : valeur et incertitude séparées sur la carte
+
+Les couches de valeur du bouton Cartes (qualité, profondeur du toit) montrent maintenant la valeur seule. L'incertitude garde sa propre couche (hachures seules). Une case « Hachures d'incertitude », visible sur les couches de valeur et mémorisée (`geoexplorer_krgunc`), superpose les deux pour ceux qui le veulent. Avant, la couleur et les hachures étaient toujours mélangées, ce qui rendait la couleur plus difficile à lire dans les zones peu connues. Légendes et info-bulle réécrites. Test : `carte_valeur_incertitude.js` ; `krigeage_carte.js` et `geostat.js` inchangés et verts.
+
 ## V5.58 : export et import de partie en fichier
 
 Menu pause : « Exporter la partie (fichier) » et « Importer une partie (fichier) » ; accueil : « Importer une partie (fichier) ». Le fichier `.json` (`geoexplorer-V5.xx-mode-moisN.json`, 0,5 Mo pour une grille 15, environ 2 Mo pour 30) contient la même charge que la sauvegarde, avec les horizons compactés. L'import vérifie la forme (blocs, état, mode connu) avant de toucher à la partie en cours : un fichier invalide est refusé avec un message et la partie n'est pas modifiée. Une partie importée est aussitôt réécrite dans la sauvegarde automatique. Test : `export_import.js` (export dans un navigateur, import dans un autre profil vierge, géologie identique bloc par bloc, quatre fichiers invalides refusés).
