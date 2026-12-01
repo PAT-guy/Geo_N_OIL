@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.57</title>
+<title>GeoExplorer V5.58</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -987,6 +987,7 @@ body.mobile-layout:not([data-mscreen="map"]) #guideBar{display:none;}
 
     <button class="adv-reset" id="continueSavedBtn" style="width:100%;text-align:center;margin-bottom:8px;display:none;">💾 <span class="i18n" data-fr="Reprendre la partie sauvegardée" data-en="Resume saved game">Reprendre la partie sauvegardée</span></button>
     <button class="adv-reset" id="continueManualBtn" style="width:100%;text-align:center;margin-bottom:8px;display:none;">💾 <span class="i18n" data-fr="Charger ma sauvegarde manuelle" data-en="Load my manual save">Charger ma sauvegarde manuelle</span></button>
+    <button class="adv-reset" id="menuImportBtn" onclick="importGamePick()" style="width:100%;text-align:center;margin-bottom:8px;">⬆ <span class="i18n" data-fr="Importer une partie (fichier)" data-en="Import a game (file)">Importer une partie (fichier)</span></button>
     <button class="adv-reset" id="menuFeedbackBtn" onclick="fbOpen()" style="width:100%;text-align:center;margin-bottom:8px;">💬 <span class="i18n" data-fr="Faire un retour sur le jeu" data-en="Send feedback about the game">Faire un retour sur le jeu</span></button>
     <button class="adv-reset" id="openLithoHomeBtn" style="width:100%;text-align:center;margin-bottom:8px;">📚 <span class="i18n" data-fr="Bibliothèque des lithologies" data-en="Lithology library">Bibliothèque des lithologies</span></button>
     <button class="adv-reset" id="openTutorialBtn" style="width:100%;text-align:center;margin-bottom:8px;">🎓 <span class="i18n" data-fr="Tutoriel (2 min)" data-en="Tutorial (2 min)">Tutoriel (2 min)</span></button>
@@ -1145,6 +1146,8 @@ body.mobile-layout:not([data-mscreen="map"]) #guideBar{display:none;}
       <div class="q-sum" id="pauseSummary"></div>
       <button class="start-btn" id="pauseResumeBtn">▶ <span class="i18n" data-fr="Reprendre la partie" data-en="Resume game">Reprendre la partie</span></button>
       <button class="adv-reset pause-nav-btn" id="pauseFeedbackBtn" onclick="fbOpen()">💬 <span class="i18n" data-fr="Faire un retour sur le jeu" data-en="Send feedback about the game">Faire un retour sur le jeu</span></button>
+      <button class="adv-reset pause-nav-btn" id="pauseExportBtn" onclick="exportGameFile()">⬇ <span class="i18n" data-fr="Exporter la partie (fichier)" data-en="Export game (file)">Exporter la partie (fichier)</span></button>
+      <button class="adv-reset pause-nav-btn" id="pauseImportBtn" onclick="importGamePick()">⬆ <span class="i18n" data-fr="Importer une partie (fichier)" data-en="Import a game (file)">Importer une partie (fichier)</span></button>
       <button class="adv-reset pause-nav-btn" id="pauseSaveBtn">💾 <span class="i18n" data-fr="Sauvegarder la partie" data-en="Save game">Sauvegarder la partie</span></button>
       <button class="adv-reset pause-nav-btn" data-pause-view="settings">⚙ Paramètres de confort</button>
       <button class="adv-reset pause-nav-btn" data-pause-view="glossary">📖 Glossaire</button>
@@ -9961,6 +9964,38 @@ setInterval(()=>autoSave(false), 10000);
 document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='hidden') autoSave(true); });
 window.addEventListener('pagehide', ()=>autoSave(true));
 window.addEventListener('beforeunload', ()=>autoSave(true));
+
+// EXPORT / IMPORT DE PARTIE (V5.58) : la partie complète (même contenu que la sauvegarde) dans un fichier .json, pour la reprendre sur un autre appareil ou la garder en secours.
+// Le fichier est lu comme une donnée : on vérifie sa forme avant de toucher à la partie en cours.
+function exportGameFile(){
+  if(!blocks.length){ addLog(TR('Aucune partie en cours à exporter.','No game in progress to export.'), 'bad'); return false; }
+  try {
+    const txt = JSON.stringify({ ...buildPayload(), exportedBy:'GeoExplorer', exportKind:'partie' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], {type:'application/json'}));
+    a.download = `geoexplorer-${(/V\d+\.\d+/.exec(document.title)||['partie'])[0]}-${G.mode}-mois${G.month}.json`; document.body.appendChild(a); a.click();
+    setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+    addLog(TR('⬇ Partie exportée dans un fichier.','⬇ Game exported to a file.'), 'ev'); return true;
+  } catch(e){ addLog(TR('Export impossible (','Export failed (') + e.message + ').', 'bad'); return false; }
+}
+function importGameCheck(p){
+  if(!p || typeof p!=='object') return TR('Fichier illisible.','Unreadable file.');
+  if(!Array.isArray(p.blocks) || !p.blocks.length || !p.G || typeof p.G!=='object') return TR('Ce fichier n\'est pas une partie GeoExplorer (blocs ou état manquants).','This file is not a GeoExplorer game (blocks or state missing).');
+  if(!p.G.mode || !MODES[p.G.mode]) return TR('Mode de jeu inconnu dans ce fichier.','Unknown game mode in this file.');
+  if(p.blocks.some(b=>!b || typeof b!=='object')) return TR('Blocs invalides.','Invalid blocks.');
+  return null;
+}
+function importGamePick(){
+  let inp = document.getElementById('importGameInput');
+  if(!inp){ inp = document.createElement('input'); inp.type='file'; inp.accept='.json,application/json'; inp.id='importGameInput'; inp.style.display='none'; document.body.appendChild(inp);
+    inp.addEventListener('change', async ()=>{ const f = inp.files && inp.files[0]; inp.value=''; if(!f) return; await importGameText(await f.text()); }); }
+  inp.click();
+}
+async function importGameText(txt){
+  let p; try { p = JSON.parse(txt); } catch(e){ window.alert(TR('Fichier illisible : ce n\'est pas du JSON valide.','Unreadable file: not valid JSON.')); return false; }
+  const err = importGameCheck(p); if(err){ window.alert(err); return false; }
+  try { applyPayload(p); autoSaveNow(); addLog(TR('⬆ Partie importée.','⬆ Game imported.'), 'ev'); document.getElementById('pauseMenu').classList.remove('open'); return true; }
+  catch(e){ window.alert(TR('Import impossible : ','Import failed: ') + e.message); return false; }
+}
 
 function hasSavedGame(){
   try { return !!(localStorage.getItem(SAVE_KEY) || localStorage.getItem(AUTO_KEY)); } catch(e){ return false; }

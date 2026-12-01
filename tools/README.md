@@ -450,6 +450,12 @@ Suite de la mesure V5.51 (le sommet d'un anticlinal utile n'apparaît que dans 3
 
 Test : `coupe_fermeture.js` (zone et bouton sur un piège anticlinal réel, perpendiculaire passant par le bloc du sommet, rien sans sommet fermé).
 
+## V5.58 : export et import de partie en fichier
+
+Menu pause : « Exporter la partie (fichier) » et « Importer une partie (fichier) » ; accueil : « Importer une partie (fichier) ». Le fichier `.json` (`geoexplorer-V5.xx-mode-moisN.json`, 0,5 Mo pour une grille 15, environ 2 Mo pour 30) contient la même charge que la sauvegarde, avec les horizons compactés. L'import vérifie la forme (blocs, état, mode connu) avant de toucher à la partie en cours : un fichier invalide est refusé avec un message et la partie n'est pas modifiée. Une partie importée est aussitôt réécrite dans la sauvegarde automatique. Test : `export_import.js` (export dans un navigateur, import dans un autre profil vierge, géologie identique bloc par bloc, quatre fichiers invalides refusés).
+
+Test `autosave.js` rendu stable : il est maintenant servi en HTTP. Sur `file://`, Chromium ne partage pas toujours le localStorage entre deux onglets du même fichier ; le test échouait environ une fois sur six sans lien avec le jeu. Sur GitHub Pages (https) le stockage est partagé normalement. 15 exécutions de suite sans échec.
+
 ## V5.57 : carnet de retours dans le jeu
 
 Bouton 💬 dans la barre du haut, dans le menu pause et sur l'accueil. On choisit une catégorie (bug, équilibrage, idée, texte, autre), on écrit, et le contexte est joint automatiquement : version, mode, bassin, graine, mois, bloc sélectionné avec ses études et son état de forage, outil, budget, langue. Les retours restent dans le navigateur (clé `geoexplorer_feedback`, hors sauvegarde de partie, 100 au plus), aucun envoi réseau. « Copier tout » ou « Télécharger (.txt) » produit un texte à transmettre ensuite ; chaque retour peut être supprimé. Le HTML saisi est affiché tel quel, et les raccourcis du jeu (8, 9) ne partent pas pendant la frappe. Test : `retours.js` (écran large et 390 px).
