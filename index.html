@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.63</title>
+<title>GeoExplorer V5.64</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -3523,12 +3523,19 @@ function lmBuild(P){
   // le bruit est proportionnel à la demi-largeur de la bande de pores (échelle relative) : il pince les gorges sans casser tout le réseau
   const Kc = Math.round(P.cem.f*n2), Kcl = Math.round(P.clay*n2), Kp = Math.round(P.phi*n2), nTot0 = Math.min(n2, Kc+Kcl+Kp);
   const srt0 = Float32Array.from(mm).sort(), T0 = srt0[Math.max(0, nTot0-1)], amp = P.noise*(P.nz ?? 0.7)*T0; for(let q=0;q<n2;q++) mm[q] += amp*nzf[q];
-  const order = Array.from({length:n2}, (_,i)=>i).sort((u,v)=>mm[u]-mm[v]);
+  const mmSoft = mm, order = Array.from({length:n2}, (_,i)=>i).sort((u,v)=>mm[u]-mm[v]);
   const S = new Uint8Array(n2);   // 0 grain, 1 pore, 2 cement, 3 clay
   // le ciment et l'argile tapissent d'abord les parois des grains (les pixels les plus proches d'un grain) et bouchent donc les gorges étroites avant les gros pores
   const nTot = Math.min(n2, Kc+Kcl+Kp), inP0 = new Uint8Array(n2), p0 = order.slice(0, nTot); p0.forEach(q=>{ inP0[q]=1; });
   const dt0 = lmDT(N, inP0); p0.sort((u,v)=>(dt0[u]-dt0[v]) + (lmHash(u)-lmHash(v))*(P.rough ?? 0.6) || mm[v]-mm[u]);   // à égalité de distance, les pixels les plus proches de l'axe de la bande restent poreux : la partie poreuse reste continue
   for(let r=0; r<nTot; r++){ S[p0[r]] = r<Kc ? (P.cem.k==='argile' ? 3 : 2) : r<Kc+Kcl ? 3 : 1; }
+  // V5.64 : grain de poivre. Le tri avec un terme aléatoire (rugosité des gorges) laissait 13 à 14 % des pixels de pore, de ciment ou d'argile isolés au milieu des grains dans les roches fines, carbonatées ou serrées (mesuré) :
+  // sur l'image, de la neige, pas de la porosité. Chaque pixel sans voisin de sa classe repasse en grain, et le même nombre de pixels de cette classe est rendu aux grains qui touchent déjà au moins deux pixels de la classe, les plus proches des bandes de pores d'abord : les proportions (porosité, ciment) restent celles de la carotte.
+  { const iso = [[],[],[],[]]; for(let y=1;y<N-1;y++) for(let x=1;x<N-1;x++){ const q=y*N+x, c=S[q]; if(c!==0 && S[q-1]!==c && S[q+1]!==c && S[q-N]!==c && S[q+N]!==c) iso[c].push(q); }
+    for(let c=1;c<=3;c++) iso[c].forEach(q=>{ S[q]=0; });
+    for(let c=1;c<=3;c++){ const need = iso[c].length; if(!need) continue; const cand = [];
+      for(let y=1;y<N-1;y++) for(let x=1;x<N-1;x++){ const q=y*N+x; if(S[q]!==0) continue; let k=0; if(S[q-1]===c) k++; if(S[q+1]===c) k++; if(S[q-N]===c) k++; if(S[q+N]===c) k++; if(k>=2) cand.push(q); }
+      cand.sort((u,v)=>mmSoft[u]-mmSoft[v] || u-v); for(let r=0;r<Math.min(need,cand.length);r++) S[cand[r]] = c; } }
   // pores connectés de la face gauche à la face droite (8 voisins : une coupe 2D sous-estime la connectivité, les pores se rejoignent aussi hors du plan)
   const comp = new Int32Array(n2).fill(-1), touchL = [], touchR = []; let nc = 0; const stack = [], DX = [-1,1,0,0,-1,-1,1,1], DY = [0,0,-1,1,-1,1,-1,1];
   for(let q0=0;q0<n2;q0++){ if(S[q0]!==1 || comp[q0]>=0) continue; let l=false, rr=false; stack.length=0; stack.push(q0); comp[q0]=nc;
@@ -3557,25 +3564,40 @@ function lmBuild(P){
 }
 const LM = { b:null, P:null, L:null, mode:'ppl' };
 function lmHash(i){ let h = Math.imul(i+1, 2654435761)>>>0; h ^= h>>>15; h = Math.imul(h, 2246822519)>>>0; return (h>>>8)/16777216; }
+// V5.64 : nature de chaque grain, tirée de son numéro (reproductible). Roche silicoclastique : quartz 70 %, feldspath potassique 12 %, plagioclase 8 %, fragments de roche 10 % ; carbonate : sparite 50 %, oolithes 28 %, micrite 22 %.
+function lmGrainType(P, g){ const u = lmHash(g*11+3); return P.carb ? (u<0.50 ? 'spar' : u<0.78 ? 'ooid' : 'micrite') : (u<0.70 ? 'qz' : u<0.82 ? 'kf' : u<0.90 ? 'pl' : 'lith'); }
 function lmPaint(cv, L, P, mode){
-  const N = L.N, ctx = cv.getContext('2d'), img = ctx.createImageData(N, N), px = img.data, hcCol = P.api>=40 ? [190,220,255] : P.api>=25 ? [205,222,60] : [196,112,30];
+  const N = L.N, off = document.createElement('canvas'); off.width = off.height = N; const ctx0 = off.getContext('2d'), img = ctx0.createImageData(N, N), px = img.data, hcCol = P.api>=40 ? [190,220,255] : P.api>=25 ? [205,222,60] : [196,112,30];
   const vir = t=>{ const a=[[68,1,84],[59,82,139],[33,145,140],[94,201,98],[253,231,37]], x=clamp(t,0,1)*4, i=Math.min(3,Math.floor(x)), f=x-i; return a[i].map((v,k)=>v+(a[i+1][k]-v)*f); };
-  for(let q=0;q<N*N;q++){ const st=L.S[q], g=L.gid[q], t=lmHash(g), nz=(lmHash(q*7)-.5)*14; let c;
+  const PPL = { qz:[226,226,220], kf:[222,208,196], pl:[226,224,220], lith:[150,138,126], spar:[216,198,168], ooid:[212,192,160], micrite:[184,158,126] };
+  const PAST = [[246,196,214],[196,236,206],[250,240,170],[200,214,250],[236,200,150]];   // calcite : ordres élevés, pastel
+  for(let q=0;q<N*N;q++){ const st=L.S[q], g=L.gid[q], t=lmHash(g), nz=(lmHash(q*7)-.5)*14, x=q%N, y=(q-x)/N; let c;
+    const gt = st===0 ? lmGrainType(P, g) : '', edge = clamp(L.mm[q]/5,0,1), sd = L.seeds[g];
+    const ppl = () => { const base = PPL[gt], dark = 1-0.16*(1-edge), ring = gt==='ooid' ? 1+0.07*Math.sin(L.dd[q]*16) : 1, cloud = gt==='kf' ? 1+0.035*Math.sin(x*0.9+y*0.7+g)+0.02*nz : 1, k = dark*ring*cloud, spread = gt==='lith' ? 26 : 14;
+      return [(base[0]+(t-.5)*spread)*k+nz*.4, (base[1]+(t-.5)*(spread-2))*k+nz*.4, (base[2]+(t-.5)*(spread-2))*k+nz*.4]; };
     if(mode==='ppl'){
       if(st===1) c=[72+nz*.5,150+nz*.5,232];
       else if(st===2) c = P.cem.k==='silice' ? [232,232,228] : [236,196,206];
       else if(st===3) c=[150+nz,120+nz,92];
-      else { const edge = clamp(L.mm[q]/5,0,1), base = P.carb ? [212,192,160] : [226,226,220], dark = 1-0.16*(1-edge); const ring = P.carb ? 1+0.06*Math.sin(L.dd[q]*16) : 1; c=[(base[0]+(t-.5)*14)*dark*ring+nz*.4, (base[1]+(t-.5)*12)*dark*ring+nz*.4, (base[2]+(t-.5)*12)*dark*ring+nz*.4]; }
+      else c = ppl();
     } else if(mode==='xpl'){
       if(st===1) c=[14,14,24];
       else if(st===2) c = P.cem.k==='silice' ? [150,150,155] : [196+nz,186+nz,228];
       else if(st===3) c=[78+nz,66+nz,58+nz];
-      else { const ext = t<0.14, pal=[[236,236,232],[250,238,150],[190,190,196],[238,200,140],[160,160,170],[206,222,242]], pc=pal[Math.floor(lmHash(g*3+5)*pal.length)]; c = ext ? [28,28,36] : [pc[0]+nz*.5, pc[1]+nz*.5, pc[2]+nz*.5]; }
+      else { const eb = 0.72+0.28*clamp(L.mm[q]/3,0,1), h2 = lmHash(g*3+5);   // liseré sombre aux contacts entre grains
+        if(gt==='qz'){ const pal=[[236,236,232],[250,238,150],[190,190,196],[238,200,140],[160,160,170],[206,222,242]], pc=pal[Math.floor(h2*pal.length)]; c = h2<0.14 ? [28,28,36] : [pc[0]+nz*.5, pc[1]+nz*.5, pc[2]+nz*.5]; }
+        else if(gt==='kf'){ const tart = 0.5+0.5*Math.sin(x*0.55+y*0.55)*Math.sin(x*0.55-y*0.55); c = [150+60*tart+nz*.4, 150+60*tart+nz*.4, 156+58*tart+nz*.4]; }   // quadrillage du microcline
+        else if(gt==='pl'){ const lam = Math.sin((x*Math.cos(t*3.1)+y*Math.sin(t*3.1))*0.9) > 0 ? 1 : 0; c = lam ? [214+nz*.4,214+nz*.4,218+nz*.4] : [96+nz*.4,96+nz*.4,104+nz*.4]; }   // macles polysynthétiques
+        else if(gt==='lith'){ c = [70+nz*1.4, 66+nz*1.4, 64+nz*1.4]; }
+        else if(gt==='spar'){ const pc = PAST[Math.floor(h2*PAST.length)]; c = [pc[0]+nz*.4, pc[1]+nz*.4, pc[2]+nz*.4]; }
+        else if(gt==='ooid'){ const th = Math.atan2(y-sd.y, x-sd.x), cross = 0.3+0.7*Math.abs(Math.sin(2*th+t*6)), pc = PAST[Math.floor(h2*PAST.length)]; c = [pc[0]*cross, pc[1]*cross, pc[2]*cross]; }   // croix d'extinction des oolithes
+        else c = [86+nz*.8, 80+nz*.8, 72+nz*.8];
+        c = c.map(v=>v*eb); }
     } else if(mode==='fluid'){   // vue schématique des fluides en place : eau bleue, huile ambre, gaz rouge (la fluorescence UV ne montre pas le gaz)
       if(st===1){ const f=L.fluid[q], h=0.85+0.15*lmHash(q*5); c = f===2 ? [190*h,118*h,24*h] : f===3 ? [232*h,74*h,64*h] : [92,156,236]; }
       else if(st===2) c = P.cem.k==='silice' ? [232,232,228] : [236,196,206];
       else if(st===3) c=[150+nz,120+nz,92];
-      else { const base = P.carb ? [212,192,160] : [226,226,220]; c=[base[0]+(t-.5)*10, base[1]+(t-.5)*10, base[2]+(t-.5)*10]; }
+      else { const base = PPL[gt]; c=[base[0]+(t-.5)*10, base[1]+(t-.5)*10, base[2]+(t-.5)*10]; }
     } else if(mode==='uv'){
       if(st===1){ const f=L.fluid[q]; c = f===2 ? [hcCol[0]*(.8+.2*lmHash(q*5)), hcCol[1]*(.8+.2*lmHash(q*5)), hcCol[2]*(.8+.2*lmHash(q*5))] : f===3 ? [10,10,14] : [8,12,40]; }
       else if(st===2) c = P.cem.k==='silice' ? [22,22,30] : [28,24,40]; else if(st===3) c=[34,28,24]; else c=[18+nz*.3,18+nz*.3,26+nz*.3];
@@ -3584,9 +3606,11 @@ function lmPaint(cv, L, P, mode){
       else if(st===2||st===3) c=[52,56,66]; else c=[30,32,42];
     }
     px[q*4]=clamp(c[0],0,255); px[q*4+1]=clamp(c[1],0,255); px[q*4+2]=clamp(c[2],0,255); px[q*4+3]=255; }
-  cv.width = N; cv.height = N; ctx.putImageData(img, 0, 0);
+  ctx0.putImageData(img, 0, 0);
+  // sortie à deux fois la définition, lissée : les bords des pores et des grains n'ont plus l'escalier des pixels (le calcul reste à N × N)
+  const S2 = 2, ctx = cv.getContext('2d'); cv.width = N*S2; cv.height = N*S2; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(off, 0, 0, N*S2, N*S2);
   // barre d'échelle
-  const W = L.stats.viewMm, nice = [0.1,0.2,0.5,1,2,5].filter(v=>v<=W*0.35).pop() || 0.1, bw = nice/W*N; ctx.fillStyle='rgba(255,255,255,.92)'; ctx.fillRect(8, N-14, bw, 4); ctx.font='9px sans-serif'; ctx.fillStyle='rgba(255,255,255,.95)'; ctx.fillText(nice+' mm', 8, N-17);
+  const W = L.stats.viewMm, nice = [0.1,0.2,0.5,1,2,5].filter(v=>v<=W*0.35).pop() || 0.1, bw = nice/W*N*S2; ctx.fillStyle='rgba(255,255,255,.92)'; ctx.fillRect(8*S2, (N-14)*S2, bw, 4*S2); ctx.font=(9*S2)+'px sans-serif'; ctx.fillStyle='rgba(255,255,255,.95)'; ctx.fillText(nice+' mm', 8*S2, (N-17)*S2);
 }
 function lmOpen(blockId){
   const b = blocks[blockId], P = b && lmParams(b); if(!P) return;
@@ -3619,7 +3643,10 @@ function lmRender(){
     uv: P.hc>0 ? TR(`Fluorescence UV. ${P.gas?'Le gaz ne fluoresce pas : les pores restent noirs.':`L'huile fluoresce (${P.api>=40?'bleu-blanc : huile légère':P.api>=25?'jaune-vert : huile moyenne':'orange : huile lourde'}), l'eau reste noire.`} Fraction des pores occupée par ${hcTxt} : ${pc(st.hcSeen)} (la carotte donne ${Math.round(P.hc*100)} %). Elle occupe les plus gros pores d'abord, l'eau reste dans les plus petits.`,`UV fluorescence. ${P.gas?'Gas does not fluoresce: the pores stay black.':`Oil fluoresces (${P.api>=40?'blue-white: light oil':P.api>=25?'yellow-green: medium oil':'orange: heavy oil'}), water stays black.`} Share of the pores occupied by ${hcTxt}: ${pc(st.hcSeen)} (the core gives ${Math.round(P.hc*100)} %). It fills the largest pores first, water stays in the smallest.`)
         : TR(`Fluorescence UV. Aucun hydrocarbure dans cet échantillon : tous les pores sont pleins d'eau et restent noirs.`,`UV fluorescence. No hydrocarbon in this sample: all the pores are water-filled and stay black.`),
     flow: TR(`Écoulement simulé de gauche (pression forte) à droite (pression nulle) : couleur du violet au jaune = flux croissant dans les pores reliés d'un bord à l'autre ; gris = pores isolés, sans écoulement. Le flux passe par les gorges larges ; le ciment les bouche d'abord.`,`Simulated flow from left (high pressure) to right (zero pressure): colour from purple to yellow = increasing flux in the pores linked from one edge to the other; grey = isolated pores, no flow. Flow goes through the wide throats; cement plugs them first.`) };
-  document.getElementById('lmText').textContent = txt[LM.mode];
+  // V5.64 : nature des grains, dite dans le texte du mode qui les distingue
+  const xtra = { ppl: P.carb ? TR(' Les grains sont de la sparite (calcite claire), des oolithes (anneaux concentriques) et de la micrite brune.',' The grains are sparite (clear calcite), ooids (concentric rings) and brown micrite.') : TR(' Les grains ne sont pas tous du quartz : les feldspaths sont un peu troubles, les fragments de roche sombres.',' Not all grains are quartz: feldspars are slightly cloudy, rock fragments are dark.'),
+    xpl: P.carb ? TR(' La calcite prend des couleurs pastel d\'ordre élevé ; les oolithes montrent une croix d\'extinction ; la micrite reste sombre.',' Calcite takes high-order pastel colours; ooids show an extinction cross; micrite stays dark.') : TR(' Le feldspath potassique est en quadrillage, le plagioclase en macles rayées, les fragments de roche restent sombres.',' Potassium feldspar shows a tartan pattern, plagioclase striped twins, rock fragments stay dark.') };
+  document.getElementById('lmText').textContent = txt[LM.mode] + (xtra[LM.mode] || '');
   const row = (l,v)=>`<div class="info-row"><span class="il">${l}</span><span>${v}</span></div>`;
   document.getElementById('lmStats').innerHTML = row(TR('Porosité de l\'image (carotte)','Image porosity (core)'), `${pc(st.phi)} (${fx(LM.b.estimate.core.porosity.toFixed(1))} %)`)
     + row(TR('Pores reliés d\'un bord à l\'autre','Pores linked edge to edge'), pc(st.conn))
@@ -12091,12 +12118,116 @@ function _doStartGame(){
     { title: TR('À vous de jouer','Your turn'), body: `${TR(`Une partie dure environ 10 minutes. Si un mot vous échappe, passez la souris dessus : une courte définition apparaît. Le tutoriel complet (15 diapositives, règles avancées incluses) reste disponible ici : <a href="#" id="tutoFullLink" style="color:var(--amber);">ouvrir le tutoriel complet</a>.`,`A game lasts about 10 minutes. If a word is unclear, hover over it: a short definition appears. The full tutorial (15 slides, advanced rules included) stays available here: <a href="#" id="tutoFullLink" style="color:var(--amber);">open the full tutorial</a>.`)}` },
   ];
   let deck = SLIDES;
+  // V5.64 : schémas du tutoriel (SVG en ligne, couleurs du thème, textes traduits). Un schéma par diapositive utile ; l'accessibilité passe par role="img" et aria-label.
+  const FIG = (label, inner, h) => `<svg viewBox="0 0 600 ${h||190}" width="100%" role="img" aria-label="${label.replace(/"/g,'&quot;')}" style="max-width:560px;display:block;margin:12px auto 0;background:var(--panel);border:1px solid var(--line);border-radius:8px;font-family:var(--sans);font-size:11px;">${inner}</svg>`;
+  const TXT = (x, y, t, o) => `<text x="${x}" y="${y}" fill="${(o&&o.c)||'var(--text)'}" text-anchor="${(o&&o.a)||'start'}" ${(o&&o.b)?'font-weight="600"':''} ${(o&&o.s)?`font-size="${o.s}"`:''}>${t}</text>`;
+  const C = { src:'#5b4636', res:'#d9b44a', seal:'#7d838c', oil:'#2e9e5b', water:'#4a90c2', gas:'#c9503f', shale:'#6b6258' };
+  const bez = (p0,p1,p2,t) => [ (1-t)*(1-t)*p0[0]+2*(1-t)*t*p1[0]+t*t*p2[0], (1-t)*(1-t)*p0[1]+2*(1-t)*t*p1[1]+t*t*p2[1] ];
+  const ARROW = '<defs><marker id="fgA" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="var(--text)"/></marker></defs>';
+  const FIGS = {
+    ingredients(){
+      const P0=[20,112], P1=[300,28], P2=[580,112], top=t=>bez(P0,P1,P2,t), bot=t=>{ const q=bez(P0,P1,P2,t); return [q[0], q[1]+34]; };
+      const pts=n=>Array.from({length:n+1},(_,i)=>top(i/n)), ptsB=n=>Array.from({length:n+1},(_,i)=>bot(i/n)), pl=a=>a.map(q=>q[0].toFixed(0)+','+q[1].toFixed(0)).join(' ');
+      const oil=[]; for(let i=0;i<=24;i++){ const t=0.2+0.6*i/24; oil.push(top(t)); } const oilPoly = pl(oil)+' '+oil[oil.length-1][0].toFixed(0)+',96 '+oil[0][0].toFixed(0)+',96';
+      return FIG(TR('Schéma des quatre ingrédients : roche-mère, réservoir, couverture, piège','Diagram of the four ingredients: source rock, reservoir, seal, trap'),
+        ARROW + `<rect x="0" y="0" width="600" height="190" fill="none"/>
+        <polygon points="${pl(pts(24))} 580,30 20,30" fill="${C.seal}" opacity=".55"/>
+        <polygon points="${pl(pts(24))} ${pl(ptsB(24).reverse())}" fill="${C.res}"/>
+        <polygon points="${oilPoly}" fill="${C.oil}"/>
+        <rect x="20" y="150" width="560" height="26" fill="${C.src}"/>
+        <path d="M120,150 C120,128 130,120 150,112" fill="none" stroke="var(--text)" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#fgA)"/>
+        ${TXT(30,168,TR('Roche-mère (fabrique le pétrole)','Source rock (makes the oil)'),{c:'#fff',b:1})}
+        ${TXT(300,22,TR('Couverture : couche étanche','Seal: impermeable layer'),{a:'middle',b:1})}
+        ${TXT(480,148,TR('Réservoir : roche poreuse','Reservoir: porous rock'),{a:'middle',b:1})}
+        ${TXT(300,76,TR('Piège rempli','Filled trap'),{a:'middle',c:'#fff',b:1})}
+        ${TXT(130,146,TR('migration','migration'),{c:'var(--muted)'})}`);
+    },
+    carte(){
+      let g=''; const warm=['#e9d27a','#e2b25a','#d99a4a'], cool='#8aa0b8';
+      for(let y=0;y<5;y++) for(let x=0;x<7;x++){ const d=Math.hypot(x-3,y-2), col = d<1 ? warm[2] : d<1.8 ? warm[1] : d<2.6 ? warm[0] : cool; g+=`<rect x="${30+x*30}" y="${22+y*28}" width="29" height="27" fill="${col}" opacity=".85"/>`; }
+      const A=[45,92], B=[225,92];
+      const prof = Array.from({length:19},(_,i)=>{ const x=300+i*15, t=i/18; return [x, 120-62*Math.exp(-Math.pow((t-0.5)/0.22,2))]; });
+      return FIG(TR('Carte structurale et coupe A vers B','Structural map and A to B section'),
+        ARROW + g + `<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="var(--text)" stroke-width="2" stroke-dasharray="5 3"/>
+        <circle cx="${A[0]}" cy="${A[1]}" r="4" fill="var(--text)"/><circle cx="${B[0]}" cy="${B[1]}" r="4" fill="var(--text)"/>
+        ${TXT(A[0]-4,A[1]-8,'A',{a:'end',b:1})}${TXT(B[0]+9,B[1]-8,'B',{b:1})}
+        ${TXT(120,176,TR('Carte : le jaune foncé est un haut','Map: dark yellow is a high'),{a:'middle'})}
+        <polyline points="${prof.map(q=>q[0]+','+q[1]).join(' ')}" fill="none" stroke="var(--text)" stroke-width="2.2"/>
+        <polygon points="${prof.map(q=>q[0]+','+q[1]).join(' ')} 570,150 300,150" fill="${C.res}" opacity=".55"/>
+        ${TXT(300,138,'A',{b:1})}${TXT(570,138,'B',{a:'end',b:1})}
+        ${TXT(435,176,TR('Coupe : le même haut vu de côté (anticlinal)','Section: the same high seen from the side (anticline)'),{a:'middle'})}`);
+    },
+    etudes(){
+      const steps=[[TR('Gravimétrie','Gravity'),TR('où ça se bombe','where it bulges'),30],[TR('Coupe + 2D','Section + 2D'),TR('les couches','the layers'),62],[TR('Sismique 3D','3D seismic'),TR('probabilité du bloc','block probability'),98],[TR('Forage','Drilling'),TR('la réponse','the answer'),138]];
+      return FIG(TR('Escalier des études : plus on monte, plus on sait, plus ça coûte','Study ladder: the higher, the more you know, the more it costs'),
+        steps.map((st,i)=>`<rect x="${40+i*135}" y="${150-st[2]}" width="125" height="${st[2]}" fill="${i===3?C.oil:C.res}" opacity="${0.55+0.15*i}"/>${TXT(40+i*135+62,150-st[2]-18,st[0],{a:'middle',b:1})}${TXT(40+i*135+62,150-st[2]-5,st[1],{a:'middle',c:'var(--muted)'})}`).join('')
+        + `<line x1="30" y1="150" x2="590" y2="150" stroke="var(--line)"/>${TXT(300,172,TR('Coût et certitude croissent ensemble : on étudie le moins cher d\'abord','Cost and certainty grow together: study the cheapest first'),{a:'middle'})}`);
+    },
+    proba(){
+      const dots=Array.from({length:10},(_,i)=>`<circle cx="${95+i*40}" cy="70" r="14" fill="${i<4?C.oil:'var(--line)'}"/>${i<4?`<path d="M${88+i*40},70 l5,5 l9,-10" stroke="#fff" stroke-width="2.5" fill="none"/>`:`<path d="M${90+i*40},65 l10,10 M${100+i*40},65 l-10,10" stroke="var(--muted)" stroke-width="2" fill="none"/>`}`).join('');
+      return FIG(TR('Probabilité de 40 % : sur dix forages semblables, environ quatre réussissent','40 % probability: out of ten similar wells, about four succeed'),
+        TXT(300,32,TR('Vous annoncez « 40 % »','You announce “40 %”'),{a:'middle',b:1}) + dots + TXT(300,112,TR('Sur 10 forages comparables : 4 productifs, 6 secs','Out of 10 comparable wells: 4 productive, 6 dry'),{a:'middle'})
+        + TXT(300,138,TR('Bien calibré = environ 4 sur 10 réussissent vraiment. Annoncer 90 % et rater est puni.','Well calibrated = about 4 in 10 really succeed. Announcing 90 % and missing is punished.'),{a:'middle',c:'var(--muted)'}), 160);
+    },
+    incertitude(){
+      const pts=[[70,0.7],[200,0.4],[340,0.55],[520,0.25]];
+      const val=x=>{ let a=0,b=0; pts.forEach(p=>{ const w=Math.exp(-Math.pow((x-p[0])/110,2)); a+=w*p[1]; b+=w; }); return b>0?a/b:0.5; };
+      const sd=x=>{ const d=Math.min(...pts.map(p=>Math.abs(x-p[0]))); return 0.04+0.26*(1-Math.exp(-Math.pow(d/130,2))); };
+      const xs=Array.from({length:49},(_,i)=>40+i*11.7), y=v=>150-v*130;
+      const up=xs.map(x=>[x,y(val(x)+sd(x))]), lo=xs.map(x=>[x,y(val(x)-sd(x))]).reverse(), mid=xs.map(x=>[x,y(val(x))]), pl=a=>a.map(q=>q[0].toFixed(0)+','+q[1].toFixed(0)).join(' ');
+      return FIG(TR('Estimation entre vos mesures : la bande d\'incertitude s\'élargit loin des points','Estimate between your measurements: the uncertainty band widens away from the points'),
+        `<polygon points="${pl(up)} ${pl(lo)}" fill="${C.water}" opacity=".28"/><polyline points="${pl(mid)}" fill="none" stroke="var(--text)" stroke-width="2"/>`
+        + pts.map(p=>`<circle cx="${p[0]}" cy="${y(p[1])}" r="5.5" fill="${C.oil}" stroke="var(--bg)" stroke-width="1.5"/>`).join('')
+        + TXT(70,22,TR('● mesure (forage ou sismique)','● measurement (well or seismic)'),{c:C.oil,b:1}) + TXT(300,176,TR('Bande bleue : « 9 fois sur 10 la vraie valeur est dedans ». Mesurez là où elle est large.','Blue band: “9 times out of 10 the true value is inside”. Measure where it is wide.'),{a:'middle'}));
+    },
+    failles(){
+      const half=(ox,leak)=>{ const dz = leak ? 10 : 26;
+        const col=(x,d)=>`<rect x="${x}" y="${28+d}" width="120" height="22" fill="${C.seal}" opacity=".6"/><rect x="${x}" y="${50+d}" width="120" height="26" fill="${C.res}"/><rect x="${x}" y="${76+d}" width="120" height="26" fill="${C.shale}"/>`;
+        return col(ox,0) + col(ox+120,dz) + `<line x1="${ox+120}" y1="16" x2="${ox+120}" y2="140" stroke="var(--text)" stroke-width="2.5"/>`
+          + (leak ? `<path d="M${ox+96},63 L${ox+146},74" stroke="${C.oil}" stroke-width="3.5" marker-end="url(#fgA)"/>` : `<rect x="${ox+50}" y="50" width="70" height="14" fill="${C.oil}"/>`); };
+      return FIG(TR('Deux failles : l\'une retient le pétrole (piège), l\'autre le laisse passer (drain)','Two faults: one holds the oil (trap), the other lets it through (drain)'),
+        ARROW + half(30,false) + half(330,true) + TXT(150,172,TR('Faille qui scelle : réservoir contre couche étanche','Sealing fault: reservoir against a seal'),{a:'middle',b:1}) + TXT(450,172,TR('Faille drain : réservoir contre réservoir','Draining fault: reservoir against reservoir'),{a:'middle',b:1}) + TXT(150,152,TR('→ le pétrole reste','→ the oil stays'),{a:'middle',c:'var(--muted)'}) + TXT(450,152,TR('→ le pétrole fuit','→ the oil leaks'),{a:'middle',c:'var(--muted)'}), 190);
+    },
+    declin(){
+      const q=m=>Math.pow(1+0.5*0.011*m,-2), X=m=>50+m*8.6, Y=v=>150-v*118, mm=Array.from({length:61},(_,i)=>i);
+      return FIG(TR('Déclin d\'un puits : environ -12 % la première année, un peu plus de la moitié du débit après 5 ans','Well decline: about -12 % in the first year, a bit over half the rate after 5 years'),
+        `<line x1="50" y1="150" x2="580" y2="150" stroke="var(--line)"/><line x1="50" y1="26" x2="50" y2="150" stroke="var(--line)"/>
+        <polyline points="${mm.map(m=>X(m).toFixed(0)+','+Y(q(m)).toFixed(0)).join(' ')}" fill="none" stroke="${C.oil}" stroke-width="3"/>
+        <circle cx="${X(12)}" cy="${Y(q(12))}" r="4.5" fill="var(--text)"/><circle cx="${X(60)}" cy="${Y(q(60))}" r="4.5" fill="var(--text)"/>
+        ${TXT(X(12)+8,Y(q(12))-8,TR('1 an : −12 %','1 year: −12 %'),{b:1})}${TXT(X(60)-8,Y(q(60))-10,TR('5 ans : ≈ 56 % du débit','5 years: ≈ 56 % of rate'),{a:'end',b:1})}
+        ${TXT(50,18,TR('Débit','Rate'),{c:'var(--muted)'})}${TXT(580,168,TR('Temps (mois)','Time (months)'),{a:'end',c:'var(--muted)'})}
+        ${TXT(300,182,TR('L\'argent se gagne surtout au début : forez tôt, remboursez vite.','Money is made mostly early on: drill early, repay quickly.'),{a:'middle'})}`);
+    },
+    frac(){
+      return FIG(TR('Puits horizontal dans la roche-mère avec fracturation par étages','Horizontal well in the source rock with staged fracturing'),
+        `<rect x="0" y="30" width="600" height="46" fill="${C.seal}" opacity=".35"/><rect x="0" y="76" width="600" height="40" fill="${C.res}" opacity=".6"/><rect x="0" y="116" width="600" height="38" fill="${C.src}"/>
+        <path d="M110,14 L110,128 Q110,138 130,138 L520,138" fill="none" stroke="#000" stroke-width="7" opacity=".55"/><path d="M110,14 L110,128 Q110,138 130,138 L520,138" fill="none" stroke="#f4efe2" stroke-width="3.5"/>
+        ${[190,250,310,370,430,490].map(x=>`<path d="M${x},138 l-9,-17 M${x},138 l9,-17 M${x},138 l-9,17 M${x},138 l9,17" stroke="${C.gas}" stroke-width="2.2"/>`).join('')}
+        ${TXT(118,26,TR('Surface','Surface'),{c:'var(--muted)'})}${TXT(590,50,TR('Couvertures','Seals'),{a:'end',b:1})}${TXT(590,98,TR('Réservoirs classiques','Conventional reservoirs'),{a:'end',b:1,c:'#1a1408'})}
+        ${TXT(590,112,'',{})}${TXT(330,168,TR('Roche-mère : drain horizontal de 1 000 à 3 000 m, fracturé par étages (rouge)','Source rock: 1,000 to 3,000 m horizontal drain, fractured in stages (red)'),{a:'middle',b:1})}
+        ${TXT(330,184,TR('Il faut une roche mûre, riche (TOC ≥ 1,5 %) et assez épaisse','Needs a mature, rich (TOC ≥ 1.5 %), thick enough rock'),{a:'middle',c:'var(--muted)'})}`, 196);
+    },
+    traitement(){
+      const box=(x,y,w,h,t,c)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${c||'var(--bg)'}" stroke="var(--text)" stroke-width="1.2"/>${TXT(x+w/2,y+h/2+4,t,{a:'middle',b:1})}`;
+      const ln=(x1,y1,x2,y2,c)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c||'var(--text)'}" stroke-width="2" marker-end="url(#fgA)"/>`;
+      return FIG(TR('Ce qui sort du puits : huile, eau (BSW) et gaz sont séparés puis traités','What comes out of the well: oil, water (BSW) and gas are separated then handled'),
+        ARROW + box(20,70,90,40,TR('Puits','Well')) + ln(110,90,150,90) + box(150,60,110,60,TR('Séparateur','Separator'))
+        + ln(260,72,320,38,C.oil) + box(320,20,110,36,TR('Huile → vente','Oil → sale'),'color-mix(in srgb, '+C.oil+' 30%, var(--bg))')
+        + ln(260,90,320,90,C.water) + box(320,72,110,36,TR('Eau (BSW)','Water (BSW)'),'color-mix(in srgb, '+C.water+' 30%, var(--bg))')
+        + ln(260,108,320,146,C.gas) + box(320,128,110,36,TR('Gaz : torche, vente','Gas: flare, sale'),'color-mix(in srgb, '+C.gas+' 30%, var(--bg))')
+        + ln(430,90,470,57,C.water) + box(470,40,115,34,TR('Recyclage','Recycling')) + ln(430,90,470,101,C.water) + box(470,84,115,34,TR('Camion','Trucking')) + ln(430,90,470,143,C.water) + box(470,126,115,34,TR('SWD (puits d\'injection)','SWD (disposal well)'))
+        + TXT(300,184,TR('Plus le puits vieillit, plus la part d\'eau monte : c\'est elle qui rogne la marge.','The older the well, the higher the water share: it eats the margin.'),{a:'middle'}), 196);
+    },
+  };
+  const FIG_FOR_SLIDE = { 1:'ingredients', 3:'carte', 4:'proba', 5:'incertitude', 6:'failles', 7:'declin', 12:'frac', 13:'traitement' };
+  Object.entries(FIG_FOR_SLIDE).forEach(([i,k])=>{ SLIDES[+i].fig = k; });
+  SLIDES_SHORT[2].fig = 'etudes'; SLIDES_SHORT[3].fig = 'proba';
   let tutoIdx = 0;
 
   function tutoRender(){
     const s = deck[tutoIdx];
     document.getElementById('tutoSlideTitle').textContent = `${tutoIdx+1}/${deck.length} · ${s.title}`;
-    document.getElementById('tutoSlideBody').innerHTML = s.body;
+    document.getElementById('tutoSlideBody').innerHTML = s.body + (s.fig && FIGS[s.fig] ? FIGS[s.fig]() : '');
     document.getElementById('tutoDots').innerHTML = deck.map((_,i)=>
       `<span style="width:7px;height:7px;border-radius:50%;background:${i===tutoIdx?'var(--amber)':'var(--line)'};"></span>`
     ).join('');

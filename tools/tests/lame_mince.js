@@ -20,8 +20,8 @@ const { chromium } = require('playwright'); const path = require('path');
     const cm=[0,0.06,0.12].map(f=>{ let a=0; for(let s=0;s<4;s++) a+=lmBuild({...base, phi:0.16, cem:{k:'calcite',f}, seedKey:'c'+s}).stats.keff; return a/4; }); out.kCem=cm;
     const cn=[0.06,0.26].map(phi=>mean(s=>lmBuild({...base, phi, seedKey:'q'+s+phi}).stats.conn)); out.cnPhi=cn;
     const lo=lmBuild({...base, phi:0.06, seedKey:'z'}); out.tightNoFlow = lo.stats.conn===0 ? lo.stats.keff===0 : true;
-    const gasP={...base, phi:0.24, hc:0.6, gas:true, seedKey:'g'}, gl=lmBuild(gasP); const cv2=document.createElement('canvas'); lmPaint(cv2, gl, gasP, 'uv'); const d2=cv2.getContext('2d').getImageData(0,0,cv2.width,cv2.height).data; let bright=0; for(let i=0;i<d2.length-4*cv2.width*32;i+=4) if(d2[i]>120||d2[i+1]>120) bright++; out.gasDark=bright===0;
-    const wP={...base, phi:0.24, hc:0, seedKey:'w'}, wl=lmBuild(wP); const cv3=document.createElement('canvas'); lmPaint(cv3, wl, wP, 'uv'); const d3=cv3.getContext('2d').getImageData(0,0,cv3.width,cv3.height).data; let b3=0; for(let i=0;i<d3.length-4*cv3.width*32;i+=4) if(d3[i]>120||d3[i+1]>120) b3++; out.waterDark=b3===0;
+    const gasP={...base, phi:0.24, hc:0.6, gas:true, seedKey:'g'}, gl=lmBuild(gasP); const cv2=document.createElement('canvas'); lmPaint(cv2, gl, gasP, 'uv'); const d2=cv2.getContext('2d').getImageData(0,0,cv2.width,cv2.height).data; let bright=0; for(let i=0;i<d2.length-4*cv2.width*64;i+=4) if(d2[i]>120||d2[i+1]>120) bright++; out.gasDark=bright===0;
+    const wP={...base, phi:0.24, hc:0, seedKey:'w'}, wl=lmBuild(wP); const cv3=document.createElement('canvas'); lmPaint(cv3, wl, wP, 'uv'); const d3=cv3.getContext('2d').getImageData(0,0,cv3.width,cv3.height).data; let b3=0; for(let i=0;i<d3.length-4*cv3.width*64;i+=4) if(d3[i]>120||d3[i+1]>120) b3++; out.waterDark=b3===0;
     // anglais
     document.documentElement.lang='en'; lmRender(); const en=document.getElementById('lmText').textContent+' '+document.getElementById('lmStats').textContent+' '+document.getElementById('lmModes').textContent; document.documentElement.lang='fr'; out.en=en;
     return out; });
