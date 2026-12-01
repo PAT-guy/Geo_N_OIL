@@ -1,7 +1,7 @@
 // Lame mince (V5.41) : vue « Fluides en place » (eau, huile, gaz visibles dans les pores) et connexion des pores calée sur la perméabilité mesurée (plus de 0 % pour une roche de 1 mD).
 const { chromium } = require('playwright'); const path = require('path');
 (async()=>{ const br=await chromium.launch(); let ko=0; const ok=(c,m)=>{ if(!c){ko++; console.log('ECHEC',m);} else console.log('ok',m); };
-  const pg=await br.newPage({viewport:{width:1100,height:1000}}); const errs=[]; pg.on('pageerror',e=>errs.push(e.message));
+  const pg=await br.newPage({viewport:{width:1100,height:1000}, reducedMotion:'reduce'}); /* V5.65 : image finale d'emblée, l'animation de remplissage est testée dans animations.js */ const errs=[]; pg.on('pageerror',e=>errs.push(e.message));
   await pg.addInitScript(()=>{try{localStorage.setItem('geoexplorer_tutorialSeen','1');localStorage.setItem('geoexplorer_played','1')}catch(e){}});
   await pg.goto('file://'+path.resolve(__dirname,'../../index.html')); await pg.waitForTimeout(500);
   const r = await pg.evaluate(()=>{ const out={ conn:[], fl:{} };

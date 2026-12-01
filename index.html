@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.62</title>
+<title>GeoExplorer V5.65</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -200,6 +200,11 @@ body.simple-ui #krgBtn{display:none !important;}
 .guide-act{background:var(--ink); color:var(--on-ink); border:none; border-radius:8px; padding:10px 16px; font-family:var(--sans); font-size:13px; font-weight:600; cursor:pointer; white-space:nowrap;}
 .guide-act:hover{opacity:.9;}
 .guide-act:disabled{background:var(--line); color:var(--muted); cursor:not-allowed;}
+.jg{border-bottom:1px dotted var(--muted); text-decoration:none; cursor:help;}
+.guide-act.big{font-size:15px; padding:13px 22px; background:var(--amber); color:#1a1408; box-shadow:0 0 0 3px color-mix(in srgb, var(--amber) 28%, transparent);}
+.guide-act.big:disabled{background:var(--line); color:var(--muted); box-shadow:none;}
+.block.guide-target{outline:3px solid var(--amber); outline-offset:-3px; animation:guidePulse 1.4s ease-in-out infinite; z-index:2;}
+@keyframes guidePulse{0%,100%{outline-color:var(--amber);}50%{outline-color:transparent;}}
 .guide-why{font-size:11px; color:var(--red); width:100%;}
 .guide-hide{background:none; border:none; color:var(--muted); text-decoration:underline; font-family:var(--sans); font-size:12px; cursor:pointer;}
 .guide-mini{display:none;}
@@ -1042,6 +1047,7 @@ body.mobile-layout:not([data-mscreen="map"]) #guideBar{display:none;}
 <div id="drillRevealModal">
   <div id="drillRevealBox">
     <div id="drillRevealIcon">⛏</div>
+    <div id="drillRevealAnim" aria-hidden="true"></div>
     <div id="drillRevealTitle"></div>
     <div id="drillRevealSub"></div>
     <div id="drillRevealDetail"></div>
@@ -1172,6 +1178,13 @@ body.mobile-layout:not([data-mscreen="map"]) #guideBar{display:none;}
       <div class="menu-opt-row">
         <span class="menu-opt-lbl"><span class="i18n" data-fr="Mode téléphone" data-en="Phone mode">Mode téléphone</span><div style="font-size:10px;color:var(--muted);"><span class="i18n" data-fr="Moins d'infos, boutons plus grands, onglets au swipe" data-en="Less info, bigger buttons, swipe tabs">Moins d'infos, boutons plus grands, onglets au swipe</span></div></span>
         <div class="tg" id="phoneModePickerInGame">
+          <button data-val="0">Non</button>
+          <button data-val="1">Oui</button>
+        </div>
+      </div>
+      <div class="menu-opt-row">
+        <span class="menu-opt-lbl"><span class="i18n" data-fr="Animations" data-en="Animations">Animations</span><div style="font-size:10px;color:var(--muted);"><span class="i18n" data-fr="Schémas, forage, lames minces. Coupées d'office si votre système réduit les mouvements." data-en="Diagrams, drilling, thin sections. Switched off automatically if your system reduces motion.">Schémas, forage, lames minces. Coupées d'office si votre système réduit les mouvements.</span></div></span>
+        <div class="tg" id="animPickerInGame">
           <button data-val="0">Non</button>
           <button data-val="1">Oui</button>
         </div>
@@ -3518,12 +3531,19 @@ function lmBuild(P){
   // le bruit est proportionnel à la demi-largeur de la bande de pores (échelle relative) : il pince les gorges sans casser tout le réseau
   const Kc = Math.round(P.cem.f*n2), Kcl = Math.round(P.clay*n2), Kp = Math.round(P.phi*n2), nTot0 = Math.min(n2, Kc+Kcl+Kp);
   const srt0 = Float32Array.from(mm).sort(), T0 = srt0[Math.max(0, nTot0-1)], amp = P.noise*(P.nz ?? 0.7)*T0; for(let q=0;q<n2;q++) mm[q] += amp*nzf[q];
-  const order = Array.from({length:n2}, (_,i)=>i).sort((u,v)=>mm[u]-mm[v]);
+  const mmSoft = mm, order = Array.from({length:n2}, (_,i)=>i).sort((u,v)=>mm[u]-mm[v]);
   const S = new Uint8Array(n2);   // 0 grain, 1 pore, 2 cement, 3 clay
   // le ciment et l'argile tapissent d'abord les parois des grains (les pixels les plus proches d'un grain) et bouchent donc les gorges étroites avant les gros pores
   const nTot = Math.min(n2, Kc+Kcl+Kp), inP0 = new Uint8Array(n2), p0 = order.slice(0, nTot); p0.forEach(q=>{ inP0[q]=1; });
   const dt0 = lmDT(N, inP0); p0.sort((u,v)=>(dt0[u]-dt0[v]) + (lmHash(u)-lmHash(v))*(P.rough ?? 0.6) || mm[v]-mm[u]);   // à égalité de distance, les pixels les plus proches de l'axe de la bande restent poreux : la partie poreuse reste continue
   for(let r=0; r<nTot; r++){ S[p0[r]] = r<Kc ? (P.cem.k==='argile' ? 3 : 2) : r<Kc+Kcl ? 3 : 1; }
+  // V5.64 : grain de poivre. Le tri avec un terme aléatoire (rugosité des gorges) laissait 13 à 14 % des pixels de pore, de ciment ou d'argile isolés au milieu des grains dans les roches fines, carbonatées ou serrées (mesuré) :
+  // sur l'image, de la neige, pas de la porosité. Chaque pixel sans voisin de sa classe repasse en grain, et le même nombre de pixels de cette classe est rendu aux grains qui touchent déjà au moins deux pixels de la classe, les plus proches des bandes de pores d'abord : les proportions (porosité, ciment) restent celles de la carotte.
+  { const iso = [[],[],[],[]]; for(let y=1;y<N-1;y++) for(let x=1;x<N-1;x++){ const q=y*N+x, c=S[q]; if(c!==0 && S[q-1]!==c && S[q+1]!==c && S[q-N]!==c && S[q+N]!==c) iso[c].push(q); }
+    for(let c=1;c<=3;c++) iso[c].forEach(q=>{ S[q]=0; });
+    for(let c=1;c<=3;c++){ const need = iso[c].length; if(!need) continue; const cand = [];
+      for(let y=1;y<N-1;y++) for(let x=1;x<N-1;x++){ const q=y*N+x; if(S[q]!==0) continue; let k=0; if(S[q-1]===c) k++; if(S[q+1]===c) k++; if(S[q-N]===c) k++; if(S[q+N]===c) k++; if(k>=2) cand.push(q); }
+      cand.sort((u,v)=>mmSoft[u]-mmSoft[v] || u-v); for(let r=0;r<Math.min(need,cand.length);r++) S[cand[r]] = c; } }
   // pores connectés de la face gauche à la face droite (8 voisins : une coupe 2D sous-estime la connectivité, les pores se rejoignent aussi hors du plan)
   const comp = new Int32Array(n2).fill(-1), touchL = [], touchR = []; let nc = 0; const stack = [], DX = [-1,1,0,0,-1,-1,1,1], DY = [0,0,-1,1,-1,1,-1,1];
   for(let q0=0;q0<n2;q0++){ if(S[q0]!==1 || comp[q0]>=0) continue; let l=false, rr=false; stack.length=0; stack.push(q0); comp[q0]=nc;
@@ -3546,42 +3566,59 @@ function lmBuild(P){
   const poreMask = new Uint8Array(n2); for(let q=0;q<n2;q++) poreMask[q] = S[q]===1 ? 1 : 0;
   const dt = lmDT(N, poreMask);
   const fluid = new Uint8Array(n2).fill(0), pores = []; for(let q=0;q<n2;q++) if(S[q]===1){ pores.push(q); fluid[q] = 1; }
-  pores.sort((u,v)=>dt[v]-dt[u] || u-v); const nHc = Math.round(P.hc*pores.length); for(let r=0;r<nHc;r++) fluid[pores[r]] = P.gas ? 3 : 2;
+  pores.sort((u,v)=>dt[v]-dt[u] || u-v); const nHc = Math.round(P.hc*pores.length), hcRank = new Float32Array(n2).fill(2); for(let r=0;r<nHc;r++){ fluid[pores[r]] = P.gas ? 3 : 2; hcRank[pores[r]] = r/Math.max(1,nHc-1); }   // hcRank : ordre d'arrivée des hydrocarbures (gros pores d'abord), sert à l'animation du remplissage
   const phi = nPore/n2, d = P.dmm*1e-3, kcM2 = d*d*Math.pow(phi,3)/(180*Math.pow(1-phi,2)), kcMd = kcM2/9.869e-16;
-  return { N, S, gid, seeds, dd, mm, span, flux, fmax, fluid, stats:{ phi, conn: nPore ? nSpan/nPore : 0, keff, kcMd, hcSeen: nPore ? nHc/nPore : 0, viewMm:(N/gsz)*P.dmm, nPore, nSpan, comps:nc } };
+  return { N, S, gid, seeds, dd, mm, span, flux, fmax, fluid, hcRank, stats:{ phi, conn: nPore ? nSpan/nPore : 0, keff, kcMd, hcSeen: nPore ? nHc/nPore : 0, viewMm:(N/gsz)*P.dmm, nPore, nSpan, comps:nc } };
 }
 const LM = { b:null, P:null, L:null, mode:'ppl' };
 function lmHash(i){ let h = Math.imul(i+1, 2654435761)>>>0; h ^= h>>>15; h = Math.imul(h, 2246822519)>>>0; return (h>>>8)/16777216; }
-function lmPaint(cv, L, P, mode){
-  const N = L.N, ctx = cv.getContext('2d'), img = ctx.createImageData(N, N), px = img.data, hcCol = P.api>=40 ? [190,220,255] : P.api>=25 ? [205,222,60] : [196,112,30];
+// V5.64 : nature de chaque grain, tirée de son numéro (reproductible). Roche silicoclastique : quartz 70 %, feldspath potassique 12 %, plagioclase 8 %, fragments de roche 10 % ; carbonate : sparite 50 %, oolithes 28 %, micrite 22 %.
+function lmGrainType(P, g){ const u = lmHash(g*11+3); return P.carb ? (u<0.50 ? 'spar' : u<0.78 ? 'ooid' : 'micrite') : (u<0.70 ? 'qz' : u<0.82 ? 'kf' : u<0.90 ? 'pl' : 'lith'); }
+function lmPaint(cv, L, P, mode, anim){
+  const N = L.N, off = document.createElement('canvas'); off.width = off.height = N; const ctx0 = off.getContext('2d'), img = ctx0.createImageData(N, N), px = img.data, hcCol = P.api>=40 ? [190,220,255] : P.api>=25 ? [205,222,60] : [196,112,30];
   const vir = t=>{ const a=[[68,1,84],[59,82,139],[33,145,140],[94,201,98],[253,231,37]], x=clamp(t,0,1)*4, i=Math.min(3,Math.floor(x)), f=x-i; return a[i].map((v,k)=>v+(a[i+1][k]-v)*f); };
-  for(let q=0;q<N*N;q++){ const st=L.S[q], g=L.gid[q], t=lmHash(g), nz=(lmHash(q*7)-.5)*14; let c;
+  const PPL = { qz:[226,226,220], kf:[222,208,196], pl:[226,224,220], lith:[150,138,126], spar:[216,198,168], ooid:[212,192,160], micrite:[184,158,126] };
+  const PAST = [[246,196,214],[196,236,206],[250,240,170],[200,214,250],[236,200,150]];   // calcite : ordres élevés, pastel
+  for(let q=0;q<N*N;q++){ const st=L.S[q], g=L.gid[q], t=lmHash(g), nz=(lmHash(q*7)-.5)*14, x=q%N, y=(q-x)/N; let c;
+    const gt = st===0 ? lmGrainType(P, g) : '', edge = clamp(L.mm[q]/5,0,1), sd = L.seeds[g];
+    const ppl = () => { const base = PPL[gt], dark = 1-0.16*(1-edge), ring = gt==='ooid' ? 1+0.07*Math.sin(L.dd[q]*16) : 1, cloud = gt==='kf' ? 1+0.035*Math.sin(x*0.9+y*0.7+g)+0.02*nz : 1, k = dark*ring*cloud, spread = gt==='lith' ? 26 : 14;
+      return [(base[0]+(t-.5)*spread)*k+nz*.4, (base[1]+(t-.5)*(spread-2))*k+nz*.4, (base[2]+(t-.5)*(spread-2))*k+nz*.4]; };
     if(mode==='ppl'){
       if(st===1) c=[72+nz*.5,150+nz*.5,232];
       else if(st===2) c = P.cem.k==='silice' ? [232,232,228] : [236,196,206];
       else if(st===3) c=[150+nz,120+nz,92];
-      else { const edge = clamp(L.mm[q]/5,0,1), base = P.carb ? [212,192,160] : [226,226,220], dark = 1-0.16*(1-edge); const ring = P.carb ? 1+0.06*Math.sin(L.dd[q]*16) : 1; c=[(base[0]+(t-.5)*14)*dark*ring+nz*.4, (base[1]+(t-.5)*12)*dark*ring+nz*.4, (base[2]+(t-.5)*12)*dark*ring+nz*.4]; }
+      else c = ppl();
     } else if(mode==='xpl'){
       if(st===1) c=[14,14,24];
       else if(st===2) c = P.cem.k==='silice' ? [150,150,155] : [196+nz,186+nz,228];
       else if(st===3) c=[78+nz,66+nz,58+nz];
-      else { const ext = t<0.14, pal=[[236,236,232],[250,238,150],[190,190,196],[238,200,140],[160,160,170],[206,222,242]], pc=pal[Math.floor(lmHash(g*3+5)*pal.length)]; c = ext ? [28,28,36] : [pc[0]+nz*.5, pc[1]+nz*.5, pc[2]+nz*.5]; }
+      else { const eb = 0.72+0.28*clamp(L.mm[q]/3,0,1), h2 = lmHash(g*3+5);   // liseré sombre aux contacts entre grains
+        if(gt==='qz'){ const pal=[[236,236,232],[250,238,150],[190,190,196],[238,200,140],[160,160,170],[206,222,242]], pc=pal[Math.floor(h2*pal.length)]; c = h2<0.14 ? [28,28,36] : [pc[0]+nz*.5, pc[1]+nz*.5, pc[2]+nz*.5]; }
+        else if(gt==='kf'){ const tart = 0.5+0.5*Math.sin(x*0.55+y*0.55)*Math.sin(x*0.55-y*0.55); c = [150+60*tart+nz*.4, 150+60*tart+nz*.4, 156+58*tart+nz*.4]; }   // quadrillage du microcline
+        else if(gt==='pl'){ const lam = Math.sin((x*Math.cos(t*3.1)+y*Math.sin(t*3.1))*0.9) > 0 ? 1 : 0; c = lam ? [214+nz*.4,214+nz*.4,218+nz*.4] : [96+nz*.4,96+nz*.4,104+nz*.4]; }   // macles polysynthétiques
+        else if(gt==='lith'){ c = [70+nz*1.4, 66+nz*1.4, 64+nz*1.4]; }
+        else if(gt==='spar'){ const pc = PAST[Math.floor(h2*PAST.length)]; c = [pc[0]+nz*.4, pc[1]+nz*.4, pc[2]+nz*.4]; }
+        else if(gt==='ooid'){ const th = Math.atan2(y-sd.y, x-sd.x), cross = 0.3+0.7*Math.abs(Math.sin(2*th+t*6)), pc = PAST[Math.floor(h2*PAST.length)]; c = [pc[0]*cross, pc[1]*cross, pc[2]*cross]; }   // croix d'extinction des oolithes
+        else c = [86+nz*.8, 80+nz*.8, 72+nz*.8];
+        c = c.map(v=>v*eb); }
     } else if(mode==='fluid'){   // vue schématique des fluides en place : eau bleue, huile ambre, gaz rouge (la fluorescence UV ne montre pas le gaz)
-      if(st===1){ const f=L.fluid[q], h=0.85+0.15*lmHash(q*5); c = f===2 ? [190*h,118*h,24*h] : f===3 ? [232*h,74*h,64*h] : [92,156,236]; }
+      if(st===1){ const f=(anim && anim.prog!==undefined && L.fluid[q]>1 && L.hcRank[q]>anim.prog) ? 1 : L.fluid[q], h=0.85+0.15*lmHash(q*5); c = f===2 ? [190*h,118*h,24*h] : f===3 ? [232*h,74*h,64*h] : [92,156,236]; }
       else if(st===2) c = P.cem.k==='silice' ? [232,232,228] : [236,196,206];
       else if(st===3) c=[150+nz,120+nz,92];
-      else { const base = P.carb ? [212,192,160] : [226,226,220]; c=[base[0]+(t-.5)*10, base[1]+(t-.5)*10, base[2]+(t-.5)*10]; }
+      else { const base = PPL[gt]; c=[base[0]+(t-.5)*10, base[1]+(t-.5)*10, base[2]+(t-.5)*10]; }
     } else if(mode==='uv'){
       if(st===1){ const f=L.fluid[q]; c = f===2 ? [hcCol[0]*(.8+.2*lmHash(q*5)), hcCol[1]*(.8+.2*lmHash(q*5)), hcCol[2]*(.8+.2*lmHash(q*5))] : f===3 ? [10,10,14] : [8,12,40]; }
       else if(st===2) c = P.cem.k==='silice' ? [22,22,30] : [28,24,40]; else if(st===3) c=[34,28,24]; else c=[18+nz*.3,18+nz*.3,26+nz*.3];
     } else {
-      if(st===1){ if(L.span[q]) c = vir(Math.sqrt(L.flux[q]/(L.fmax||1))); else c=[120,120,130]; }
+      if(st===1){ if(L.span[q]){ c = vir(Math.sqrt(L.flux[q]/(L.fmax||1))); if(anim && anim.t!==undefined){ const w = 0.78+0.22*Math.sin(6.2832*(x/N*3 - anim.t)); c = [c[0]*w, c[1]*w, c[2]*w]; } } else c=[120,120,130]; }   // onde qui avance de la gauche (pression forte) vers la droite
       else if(st===2||st===3) c=[52,56,66]; else c=[30,32,42];
     }
     px[q*4]=clamp(c[0],0,255); px[q*4+1]=clamp(c[1],0,255); px[q*4+2]=clamp(c[2],0,255); px[q*4+3]=255; }
-  cv.width = N; cv.height = N; ctx.putImageData(img, 0, 0);
+  ctx0.putImageData(img, 0, 0);
+  // sortie à deux fois la définition, lissée : les bords des pores et des grains n'ont plus l'escalier des pixels (le calcul reste à N × N)
+  const S2 = 2, ctx = cv.getContext('2d'); cv.width = N*S2; cv.height = N*S2; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(off, 0, 0, N*S2, N*S2);
   // barre d'échelle
-  const W = L.stats.viewMm, nice = [0.1,0.2,0.5,1,2,5].filter(v=>v<=W*0.35).pop() || 0.1, bw = nice/W*N; ctx.fillStyle='rgba(255,255,255,.92)'; ctx.fillRect(8, N-14, bw, 4); ctx.font='9px sans-serif'; ctx.fillStyle='rgba(255,255,255,.95)'; ctx.fillText(nice+' mm', 8, N-17);
+  const W = L.stats.viewMm, nice = [0.1,0.2,0.5,1,2,5].filter(v=>v<=W*0.35).pop() || 0.1, bw = nice/W*N*S2; ctx.fillStyle='rgba(255,255,255,.92)'; ctx.fillRect(8*S2, (N-14)*S2, bw, 4*S2); ctx.font=(9*S2)+'px sans-serif'; ctx.fillStyle='rgba(255,255,255,.95)'; ctx.fillText(nice+' mm', 8*S2, (N-17)*S2);
 }
 function lmOpen(blockId){
   const b = blocks[blockId], P = b && lmParams(b); if(!P) return;
@@ -3599,8 +3636,22 @@ function lmOpen(blockId){
   P.iters = 600; L = lmBuild(P);
   LM.b = b; LM.P = P; LM.L = L; LM.mode = 'ppl'; document.getElementById('lmModal').style.display = 'flex'; lmRender();
 }
-function lmMode(m){ LM.mode = m; lmRender(); }
-function lmClose(){ document.getElementById('lmModal').style.display = 'none'; }
+// V5.65 : animation des lames. Fluides : les hydrocarbures envahissent les pores en 2,8 s (gros pores d'abord, l'eau reste dans les petits). Écoulement : une onde avance dans les pores reliés, de la gauche vers la droite. Image fixe si les animations sont coupées.
+const LMA = { raf:0, t0:0 };
+function lmAnimStop(){ if(LMA.raf){ cancelAnimationFrame(LMA.raf); LMA.raf = 0; } }
+function lmAnimStart(){
+  lmAnimStop(); if(!LM.L || !animOn()) return; const mode = LM.mode; if(mode!=='fluid' && mode!=='flow') return;
+  if(mode==='fluid' && !(LM.P.hc>0)) return; const cv = document.getElementById('lmCanvas'); LMA.t0 = performance.now();
+  if(mode==='fluid') lmPaint(cv, LM.L, LM.P, 'fluid', { prog:0 }); else lmPaint(cv, LM.L, LM.P, 'flow', { t:0 });   // premier tableau tout de suite : pas d'éclair de l'image finale
+  const step = now => { if(!LM.L || LM.mode!==mode || document.getElementById('lmModal').style.display==='none'){ LMA.raf = 0; return; }
+    const el = (now-LMA.t0)/1000;
+    if(mode==='fluid'){ const prog = Math.min(1, el/2.8); lmPaint(cv, LM.L, LM.P, 'fluid', { prog }); if(prog>=1){ lmPaint(cv, LM.L, LM.P, 'fluid'); LMA.raf = 0; return; } }
+    else lmPaint(cv, LM.L, LM.P, 'flow', { t: el/2.2 });
+    LMA.raf = requestAnimationFrame(step); };
+  LMA.raf = requestAnimationFrame(step);
+}
+function lmMode(m){ LM.mode = m; lmRender(); lmAnimStart(); }
+function lmClose(){ lmAnimStop(); document.getElementById('lmModal').style.display = 'none'; }
 function lmRender(){
   if(!LM.L) return; const P = LM.P, L = LM.L, st = L.stats, pc = v=>Math.round(v*100)+' %', fx = v=>String(v).replace('.',DEC);
   lmPaint(document.getElementById('lmCanvas'), L, P, LM.mode);
@@ -3614,7 +3665,10 @@ function lmRender(){
     uv: P.hc>0 ? TR(`Fluorescence UV. ${P.gas?'Le gaz ne fluoresce pas : les pores restent noirs.':`L'huile fluoresce (${P.api>=40?'bleu-blanc : huile légère':P.api>=25?'jaune-vert : huile moyenne':'orange : huile lourde'}), l'eau reste noire.`} Fraction des pores occupée par ${hcTxt} : ${pc(st.hcSeen)} (la carotte donne ${Math.round(P.hc*100)} %). Elle occupe les plus gros pores d'abord, l'eau reste dans les plus petits.`,`UV fluorescence. ${P.gas?'Gas does not fluoresce: the pores stay black.':`Oil fluoresces (${P.api>=40?'blue-white: light oil':P.api>=25?'yellow-green: medium oil':'orange: heavy oil'}), water stays black.`} Share of the pores occupied by ${hcTxt}: ${pc(st.hcSeen)} (the core gives ${Math.round(P.hc*100)} %). It fills the largest pores first, water stays in the smallest.`)
         : TR(`Fluorescence UV. Aucun hydrocarbure dans cet échantillon : tous les pores sont pleins d'eau et restent noirs.`,`UV fluorescence. No hydrocarbon in this sample: all the pores are water-filled and stay black.`),
     flow: TR(`Écoulement simulé de gauche (pression forte) à droite (pression nulle) : couleur du violet au jaune = flux croissant dans les pores reliés d'un bord à l'autre ; gris = pores isolés, sans écoulement. Le flux passe par les gorges larges ; le ciment les bouche d'abord.`,`Simulated flow from left (high pressure) to right (zero pressure): colour from purple to yellow = increasing flux in the pores linked from one edge to the other; grey = isolated pores, no flow. Flow goes through the wide throats; cement plugs them first.`) };
-  document.getElementById('lmText').textContent = txt[LM.mode];
+  // V5.64 : nature des grains, dite dans le texte du mode qui les distingue
+  const xtra = { ppl: P.carb ? TR(' Les grains sont de la sparite (calcite claire), des oolithes (anneaux concentriques) et de la micrite brune.',' The grains are sparite (clear calcite), ooids (concentric rings) and brown micrite.') : TR(' Les grains ne sont pas tous du quartz : les feldspaths sont un peu troubles, les fragments de roche sombres.',' Not all grains are quartz: feldspars are slightly cloudy, rock fragments are dark.'),
+    xpl: P.carb ? TR(' La calcite prend des couleurs pastel d\'ordre élevé ; les oolithes montrent une croix d\'extinction ; la micrite reste sombre.',' Calcite takes high-order pastel colours; ooids show an extinction cross; micrite stays dark.') : TR(' Le feldspath potassique est en quadrillage, le plagioclase en macles rayées, les fragments de roche restent sombres.',' Potassium feldspar shows a tartan pattern, plagioclase striped twins, rock fragments stay dark.') };
+  document.getElementById('lmText').textContent = txt[LM.mode] + (xtra[LM.mode] || '');
   const row = (l,v)=>`<div class="info-row"><span class="il">${l}</span><span>${v}</span></div>`;
   document.getElementById('lmStats').innerHTML = row(TR('Porosité de l\'image (carotte)','Image porosity (core)'), `${pc(st.phi)} (${fx(LM.b.estimate.core.porosity.toFixed(1))} %)`)
     + row(TR('Pores reliés d\'un bord à l\'autre','Pores linked edge to edge'), pc(st.conn))
@@ -5754,6 +5808,23 @@ const SUSPENSE_LINES = [
 ];
 
 // Mode Découverte : une leçon après chaque forage, qui relie l'estimation faite avant au résultat
+// V5.63 : compte rendu en deux lignes pour la Découverte, en mots simples : ce qui s'est passé, puis ce qu'il faut retenir. Le détail reste dessous, replié.
+function simpleTwoLines(b, success, techOk, limiting){
+  const first = G.wells.length===1 && success, e = b.estAtDrill, p = e ? e.p : null;
+  const why = success ? TR('Le bloc avait tout ce qu\'il faut : du pétrole venu de la roche-mère, une roche poreuse pour le stocker et une couche étanche au-dessus.','The block had everything: oil coming from the source rock, a porous rock to store it and a sealing layer above.')
+    : !techOk ? TR('Le forage a échoué techniquement (équipement) : la géologie n\'est pas en cause ici.','The well failed technically (equipment): geology is not at fault here.')
+    : ({ 'piège':TR('Le pétrole n\'a rien trouvé pour le retenir ici : il n\'y avait pas de piège.','The oil found nothing to hold it here: there was no trap.'),
+         'réservoir':TR('Le pétrole était là, mais la roche était trop fermée pour le laisser couler.','The oil was there, but the rock was too tight to let it flow.'),
+         'couverture':TR('Le pétrole s\'est échappé : la couche étanche au-dessus fuyait.','The oil escaped: the sealing layer above was leaking.'),
+         'charge':TR('Il n\'y avait pas assez de pétrole à cet endroit : la roche-mère était trop loin ou trop pauvre.','There was not enough oil here: the source rock was too far or too poor.'),
+         'labmiss':TR('Le puits a visé une mauvaise couche.','The well targeted the wrong layer.') }[limiting]
+       || TR('Aucun pétrole exploitable à cet endroit.','No exploitable oil at this spot.'));
+  const mem = first ? TR(`Premier gisement trouvé ! Nouvel objectif : ${(MODES[G.mode].winGoal/1e6).toFixed(0)} M$ de valeur. Continuez avec « Prochaine étape ».`,`First field found! New goal: $${(MODES[G.mode].winGoal/1e6).toFixed(0)}M of value. Keep going with “Next step”.`)
+    : success ? TR('Un gisement de plus : le guide propose la suite.','One more field: the guide offers what comes next.')
+    : (p===null || p===undefined) ? TR('Vous avez foré sans estimation : une sismique 3D donne la probabilité de succès avant de dépenser le prix d\'un forage.','You drilled without an estimate: 3D seismic gives the probability of success before you spend the price of a well.')
+    : TR(`Vous aviez estimé ${Math.round(p*100)} % de chances : à ce niveau on échoue environ ${Math.round((1-p)*10)} fois sur 10. Une étude de plus coûte moins qu'un puits sec.`,`You had estimated ${Math.round(p*100)} % chance: at that level you fail about ${Math.round((1-p)*10)} times out of 10. One more study costs less than a dry hole.`);
+  return jargon(`<div style="font-size:14px;line-height:1.5;"><div>${success?'✅':'❌'} ${why}</div><div style="margin-top:4px;">🌱 <b>${TR('À retenir :','To remember:')}</b> ${mem}</div></div>`);
+}
 function simpleLessonHtml(b, success){
   const e = b.estAtDrill, p = e ? e.p : null;
   const t = (p===null || p===undefined)
@@ -5790,6 +5861,19 @@ function showDrillRecap(){
     + `</tbody><tfoot><tr><td colspan="2"><b>${TR('Total','Total')}</b></td><td><b>${prod ? prod+TR(' /mois',' /month') : '–'}</b></td><td><b>${formatM(tot)}</b></td></tr></tfoot></table>`;
   document.getElementById('drillRevealCloseBtn').style.display = ''; const sk = document.getElementById('drillRevealSkipBtn'); if(sk) sk.style.display = 'none';
 }
+// V5.65 : schéma animé du forage (colonne stylisée, pas la géologie du bloc) : le trépan descend pendant le suspense, puis le pétrole remplit le réservoir ou une croix marque le trou sec.
+function drillAnimHtml(){
+  return `<div class="dra drilling"><svg viewBox="0 0 240 150" role="img" aria-label="${TR('Forage : le trépan traverse les couches','Drilling: the bit goes through the layers')}">
+    <rect x="0" y="40" width="240" height="30" fill="#8b8f97" opacity=".55"/><rect x="0" y="70" width="240" height="22" fill="#7d838c" opacity=".7"/>
+    <rect x="0" y="92" width="240" height="26" fill="#d9b44a"/><rect x="0" y="118" width="240" height="32" fill="#5b4636"/>
+    <rect class="oil" x="0" y="92" width="240" height="26" fill="#2e9e5b" opacity=".85"/>
+    <path d="M104,40 L120,8 L136,40 Z" fill="none" stroke="var(--text)" stroke-width="2.2"/><line x1="112" y1="24" x2="128" y2="24" stroke="var(--text)" stroke-width="1.6"/>
+    <g class="bit"><line x1="120" y1="40" x2="120" y2="34" stroke="var(--text)" stroke-width="3"/><rect x="118.5" y="34" width="3" height="36" fill="var(--text)" opacity=".9"/><polygon points="114,70 126,70 120,80" fill="#f4efe2" stroke="#222" stroke-width="1.4"/></g>
+    <g class="gush"><circle cx="120" cy="36" r="3" fill="#2e9e5b"/><circle cx="114" cy="30" r="2.4" fill="#2e9e5b"/><circle cx="127" cy="31" r="2.4" fill="#2e9e5b"/></g>
+    <g class="dryx"><path d="M96,96 l48,18 M144,96 l-48,18" stroke="#c9503f" stroke-width="5" stroke-linecap="round"/></g>
+  </svg></div>`;
+}
+function drillAnimState(st){ const el = document.querySelector('#drillRevealAnim .dra'); if(el) el.className = 'dra ' + st; }
 function showDrillReveal(b, geoOk, techOk, limitingFactor, calibHtml){
   drillRevealQueue.push({b, geoOk, techOk, limitingFactor, calibHtml});
   if(!drillRevealPlaying) playNextDrillReveal();
@@ -5809,6 +5893,7 @@ function playNextDrillReveal(){
   const closeBtn = document.getElementById('drillRevealCloseBtn');
 
   modal.classList.add('open');
+  { const an = document.getElementById('drillRevealAnim'); if(an){ an.style.display = limitingFactor==='strati' ? 'none' : ''; an.innerHTML = limitingFactor==='strati' ? '' : drillAnimHtml(); } icon.style.display = limitingFactor==='strati' ? '' : 'none'; }
   icon.textContent = '⛏'; icon.classList.add('pulse');
   title.textContent = TR(`Forage en cours : bloc (${b.x},${b.y})`,`Drilling in progress: block (${b.x},${b.y})`);
   title.style.color = 'var(--text)';
@@ -5831,6 +5916,7 @@ function playNextDrillReveal(){
     icon.classList.remove('pulse');
     if(limitingFactor==='strati'){ icon.textContent='🧪'; title.textContent=TR('SONDAGE TERMINÉ','SURVEY HOLE COMPLETED'); title.style.color='var(--text)'; sub.textContent=TR('Carottes récupérées : analyse de carotte à lancer','Cores recovered: run the core analysis'); detail.innerHTML = calibHtml; closeBtn.style.display=''; return; }
     const success = geoOk && techOk;
+    drillAnimState(success ? 'ok' : 'dry');
     icon.textContent = success ? '⛽' : '✗';
     title.textContent = success ? TR('PUITS PRODUCTIF !','PRODUCTIVE WELL!') : TR('PUITS SEC','DRY HOLE');
     title.style.color = success ? 'var(--green)' : 'var(--red)';
@@ -5853,7 +5939,7 @@ function playNextDrillReveal(){
     if(!success && b.progLost){ sub.textContent = TR('Incident de forage : puits perdu','Drilling incident: well lost'); detail.innerHTML = TR('Le programme de boue ou de tubage n\'a pas tenu face à la pression réelle du bloc.','The mud or casing programme did not hold against the block\'s real pressure.'); }
     if(b.progInc && b.progInc.length) detail.innerHTML += progRevealHtml(b);
     if(calibHtml) detail.innerHTML += calibHtml;
-    if(G.simple) detail.innerHTML += simpleLessonHtml(b, success);
+    if(G.simple){ const old = detail.innerHTML; detail.innerHTML = simpleTwoLines(b, success, techOk, limitingFactor) + `<details style="margin-top:8px;"><summary style="cursor:pointer;color:var(--muted);">${TR('Voir le détail','Show details')}</summary>${old}${simpleLessonHtml(b, success)}</details>`; }
     closeBtn.style.display = '';
   }, 1500);
   drillRevealT = { iv: suspenseInterval, to: revealTimeout };
@@ -8517,6 +8603,8 @@ function updateHud(){
     document.getElementById('hudGoalFill').style.width=pct+'%';
     const gt=document.getElementById('hudGoalTxt');
     gt.style.display=''; gt.textContent=T('Objectif ','Goal ')+(m.winGoal/1e6).toFixed(0)+'\u00a0M$ · '+pct+'\u00a0%';
+    // V5.63 : en Découverte, l'objectif se dit en deux temps : d'abord le premier gisement, ensuite la valeur
+    if(G.simple){ const found = G.wells.length>0; if(!found){ gt.textContent = TR('Objectif : trouver votre premier gisement','Goal: find your first field'); document.getElementById('hudGoalFill').style.width='0%'; } else gt.textContent = TR('Premier gisement trouvé ✓ · Objectif ','First field found ✓ · Goal ')+(m.winGoal/1e6).toFixed(0)+'\u00a0M$ · '+pct+'\u00a0%'; }
   } else {
     document.getElementById('hudGoalWrap').style.display='none';
     document.getElementById('hudGoalTxt').style.display='none';
@@ -8787,15 +8875,26 @@ function renderGuide(){
       return `<li class="${st}"><span class="gs-dot">${i<g.cur ? '<svg class="ico"><use href="#i-check"/></svg>' : i+1}</span>${stepName(i)}</li>`;
     }).join('');
     const bars = GUIDE_STEPS.map((_,i)=>`<i class="${i<=g.cur?'on':''}"></i>`).join('');
-    const act = g.act ? `<button class="guide-act" onclick="${g.act.call}" ${g.act.ok?'':'disabled'}>${g.act.label}</button>` : '';
+    let alabel = g.act ? g.act.label : '';
+    if(g.act && G.simple){ if(/guideDo\('section'\)/.test(g.act.call)) alabel = TR('Tracer la coupe conseillée','Draw the suggested section'); alabel = TR('Prochaine étape · ','Next step · ') + alabel; }
+    const act = g.act ? `<button class="guide-act${G.simple?' big':''}" onclick="${g.act.call}" ${g.act.ok?'':'disabled'}>${alabel}</button>` : '';
     const why = g.act && !g.act.ok && g.act.why ? `<div class="guide-why">${g.act.why}</div>` : '';
     html = `<ol class="guide-steps" aria-label="${TR(`Étapes`,`Steps`)}">${steps}</ol>
       <div class="guide-mini" onclick="document.getElementById('guideBar').classList.toggle('open'); if(typeof updateGuideHeight==='function') updateGuideHeight();"><span class="gm-bars">${bars}</span><span>${T('Étape','Step')} ${g.cur+1} ${T('sur','of')} 5 · ${stepName(g.cur)}</span></div>
-      <div class="guide-text"><strong>${T('Étape','Step')} ${g.cur+1}${TR(' :',':')}</strong> ${g.text}</div>${act}
+      <div class="guide-text"><strong>${T('Étape','Step')} ${g.cur+1}${TR(' :',':')}</strong> ${jargon(g.text)}</div>${act}
       <button class="guide-hide" onclick="guideToggle()">${T('Masquer le guide','Hide guide')}</button>${why}`;
   }
   if(html !== _guideHtml){ bar.innerHTML = html; _guideHtml = html; }
+  guideMarkTarget(g);
   if(typeof updateGuideHeight==='function') updateGuideHeight();
+}
+// V5.63 : le bloc visé par l'étape en cours clignote sur la carte (Découverte seulement)
+function guideMarkTarget(g){
+  document.querySelectorAll('.block.guide-target').forEach(e=>e.classList.remove('guide-target'));
+  if(!G.simple || !g || !g.act || guideHidden) return;
+  const m = /guideDo\('(?:strati|drill|seismic3d|ext|core|stratilog)',\s*(\d+)\)/.exec(g.act.call); let id = m ? +m[1] : null;
+  if(id===null && /guideDo\('section'\)/.test(g.act.call)){ const sg = guideSuggestedSection(); if(sg) id = sg.A.id; }
+  const b = id!==null ? blocks[id] : null; if(b && b.el) b.el.classList.add('guide-target');
 }
 function guideToggle(){
   guideHidden = !guideHidden;
@@ -8808,9 +8907,42 @@ function guideSelect(id){
   renderGeoPanel(blocks[id]); renderStudiesPanel(blocks[id]);
   if(typeof renderMobileSheet==='function') renderMobileSheet();
 }
+// V5.63 : en Découverte, le bouton du guide fait lui-même le geste (coupe conseillée posée, sondage et forage lancés) ; ailleurs il garde le rôle de pilote (outil choisi, bloc sélectionné).
+// V5.63 : vocabulaire de la Découverte. Le premier emploi de chaque terme de métier dans un texte du guide ou du compte rendu reçoit une définition courte (survol sur ordinateur, toucher sur téléphone).
+const JARGON = () => [
+  [/sismique 3D/i, TR('même idée que la 2D, sur un bloc entier : donne une probabilité de succès','same idea as 2D, over a whole block: gives a probability of success'), /3D seismic/i],
+  [/sismique 2D/i, TR('ondes sonores renvoyées par les couches du sol, vues en coupe','sound waves bounced back by the ground layers, seen in section'), /2D seismic/i],
+  [/gravimétrie/i, TR('mesure qui montre où le sol est plus dense ou se bombe','measurement that shows where the ground is denser or bulges'), /gravity/i],
+  [/roche-mère/i, TR('roche qui a fabriqué le pétrole','rock that made the oil'), /source rock/i],
+  [/réservoir/i, TR('roche poreuse qui contient le pétrole','porous rock that holds the oil'), /reservoir/i],
+  [/piège/i, TR('zone où le pétrole reste coincé sous une couche étanche','zone where oil stays trapped under a sealing layer'), /trap/i],
+  [/sondage/i, TR('petit forage d\'essai qui ramène des échantillons','small test well that brings back samples'), /survey hole/i],
+  [/coupe/i, TR('vue de côté des couches du sol entre deux points','side view of the ground layers between two points'), /section/i],
+  [/structural/i, TR('qui concerne la forme des couches, bombées ou creuses','about the shape of the layers, bulging or hollow'), /structural/i],
+];
+function jargon(html){
+  if(!G.simple || !html) return html;
+  const en = document.documentElement.lang==='en', defs = JARGON(), used = new Set();
+  return String(html).split(/(<[^>]+>)/).map(part=>{
+    if(part.startsWith('<')) return part;
+    let out = part;
+    defs.forEach(([fr, tip, enr], i)=>{ if(used.has(i)) return; const re = en ? enr : fr, m = re.exec(out); if(!m) return; used.add(i);
+      out = out.slice(0, m.index) + `<abbr class="jg" title="${tip.replace(/"/g,'&quot;')}" onclick="toast(this.title)">${m[0]}</abbr>` + out.slice(m.index + m[0].length); });
+    return out;
+  }).join('');
+}
+function guideSuggestedSection(){
+  const c = blocks.filter(b=>!b.inSalt && !b.isOffshore).sort((u,w)=>(w.estimate?.structPos??-1)-(u.estimate?.structPos??-1)); if(c.length<2) return null;
+  const A = c[0], B = c.find(x=>x.id!==A.id && Math.hypot(x.x-A.x,x.y-A.y)>=2 && Math.hypot(x.x-A.x,x.y-A.y)<=4) || c[1]; return { A, B };
+}
 function guideDo(kind, id){
   if(kind==='gravity'){ performStudy(null,'gravity'); return; }
+  if(G.simple && kind==='section'){ const sg = guideSuggestedSection(); if(!sg){ setTool('section'); return; }
+    G.sectionA = sg.A.id; G.sectionB = sg.B.id; G.labSecPrev = null; secRemember(sg.A.id, sg.B.id); setTool('select'); showMobileScreen('section'); renderSection(); rerenderAllBlocks();
+    toast(TR(`Coupe tracée de (${sg.A.x}, ${sg.A.y}) à (${sg.B.x}, ${sg.B.y}) : elle passe par le point le plus haut de la carte.`,`Section drawn from (${sg.A.x}, ${sg.A.y}) to (${sg.B.x}, ${sg.B.y}): it crosses the highest point of the map.`)); return; }
   if(kind==='section'){ setTool('section'); return; }
+  if(G.simple && kind==='strati'){ guideSelect(id); launchStrati(id); return; }
+  if(G.simple && kind==='drill'){ guideSelect(id); launchDrill(id); return; }
   if(kind==='seismic2d'){ performStudy(G.sectionA,'seismic2d'); return; }
   if(kind==='seismic3d'){ performStudy(id,'seismic3d'); guideSelect(id); return; }
   if(kind==='loan'){ takeLoan(id); return; }
@@ -9694,6 +9826,15 @@ function applyTheme(val){
     document.getElementById(gid)?.querySelectorAll('button').forEach(b=>b.classList.toggle('sel', b.dataset.val===val));
   });
 }
+
+// V5.65 : interrupteur des animations (réglage système de réduction des mouvements, ou option des paramètres de confort)
+function animOn(){ try { if(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return false; if(localStorage.getItem('geoexplorer_anim')==='0') return false; } catch(e){} return true; }
+function applyAnim(on){
+  document.documentElement.classList.toggle('no-anim', !on); try { localStorage.setItem('geoexplorer_anim', on ? '1' : '0'); } catch(e){}
+  ['animPickerInGame'].forEach(gid=>{ document.getElementById(gid)?.querySelectorAll('button').forEach(b=>b.classList.toggle('sel', b.dataset.val===(on?'1':'0'))); });
+}
+(function(){ document.documentElement.classList.toggle('no-anim', !animOn()); try { if(window.matchMedia) matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', ()=>document.documentElement.classList.toggle('no-anim', !animOn())); } catch(e){}
+  document.getElementById('animPickerInGame')?.querySelectorAll('button').forEach(b=>{ b.classList.toggle('sel', b.dataset.val==='1' && animOn() || b.dataset.val==='0' && !animOn()); b.addEventListener('click', ()=>applyAnim(b.dataset.val==='1')); }); })();
 
 function applyPhoneMode(on){
   document.documentElement.classList.toggle('phone-mode', on);
@@ -12014,21 +12155,138 @@ function _doStartGame(){
     },
   ];
 
+  // V5.63 : tutoriel court pour la Découverte et la première visite (5 diapositives) ; le tutoriel complet reste à un clic
+  const SLIDES_SHORT = [
+    { title: TR('Votre mission','Your mission'), body: `${TR(`Vous cherchez du pétrole sous la terre. Un forage coûte cher, alors on <b>étudie d'abord</b> pour savoir où forer. Premier objectif : <b>trouver votre premier gisement</b>. Ensuite, faites grossir votre valeur jusqu'à <b>25 M$</b>.`,`You are looking for oil underground. A well is expensive, so you <b>study first</b> to know where to drill. First goal: <b>find your first field</b>. Then grow your value up to <b>$25M</b>.`)}` },
+    { title: TR('Le bouton « Prochaine étape »','The “Next step” button'), body: `${TR(`En haut de la carte, le guide vous propose le geste suivant dans un grand bouton orange. <b>Un clic suffit</b> : il fait le geste pour vous, et le bloc concerné clignote sur la carte. Vous gardez la main : cliquez un autre bloc pour voir sa fiche.`,`At the top of the map, the guide offers the next move in a big orange button. <b>One click is enough</b>: it does the move for you, and the block concerned blinks on the map. You stay in control: click another block to see its sheet.`)}` },
+    { title: TR('Étudier avant de forer','Study before drilling'), body: `${TR(`Chaque étude coûte un peu d'argent mais réduit le risque. La <b>gravimétrie</b> montre où le sol se bombe, la <b>coupe</b> montre les couches vues de côté, la <b>sismique 3D</b> donne une <b>probabilité de succès</b> pour un bloc. Une probabilité de 40 % veut dire qu'on échoue en moyenne trois fois sur cinq : c'est normal.`,`Each study costs a little money but reduces risk. <b>Gravity</b> shows where the ground bulges, the <b>section</b> shows the layers seen from the side, <b>3D seismic</b> gives a <b>probability of success</b> for a block. A 40 % probability means failing three times out of five: that is normal.`)}` },
+    { title: TR('Forer et comprendre','Drill and understand'), body: `${TR(`Forez le bloc le plus prometteur. Le résultat arrive en quelques secondes : <b>puits productif</b> (il rapporte de l'argent chaque mois) ou <b>puits sec</b>. Dans les deux cas, deux lignes vous expliquent ce qui s'est passé et pourquoi, avant le détail.`,`Drill the most promising block. The result arrives in a few seconds: <b>productive well</b> (it earns money every month) or <b>dry hole</b>. Either way, two lines explain what happened and why, before the details.`)}` },
+    { title: TR('À vous de jouer','Your turn'), body: `${TR(`Une partie dure environ 10 minutes. Si un mot vous échappe, passez la souris dessus : une courte définition apparaît. Le tutoriel complet (15 diapositives, règles avancées incluses) reste disponible ici : <a href="#" id="tutoFullLink" style="color:var(--amber);">ouvrir le tutoriel complet</a>.`,`A game lasts about 10 minutes. If a word is unclear, hover over it: a short definition appears. The full tutorial (15 slides, advanced rules included) stays available here: <a href="#" id="tutoFullLink" style="color:var(--amber);">open the full tutorial</a>.`)}` },
+  ];
+  let deck = SLIDES;
+  // V5.64 : schémas du tutoriel (SVG en ligne, couleurs du thème, textes traduits). Un schéma par diapositive utile ; l'accessibilité passe par role="img" et aria-label.
+  const FIG = (label, inner, h) => `<svg viewBox="0 0 600 ${h||190}" width="100%" role="img" aria-label="${label.replace(/"/g,'&quot;')}" style="max-width:560px;display:block;margin:12px auto 0;background:var(--panel);border:1px solid var(--line);border-radius:8px;font-family:var(--sans);font-size:11px;">${inner}</svg>`;
+  const TXT = (x, y, t, o) => `<text x="${x}" y="${y}" fill="${(o&&o.c)||'var(--text)'}" text-anchor="${(o&&o.a)||'start'}" ${(o&&o.b)?'font-weight="600"':''} ${(o&&o.s)?`font-size="${o.s}"`:''}>${t}</text>`;
+  const C = { src:'#5b4636', res:'#d9b44a', seal:'#7d838c', oil:'#2e9e5b', water:'#4a90c2', gas:'#c9503f', shale:'#6b6258' };
+  const bez = (p0,p1,p2,t) => [ (1-t)*(1-t)*p0[0]+2*(1-t)*t*p1[0]+t*t*p2[0], (1-t)*(1-t)*p0[1]+2*(1-t)*t*p1[1]+t*t*p2[1] ];
+  const ARROW = '<defs><marker id="fgA" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="var(--text)"/></marker></defs>';
+  const FIGS = {
+    ingredients(){
+      const P0=[20,112], P1=[300,28], P2=[580,112], top=t=>bez(P0,P1,P2,t), bot=t=>{ const q=bez(P0,P1,P2,t); return [q[0], q[1]+34]; };
+      const pts=n=>Array.from({length:n+1},(_,i)=>top(i/n)), ptsB=n=>Array.from({length:n+1},(_,i)=>bot(i/n)), pl=a=>a.map(q=>q[0].toFixed(0)+','+q[1].toFixed(0)).join(' ');
+      const oil=[]; for(let i=0;i<=24;i++){ const t=0.2+0.6*i/24; oil.push(top(t)); } const oilPoly = pl(oil)+' '+oil[oil.length-1][0].toFixed(0)+',96 '+oil[0][0].toFixed(0)+',96';
+      return FIG(TR('Schéma des quatre ingrédients : roche-mère, réservoir, couverture, piège','Diagram of the four ingredients: source rock, reservoir, seal, trap'),
+        ARROW + `<rect x="0" y="0" width="600" height="190" fill="none"/>
+        <polygon points="${pl(pts(24))} 580,30 20,30" fill="${C.seal}" opacity=".55"/>
+        <polygon points="${pl(pts(24))} ${pl(ptsB(24).reverse())}" fill="${C.res}"/>
+        <polygon class="fg-pulse" points="${oilPoly}" fill="${C.oil}"/>
+        <rect x="20" y="150" width="560" height="26" fill="${C.src}"/>
+        <path class="fg-flow" d="M120,150 C120,128 130,120 150,112" fill="none" stroke="var(--text)" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#fgA)"/>
+        ${TXT(30,168,TR('Roche-mère (fabrique le pétrole)','Source rock (makes the oil)'),{c:'#fff',b:1})}
+        ${TXT(300,22,TR('Couverture : couche étanche','Seal: impermeable layer'),{a:'middle',b:1})}
+        ${TXT(480,148,TR('Réservoir : roche poreuse','Reservoir: porous rock'),{a:'middle',b:1})}
+        ${TXT(300,76,TR('Piège rempli','Filled trap'),{a:'middle',c:'#fff',b:1})}
+        ${TXT(130,146,TR('migration','migration'),{c:'var(--muted)'})}`);
+    },
+    carte(){
+      let g=''; const warm=['#e9d27a','#e2b25a','#d99a4a'], cool='#8aa0b8';
+      for(let y=0;y<5;y++) for(let x=0;x<7;x++){ const d=Math.hypot(x-3,y-2), col = d<1 ? warm[2] : d<1.8 ? warm[1] : d<2.6 ? warm[0] : cool; g+=`<rect x="${30+x*30}" y="${22+y*28}" width="29" height="27" fill="${col}" opacity=".85"/>`; }
+      const A=[45,92], B=[225,92];
+      const prof = Array.from({length:19},(_,i)=>{ const x=300+i*15, t=i/18; return [x, 120-62*Math.exp(-Math.pow((t-0.5)/0.22,2))]; });
+      return FIG(TR('Carte structurale et coupe A vers B','Structural map and A to B section'),
+        ARROW + g + `<line class="fg-flow" x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="var(--text)" stroke-width="2" stroke-dasharray="5 3"/>
+        <circle cx="${A[0]}" cy="${A[1]}" r="4" fill="var(--text)"/><circle cx="${B[0]}" cy="${B[1]}" r="4" fill="var(--text)"/>
+        ${TXT(A[0]-4,A[1]-8,'A',{a:'end',b:1})}${TXT(B[0]+9,B[1]-8,'B',{b:1})}
+        ${TXT(120,176,TR('Carte : le jaune foncé est un haut','Map: dark yellow is a high'),{a:'middle'})}
+        <polyline class="fg-draw" pathLength="1" points="${prof.map(q=>q[0]+','+q[1]).join(' ')}" fill="none" stroke="var(--text)" stroke-width="2.2"/>
+        <polygon points="${prof.map(q=>q[0]+','+q[1]).join(' ')} 570,150 300,150" fill="${C.res}" opacity=".55"/>
+        ${TXT(300,138,'A',{b:1})}${TXT(570,138,'B',{a:'end',b:1})}
+        ${TXT(435,176,TR('Coupe : le même haut vu de côté (anticlinal)','Section: the same high seen from the side (anticline)'),{a:'middle'})}`);
+    },
+    etudes(){
+      const steps=[[TR('Gravimétrie','Gravity'),TR('où ça se bombe','where it bulges'),30],[TR('Coupe + 2D','Section + 2D'),TR('les couches','the layers'),62],[TR('Sismique 3D','3D seismic'),TR('probabilité du bloc','block probability'),98],[TR('Forage','Drilling'),TR('la réponse','the answer'),138]];
+      return FIG(TR('Escalier des études : plus on monte, plus on sait, plus ça coûte','Study ladder: the higher, the more you know, the more it costs'),
+        steps.map((st,i)=>`<rect class="fg-grow" style="animation-delay:${i*0.3}s" x="${40+i*135}" y="${150-st[2]}" width="125" height="${st[2]}" fill="${i===3?C.oil:C.res}" opacity="${0.55+0.15*i}"/><g class="fg-pop" style="animation-delay:${0.5+i*0.3}s">${TXT(40+i*135+62,150-st[2]-18,st[0],{a:'middle',b:1})}${TXT(40+i*135+62,150-st[2]-5,st[1],{a:'middle',c:'var(--muted)'})}</g>`).join('')
+        + `<line x1="30" y1="150" x2="590" y2="150" stroke="var(--line)"/>${TXT(300,172,TR('Coût et certitude croissent ensemble : on étudie le moins cher d\'abord','Cost and certainty grow together: study the cheapest first'),{a:'middle'})}`);
+    },
+    proba(){
+      const dots=Array.from({length:10},(_,i)=>`<g class="fg-pop" style="animation-delay:${i*0.22}s"><circle cx="${95+i*40}" cy="70" r="14" fill="${i<4?C.oil:'var(--line)'}"/>${i<4?`<path d="M${88+i*40},70 l5,5 l9,-10" stroke="#fff" stroke-width="2.5" fill="none"/>`:`<path d="M${90+i*40},65 l10,10 M${100+i*40},65 l-10,10" stroke="var(--muted)" stroke-width="2" fill="none"/>`}</g>`).join('');
+      return FIG(TR('Probabilité de 40 % : sur dix forages semblables, environ quatre réussissent','40 % probability: out of ten similar wells, about four succeed'),
+        TXT(300,32,TR('Vous annoncez « 40 % »','You announce “40 %”'),{a:'middle',b:1}) + dots + TXT(300,112,TR('Sur 10 forages comparables : 4 productifs, 6 secs','Out of 10 comparable wells: 4 productive, 6 dry'),{a:'middle'})
+        + TXT(300,138,TR('Bien calibré = environ 4 sur 10 réussissent vraiment. Annoncer 90 % et rater est puni.','Well calibrated = about 4 in 10 really succeed. Announcing 90 % and missing is punished.'),{a:'middle',c:'var(--muted)'}), 160);
+    },
+    incertitude(){
+      const pts=[[70,0.7],[200,0.4],[340,0.55],[520,0.25]];
+      const val=x=>{ let a=0,b=0; pts.forEach(p=>{ const w=Math.exp(-Math.pow((x-p[0])/110,2)); a+=w*p[1]; b+=w; }); return b>0?a/b:0.5; };
+      const sd=x=>{ const d=Math.min(...pts.map(p=>Math.abs(x-p[0]))); return 0.04+0.26*(1-Math.exp(-Math.pow(d/130,2))); };
+      const xs=Array.from({length:49},(_,i)=>40+i*11.7), y=v=>150-v*130;
+      const up=xs.map(x=>[x,y(val(x)+sd(x))]), lo=xs.map(x=>[x,y(val(x)-sd(x))]).reverse(), mid=xs.map(x=>[x,y(val(x))]), pl=a=>a.map(q=>q[0].toFixed(0)+','+q[1].toFixed(0)).join(' ');
+      const px=270, pts2=[...pts,[px,val(px)]], sd2=x=>{ const d=Math.min(...pts2.map(p=>Math.abs(x-p[0]))); return 0.04+0.26*(1-Math.exp(-Math.pow(d/130,2))); };
+      const up2=xs.map(x=>[x,y(val(x)+sd2(x))]), lo2=xs.map(x=>[x,y(val(x)-sd2(x))]).reverse();
+      return FIG(TR('Estimation entre vos mesures : la bande d\'incertitude s\'élargit loin des points, une mesure de plus la resserre','Estimate between your measurements: the uncertainty band widens away from the points, one more measurement tightens it'),
+        `<polygon class="fg-wide" points="${pl(up)} ${pl(lo)}" fill="${C.water}" opacity=".28"/><polygon class="fg-narrow" points="${pl(up2)} ${pl(lo2)}" fill="${C.water}"/><polyline points="${pl(mid)}" fill="none" stroke="var(--text)" stroke-width="2"/>`
+        + pts.map(p=>`<circle cx="${p[0]}" cy="${y(p[1])}" r="5.5" fill="${C.oil}" stroke="var(--bg)" stroke-width="1.5"/>`).join('')
+        + `<circle class="fg-new" cx="${px}" cy="${y(val(px))}" r="6.5" fill="${C.gas}" stroke="var(--bg)" stroke-width="1.5"/>`
+        + TXT(70,22,TR('● mesure (forage ou sismique)','● measurement (well or seismic)'),{c:C.oil,b:1}) + TXT(300,176,TR('Bande bleue : « 9 fois sur 10 la vraie valeur est dedans ». Une mesure de plus (rouge) la resserre.','Blue band: “9 times out of 10 the true value is inside”. One more measurement (red) tightens it.'),{a:'middle'}));
+    },
+    failles(){
+      const half=(ox,leak)=>{ const dz = leak ? 10 : 26;
+        const col=(x,d)=>`<rect x="${x}" y="${28+d}" width="120" height="22" fill="${C.seal}" opacity=".6"/><rect x="${x}" y="${50+d}" width="120" height="26" fill="${C.res}"/><rect x="${x}" y="${76+d}" width="120" height="26" fill="${C.shale}"/>`;
+        return col(ox,0) + col(ox+120,dz) + `<line x1="${ox+120}" y1="16" x2="${ox+120}" y2="140" stroke="var(--text)" stroke-width="2.5"/>`
+          + (leak ? `<path class="fg-move" d="M${ox+96},63 L${ox+146},74" stroke="${C.oil}" stroke-width="3.5" marker-end="url(#fgA)"/>` : `<rect x="${ox+50}" y="50" width="70" height="14" fill="${C.oil}"/>`); };
+      return FIG(TR('Deux failles : l\'une retient le pétrole (piège), l\'autre le laisse passer (drain)','Two faults: one holds the oil (trap), the other lets it through (drain)'),
+        ARROW + half(30,false) + half(330,true) + TXT(150,172,TR('Faille qui scelle : réservoir contre couche étanche','Sealing fault: reservoir against a seal'),{a:'middle',b:1}) + TXT(450,172,TR('Faille drain : réservoir contre réservoir','Draining fault: reservoir against reservoir'),{a:'middle',b:1}) + TXT(150,152,TR('→ le pétrole reste','→ the oil stays'),{a:'middle',c:'var(--muted)'}) + TXT(450,152,TR('→ le pétrole fuit','→ the oil leaks'),{a:'middle',c:'var(--muted)'}), 190);
+    },
+    declin(){
+      const q=m=>Math.pow(1+0.5*0.011*m,-2), X=m=>50+m*8.6, Y=v=>150-v*118, mm=Array.from({length:61},(_,i)=>i);
+      return FIG(TR('Déclin d\'un puits : environ -12 % la première année, un peu plus de la moitié du débit après 5 ans','Well decline: about -12 % in the first year, a bit over half the rate after 5 years'),
+        `<line x1="50" y1="150" x2="580" y2="150" stroke="var(--line)"/><line x1="50" y1="26" x2="50" y2="150" stroke="var(--line)"/>
+        <polyline class="fg-draw" pathLength="1" points="${mm.map(m=>X(m).toFixed(0)+','+Y(q(m)).toFixed(0)).join(' ')}" fill="none" stroke="${C.oil}" stroke-width="3"/>
+        <circle class="fg-pop" style="animation-delay:.5s" cx="${X(12)}" cy="${Y(q(12))}" r="4.5" fill="var(--text)"/><circle class="fg-pop" style="animation-delay:2.2s" cx="${X(60)}" cy="${Y(q(60))}" r="4.5" fill="var(--text)"/>
+        ${TXT(X(12)+8,Y(q(12))-8,TR('1 an : −12 %','1 year: −12 %'),{b:1})}${TXT(X(60)-8,Y(q(60))-10,TR('5 ans : ≈ 56 % du débit','5 years: ≈ 56 % of rate'),{a:'end',b:1})}
+        ${TXT(50,18,TR('Débit','Rate'),{c:'var(--muted)'})}${TXT(580,168,TR('Temps (mois)','Time (months)'),{a:'end',c:'var(--muted)'})}
+        ${TXT(300,182,TR('L\'argent se gagne surtout au début : forez tôt, remboursez vite.','Money is made mostly early on: drill early, repay quickly.'),{a:'middle'})}`);
+    },
+    frac(){
+      return FIG(TR('Puits horizontal dans la roche-mère avec fracturation par étages','Horizontal well in the source rock with staged fracturing'),
+        `<rect x="0" y="30" width="600" height="46" fill="${C.seal}" opacity=".35"/><rect x="0" y="76" width="600" height="40" fill="${C.res}" opacity=".6"/><rect x="0" y="116" width="600" height="38" fill="${C.src}"/>
+        <path d="M110,14 L110,128 Q110,138 130,138 L520,138" fill="none" stroke="#000" stroke-width="7" opacity=".55"/><path class="fg-draw" pathLength="1" d="M110,14 L110,128 Q110,138 130,138 L520,138" fill="none" stroke="#f4efe2" stroke-width="3.5"/>
+        ${[190,250,310,370,430,490].map((x,k)=>`<path class="fg-pop" style="animation-delay:${1.6+k*0.35}s" d="M${x},138 l-9,-17 M${x},138 l9,-17 M${x},138 l-9,17 M${x},138 l9,17" stroke="${C.gas}" stroke-width="2.2"/>`).join('')}
+        ${TXT(118,26,TR('Surface','Surface'),{c:'var(--muted)'})}${TXT(590,50,TR('Couvertures','Seals'),{a:'end',b:1})}${TXT(590,98,TR('Réservoirs classiques','Conventional reservoirs'),{a:'end',b:1,c:'#1a1408'})}
+        ${TXT(590,112,'',{})}${TXT(330,168,TR('Roche-mère : drain horizontal de 1 000 à 3 000 m, fracturé par étages (rouge)','Source rock: 1,000 to 3,000 m horizontal drain, fractured in stages (red)'),{a:'middle',b:1})}
+        ${TXT(330,184,TR('Il faut une roche mûre, riche (TOC ≥ 1,5 %) et assez épaisse','Needs a mature, rich (TOC ≥ 1.5 %), thick enough rock'),{a:'middle',c:'var(--muted)'})}`, 196);
+    },
+    traitement(){
+      const box=(x,y,w,h,t,c)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${c||'var(--bg)'}" stroke="var(--text)" stroke-width="1.2"/>${TXT(x+w/2,y+h/2+4,t,{a:'middle',b:1})}`;
+      const ln=(x1,y1,x2,y2,c)=>`<line class="fg-flow" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c||'var(--text)'}" stroke-width="2" marker-end="url(#fgA)"/>`;
+      return FIG(TR('Ce qui sort du puits : huile, eau (BSW) et gaz sont séparés puis traités','What comes out of the well: oil, water (BSW) and gas are separated then handled'),
+        ARROW + box(20,70,90,40,TR('Puits','Well')) + ln(110,90,150,90) + box(150,60,110,60,TR('Séparateur','Separator'))
+        + ln(260,72,320,38,C.oil) + box(320,20,110,36,TR('Huile → vente','Oil → sale'),'color-mix(in srgb, '+C.oil+' 30%, var(--bg))')
+        + ln(260,90,320,90,C.water) + box(320,72,110,36,TR('Eau (BSW)','Water (BSW)'),'color-mix(in srgb, '+C.water+' 30%, var(--bg))')
+        + ln(260,108,320,146,C.gas) + box(320,128,110,36,TR('Gaz : torche, vente','Gas: flare, sale'),'color-mix(in srgb, '+C.gas+' 30%, var(--bg))')
+        + ln(430,90,470,57,C.water) + box(470,40,115,34,TR('Recyclage','Recycling')) + ln(430,90,470,101,C.water) + box(470,84,115,34,TR('Camion','Trucking')) + ln(430,90,470,143,C.water) + box(470,126,115,34,TR('SWD (puits d\'injection)','SWD (disposal well)'))
+        + TXT(300,184,TR('Plus le puits vieillit, plus la part d\'eau monte : c\'est elle qui rogne la marge.','The older the well, the higher the water share: it eats the margin.'),{a:'middle'}), 196);
+    },
+  };
+  const FIG_FOR_SLIDE = { 1:'ingredients', 3:'carte', 4:'proba', 5:'incertitude', 6:'failles', 7:'declin', 12:'frac', 13:'traitement' };
+  Object.entries(FIG_FOR_SLIDE).forEach(([i,k])=>{ SLIDES[+i].fig = k; });
+  SLIDES_SHORT[2].fig = 'etudes'; SLIDES_SHORT[3].fig = 'proba';
   let tutoIdx = 0;
 
   function tutoRender(){
-    const s = SLIDES[tutoIdx];
-    document.getElementById('tutoSlideTitle').textContent = `${tutoIdx+1}/${SLIDES.length} · ${s.title}`;
-    document.getElementById('tutoSlideBody').innerHTML = s.body;
-    document.getElementById('tutoDots').innerHTML = SLIDES.map((_,i)=>
+    const s = deck[tutoIdx];
+    document.getElementById('tutoSlideTitle').textContent = `${tutoIdx+1}/${deck.length} · ${s.title}`;
+    document.getElementById('tutoSlideBody').innerHTML = s.body + (s.fig && FIGS[s.fig] ? FIGS[s.fig]() : '');
+    document.getElementById('tutoDots').innerHTML = deck.map((_,i)=>
       `<span style="width:7px;height:7px;border-radius:50%;background:${i===tutoIdx?'var(--amber)':'var(--line)'};"></span>`
     ).join('');
     document.getElementById('tutoPrevBtn').style.visibility = tutoIdx===0 ? 'hidden' : 'visible';
-    document.getElementById('tutoNextBtn').textContent = tutoIdx===SLIDES.length-1 ? TR('✓ Terminer','✓ Finish') : 'Suivant →';
+    document.getElementById('tutoNextBtn').textContent = tutoIdx===deck.length-1 ? TR('✓ Terminer','✓ Finish') : 'Suivant →';
+    const fl = document.getElementById('tutoFullLink'); if(fl) fl.onclick = e => { e.preventDefault(); tutoOpen(false); };
   }
 
-  function tutoOpen(){
-    tutoIdx = 0;
+  function tutoOpen(short){
+    deck = short===true ? SLIDES_SHORT : SLIDES; tutoIdx = 0;
     tutoRender();
     document.getElementById('tutorialModal').style.display = 'flex';
   }
@@ -12037,11 +12295,12 @@ function _doStartGame(){
     try { localStorage.setItem('geoexplorer_tutorialSeen', '1'); } catch(e){}
   }
 
-  document.getElementById('openTutorialBtn')?.addEventListener('click', tutoOpen);
+  document.getElementById('openTutorialBtn')?.addEventListener('click', ()=>tutoOpen(typeof G!=='undefined' && blocks.length && G.simple ? true : (!blocks.length && menuConfig.mode==='decouverte')));
+  window.__tutoOpen = tutoOpen;
   document.getElementById('tutoCloseBtn')?.addEventListener('click', tutoClose);
   document.getElementById('tutoSkipBtn')?.addEventListener('click', tutoClose);
   document.getElementById('tutoNextBtn')?.addEventListener('click', ()=>{
-    if(tutoIdx < SLIDES.length-1){ tutoIdx++; tutoRender(); }
+    if(tutoIdx < deck.length-1){ tutoIdx++; tutoRender(); }
     else tutoClose();
   });
   document.getElementById('tutoPrevBtn')?.addEventListener('click', ()=>{
@@ -12050,7 +12309,7 @@ function _doStartGame(){
 
   // Ouverture automatique une seule fois, à la toute première visite
   try {
-    if(!localStorage.getItem('geoexplorer_tutorialSeen')) tutoOpen();
+    if(!localStorage.getItem('geoexplorer_tutorialSeen')) tutoOpen(true);
   } catch(e){}
 })();
 </script>
@@ -12871,6 +13130,48 @@ function _doStartGame(){
 .fb-item .fb-meta button{margin-left:auto;}
 .fb-item .fb-txt{white-space:pre-wrap;word-break:break-word;}
 @media (max-width:900px){ #btnFeedback{display:none;} }   /* la barre du haut est pleine sur téléphone et petite tablette : le retour reste dans le menu pause et l'accueil */
+
+/* ANIMATIONS (V5.65) : schémas du tutoriel, résultat de forage, lames minces. Coupées par le réglage « réduire les animations » du système et par l'option Animations des paramètres de confort (classe no-anim sur <html>). */
+@keyframes fgFlow{to{stroke-dashoffset:-22}}
+@keyframes fgDraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes fgPop{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:scale(1)}}
+@keyframes fgGrow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes fgPulse{0%,100%{opacity:1}50%{opacity:.5}}
+@keyframes fgMove{0%{transform:translateX(-18px);opacity:0}25%{opacity:1}100%{transform:translateX(22px);opacity:0}}
+@keyframes fgWide{0%,42%{opacity:.28}55%,92%{opacity:0}100%{opacity:.28}}
+@keyframes fgNarrow{0%,42%{opacity:0}55%,92%{opacity:.34}100%{opacity:0}}
+@keyframes fgNew{0%,42%{opacity:0;transform:scale(.3)}55%,92%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(.3)}}
+.fg-flow{stroke-dasharray:7 5; animation:fgFlow 1s linear infinite;}
+.fg-draw{stroke-dasharray:1; animation:fgDraw 2.4s ease-out both;}
+.fg-pop{transform-box:fill-box; transform-origin:center; animation:fgPop .4s ease-out both;}
+.fg-grow{transform-box:fill-box; transform-origin:bottom; animation:fgGrow .8s ease-out both;}
+.fg-pulse{animation:fgPulse 2.2s ease-in-out infinite;}
+.fg-move{animation:fgMove 1.7s ease-in-out infinite;}
+.fg-wide{animation:fgWide 6s ease-in-out infinite;}
+.fg-narrow{opacity:0; animation:fgNarrow 6s ease-in-out infinite;}
+.fg-new{opacity:0; transform-box:fill-box; transform-origin:center; animation:fgNew 6s ease-in-out infinite;}
+/* résultat de forage : le trépan descend pendant le suspense, puis le pétrole monte ou le trou reste sec */
+#drillRevealAnim{display:flex; justify-content:center; margin:-4px 0 6px;}
+#drillRevealAnim svg{width:min(260px,70vw); height:auto;}
+@keyframes draBit{from{transform:translateY(0)}to{transform:translateY(74px)}}
+@keyframes draOil{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes draGush{0%{transform:translateY(8px) scale(.6);opacity:0}30%{opacity:1}100%{transform:translateY(-26px) scale(1.2);opacity:0}}
+@keyframes draDry{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:scale(1)}}
+.dra .bit{transform:translateY(0)}
+.dra.drilling .bit{animation:draBit 1.4s ease-in forwards}
+.dra.ok .bit, .dra.dry .bit{transform:translateY(74px)}
+.dra .oil{transform-box:fill-box; transform-origin:bottom; transform:scaleY(0)}
+.dra.ok .oil{animation:draOil 1.1s ease-out both}
+.dra .gush{opacity:0}
+.dra.ok .gush{animation:draGush 1.1s ease-out infinite}
+.dra .dryx{opacity:0; transform-box:fill-box; transform-origin:center}
+.dra.dry .dryx{animation:draDry .5s ease-out both}
+html.no-anim *, html.no-anim *::before, html.no-anim *::after{animation:none !important; transition:none !important;}
+html.no-anim .dra.ok .oil{transform:scaleY(1);} html.no-anim .dra.dry .dryx{opacity:1;} html.no-anim .fg-draw{stroke-dasharray:none;}
+@media (prefers-reduced-motion: reduce){
+  *, *::before, *::after{animation:none !important; transition:none !important;}
+  .dra.ok .oil{transform:scaleY(1);} .dra.dry .dryx{opacity:1;} .fg-draw{stroke-dasharray:none;}
+}
 </style>
 <div id="z3dModal" role="dialog" aria-modal="true" aria-label="Sismique 3D">
   <div class="z3d-head"><div class="z3d-title" id="z3dTitle"></div><button class="cg-close" id="z3dClose">✕</button></div>
