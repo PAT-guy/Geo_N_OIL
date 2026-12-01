@@ -450,6 +450,37 @@ Suite de la mesure V5.51 (le sommet d'un anticlinal utile n'apparaît que dans 3
 
 Test : `coupe_fermeture.js` (zone et bouton sur un piège anticlinal réel, perpendiculaire passant par le bloc du sommet, rien sans sommet fermé).
 
+## V5.70 : lisibilité et ergonomie (Council), liste des familles d'EOR
+
+Audit avant (écran Senior, fiche de bloc ouverte) : 29 % des textes sous 11 px (minimum 10 px), 65 % sous 12,5 px (téléphone : 40 % et 60 %), 16 boutons sur 26 de moins de 32 px sur ordinateur (barre du haut 30 px, outils de carte 30 px, Informateur et alertes de prix 22 px, « Masquer le guide » 15 px), pastille « Indice » à 3,8 de contraste en sombre.
+
+Quatre chantiers :
+1. Plancher de taille : toutes les déclarations `font-size` de 8,5 à 12 px montent (8,5 et 9 → 11 et 12 ; 10, 10,5 et 11,5 → 12,5 ; 11 → 12 puis 12,5 ; 12 → 12,5). Résultat mesuré : plus aucun texte visible sous 12,5 px (0 % au lieu de 65 %), police minimale 12,5 px, à 1 300, 390 et 360 px, en clair et en sombre. Les textes des schémas SVG et des canevas ne sont pas touchés.
+2. Cibles : 34 px minimum sur ordinateur (boutons, onglets, outils, barre du haut, « Masquer le guide »), uniquement au-dessus de 720 px : sur téléphone les règles tactiles de 40 px s'appliquent déjà (une première version écrasait la règle de 40 px, `cartes_fluides_mobile.js` l'a vu). Liseré de focus visible au clavier. 0 bouton sous 34 px au lieu de 16.
+3. Fiche du bloc à deux étages : ce qui change le prochain geste reste visible (médiane et intervalle du volume et des réserves, qualité frac interpolée et son intervalle, faciès de chenal ou de récif et teneur en sable), l'explication se plie par défaut dans un `<details class="fold">` (nombre de puits que le piège porte, facteur dominant, puits frac le plus proche et limites, pourquoi la qualité saute d'un bloc à l'autre). Le résumé contient la décision, pas un titre.
+4. Contraste : pastille « Indice » en texte normal (13,0 en clair, 7,2 en sombre, seuil AA 4,5).
+Au passage, un défaut trouvé : le texte de la fiche des faciès de chenal affichait « undefined » en anglais (un `TR` imbriqué de V5.66) ; corrigé, et le test d'ergonomie contrôle l'anglais.
+Limites : la barre du haut passe sur deux lignes à 1 300 px avec les polices agrandies ; mesure de contraste approximative (opacités ignorées). Test : `ergonomie.js` (cinq combinaisons de thème, largeur et langue).
+
+Glossaire : « Récupération assistée (EOR) : les grandes familles » : thermique (vapeur cyclique, SAGD, combustion in situ : absent du jeu), gaz (CO2 miscible ou immiscible, azote, gaz hydrocarboné, WAG : CO2, réinjection du gaz associé et WAG par le maintien de pression sont dans le jeu), chimique (polymère, surfactant, alcalin, ASP : absent), eau améliorée (faible salinité : absent), microbien et mousse. Le bouton « EOR » générique du panneau Finance (+35 % de débit pendant 24 mois pour 0,5 M$) est une abstraction qui ne choisit aucune famille.
+
+## V5.69 : légendes des lames minces, texte justifié
+
+Légendes : sous chaque image de lame, un cadre avec un carré de couleur par constituant, selon le mode et la roche, avec les couleurs exactes de `lmPaint`. Lumière naturelle : pore (résine bleue), quartz, feldspath, fragment de roche (ou sparite, oolithe, micrite en carbonate), ciment et argile présents. Polars croisés : pore noir, quartz en gris à jaune pâle, quadrillage du feldspath potassique, macles du plagioclase, croix d'extinction des oolithes, pastels de la calcite. Fluides : eau, huile ou gaz seulement s'il y en a. UV : couleur de l'huile selon l'API, eau et gaz noirs. Écoulement : dégradé de flux, pores isolés, sens de l'onde. Rappel de la barre d'échelle. Français et anglais.
+
+Texte justifié : tutoriel, glossaire, notices de bassin et de mode, notes, descriptions d'étude, texte de la lame, notes de la fiche, avec césure automatique (`hyphens:auto`, langue de la page). Sous 480 px le texte reste aligné à gauche (peu de mots par ligne : la justification y creuse des blancs). Le bandeau du guide, les boutons et les libellés courts ne sont pas justifiés. Test : `lisibilite.js`.
+
+Audit de lisibilité (écran Senior, fiche de bloc ouverte, 63 textes visibles) : 29 % des textes ont moins de 11 px (minimum 10 px) et 65 % moins de 12,5 px ; sur téléphone 40 % sous 11 px ; contraste conforme WCAG AA pour 98 à 100 % des textes (un cas à 3,8 en sombre : « Indice ») ; sur ordinateur 16 boutons sur 26 font moins de 32 px de côté, sur téléphone aucun. Mesure approximative : opacités et fonds semi-transparents ignorés.
+
+## V5.68 : installations de surface, déshydratation et spécification de BSW, carte de zone 3D animée
+
+Constat avant d'écrire du code : le jeu avait déjà une carte « Traitement et transport » (capacité de traitement huile et eau à quatre niveaux, route d'export par camion ou pipeline, stockage différé, plus l'eau, le gaz et le SWD ailleurs). Ce qui manquait : une vue d'ensemble de la chaîne et la qualité du brut vendu. Ajouts :
+- Schéma des installations de surface (carte renommée « Installations de surface ») : puits, traitement, déshydratation, stockage, export, avec la charge de chaque maillon (vert sous 80 %, ambre jusqu'à 100 %, rouge au-delà), l'état de l'eau (camion, SWD, recyclage) et du gaz (torche, unité), flux animés (fixes si les animations sont coupées).
+- Déshydratation en trois niveaux (séparateur seul, réchauffeur-décanteur 2 M$, coalesceur électrostatique 5 M$). Le BSW du jeu est l'eau produite ; le BSW résiduel du brut vendu = base du niveau (1,8 ; 0,8 ; 0,3 %) × (0,2 + 1,8 × part d'eau de la production) : un brut sec sort conforme, l'excès d'eau le salit. Au-delà de la spécification de 0,5 %, décote de 3 % du prix par point de BSW en trop, plafond 20 %. Exemple à 78 % d'eau : séparateur seul 2,9 % de BSW (décote 7,2 %), réchauffeur-décanteur 1,3 % (2,4 %), coalesceur 0,5 % (aucune). La décote touche la part huile du revenu et la production différée libérée du stockage ; elle est figée pendant le tour de mois comme le bridage.
+- Le guide propose l'unité quand elle se rembourse en moins de trois ans (marge de 30 %), la carte annonce la décote en $ par mois et ce que l'unité suivante la ramène. Anciennes sauvegardes : niveau 0.
+- Carte structurale de la zone 3D : à l'ouverture elle se révèle en trois temps (relief des blocs, corps de sable et chances de fermeture, courbes de niveau et fermetures), une seule fois par modèle ; fixe en mouvement réduit.
+Équilibrage (robot Senior, 120 parties, avec le conseil du guide) : 47 victoires au lieu de 50 (−2,5 points) avec la stratégie de base comme avec les leviers : la décote coûte un peu tant qu'on n'achète pas l'unité, et le robot achète quand le guide le dit. Sans le conseil du guide : 46. Tests : `installations_surface.js` ; `traitement_transport.js` mis à jour (nom de la carte).
+
 ## V5.67 : injection d'eau (maintien de pression) reliée aux réserves et au BSW
 
 Constat avant d'écrire du code : la réinjection de l'eau produite existe déjà (« Maintenir la pression », 1,2 M$ puis 0,8 $/bbl, gain de débit de 3 à 15 % selon le mécanisme de drainage, pression qui baisse moins vite, alternance eau-gaz avec le CO2) ; la capacité de traitement des liquides, qui plafonne eau et huile ensemble, joue déjà le rôle d'un traitement du brut. Le Council avait recommandé un waterflood et une décote de BSW : le premier existait, la seconde aurait doublé la capacité de traitement (le BSW du jeu est la part d'eau produite, pas la teneur résiduelle du brut vendu). Ce qui manquait, ce sont deux liens :

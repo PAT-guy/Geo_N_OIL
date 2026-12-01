@@ -26,7 +26,7 @@ const { chromium } = require('playwright'); const path = require('path');
     // 6. le tour de mois encaisse les revenus bridés
     G.wells=[1,2,3,4,5].map(i=>mk(land[i],8000)); G.sellMode='immediate'; G.financeMode=false; G.marketEvents=[]; const sFac=infraFactor(); const expRev = G.wells.reduce((a,w)=>a+wellEconomics(w).revenue,0); const cur=G.budget; monthTick(); o.tick = G.lastRevenue>0 && Math.abs(G.lastRevenue-expRev)/expRev<0.2 && G.lastRevenue < G.wells.reduce((a,w)=>a+wellEconomicsRaw(w).revenue,0)*0.9;
     // 7. panneau
-    G.wells=[1,2,3,4,5].map(i=>{ const w=mk(land[i],8000); w.fp={kind:'oil',api:30,sulfur:0.7,gor:500}; w.wp={kind:'conv',b0:.05,tb:40,bmax:.8}; blocks[w.blockId].well=w; return w; }); renderGisementsPanel(); const gp=document.getElementById('gisementsContent').textContent; o.card=/Traitement et transport/.test(gp)&&/Production bridée/.test(gp)&&/Construire un pipeline/.test(gp)&&/Agrandir le traitement/.test(gp);
+    G.wells=[1,2,3,4,5].map(i=>{ const w=mk(land[i],8000); w.fp={kind:'oil',api:30,sulfur:0.7,gor:500}; w.wp={kind:'conv',b0:.05,tb:40,bmax:.8}; blocks[w.blockId].well=w; return w; }); renderGisementsPanel(); const gp=document.getElementById('gisementsContent').textContent; o.card=/Installations de surface/.test(gp)&&/Production bridée/.test(gp)&&/Construire un pipeline/.test(gp)&&/Agrandir le traitement/.test(gp);
     // 8. prévision : le transport entre dans la projection et le résumé parle de capacité
     const bT=land[30]; bT.studyLevel=3; bT.estimate={structPos:0,prob:.3,quality:50,qualErr:5,depth:2000,isGas:false}; const cfg=fluidCfg(bT,false); o.cfg = cfg.gasPerBbl <= -INFRA.truckCost+1e-9; selectedBlock=bT.id; renderStudiesPanel(bT); document.getElementById('drillMethod').value='vertical'; updateDrillSummary(bT.id); o.sum=/Traitement et export/.test(document.getElementById('drillSummary').textContent) && /saturé/.test(document.getElementById('drillSummary').textContent);
     // 9. ancienne sauvegarde : pas de capacité
@@ -40,7 +40,7 @@ const { chromium } = require('playwright'); const path = require('path');
   ok(R.up && R.pipe && R.max, 'agrandissements payés, pipeline moins cher au baril, niveaux maximums respectés');
   ok(R.excl, 'les puits à gaz et en mer ne sont ni bridés ni facturés');
   ok(R.tick, 'le tour de mois encaisse le revenu bridé');
-  ok(R.card, 'carte « Traitement et transport » avec alerte de bridage et boutons d\'agrandissement');
+  ok(R.card, 'carte « Installations de surface » (ex-« Traitement et transport ») avec alerte de bridage et boutons d\'agrandissement');
   ok(R.cfg && R.sum, 'prévision : transport dans la projection, saturation annoncée dans le résumé de forage');
   ok(R.old, 'ancienne sauvegarde : aucune capacité, économie inchangée');
   const D = await pg.evaluate(async()=>{ menuConfig.mode='decouverte'; document.getElementById('geoSeed').value='808'; labOptLaunch(); await new Promise(r=>setTimeout(r,900)); setSpeed(0); return { off: G.infraOn===false, st: infraState(), f: infraFactor() }; });
