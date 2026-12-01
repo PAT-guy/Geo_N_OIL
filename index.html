@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.68</title>
+<title>GeoExplorer V5.69</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -1016,6 +1016,7 @@ body.mobile-layout:not([data-mscreen="map"]) #guideBar{display:none;}
     </div>
     <div id="lmModes" class="lab-chips" style="margin:8px 0;"></div>
     <canvas id="lmCanvas" width="160" height="160" style="width:100%;max-width:480px;aspect-ratio:1;border-radius:8px;border:1px solid var(--line-strong);display:block;margin:0 auto 8px;image-rendering:auto;"></canvas>
+    <div id="lmLegend" aria-label="Légende"></div>
     <div id="lmText" style="font-size:12.5px;line-height:1.55;margin-bottom:8px;"></div>
     <div id="lmStats"></div>
   </div>
@@ -3806,6 +3807,32 @@ function lmAnimStart(){
 }
 function lmMode(m){ LM.mode = m; lmRender(); lmAnimStart(); }
 function lmClose(){ lmAnimStop(); document.getElementById('lmModal').style.display = 'none'; }
+// V5.69 : légende de la lame, selon le mode, avec les couleurs exactes de lmPaint (même palette) et les constituants réellement présents dans cette roche.
+function lmLegendHtml(P, mode){
+  const rgb = c => `rgb(${c[0]},${c[1]},${c[2]})`, sw = (bg, name, title) => `<span class="lm-item"><span class="lm-sw" style="background:${bg}"></span><span>${name}${title ? ` <span style="color:var(--muted)">${title}</span>`:''}</span></span>`;
+  const grains = P.carb ? [[[216,198,168],TR('Sparite','Sparite'),TR('calcite claire','clear calcite')],[[212,192,160],TR('Oolithe','Ooid'),TR('anneaux concentriques','concentric rings')],[[184,158,126],TR('Micrite','Micrite'),TR('boue carbonatée brune','brown lime mud')]]
+    : [[[226,226,220],TR('Quartz','Quartz'),TR('clair','clear')],[[222,208,196],TR('Feldspath','Feldspar'),TR('légèrement trouble','slightly cloudy')],[[150,138,126],TR('Fragment de roche','Rock fragment'),TR('sombre','dark')]];
+  const cem = P.cem.k==='silice' ? [[232,232,228],TR('Ciment siliceux','Silica cement')] : P.cem.k==='calcite' ? [[236,196,206],TR('Ciment calcitique','Calcite cement'),TR('rose, teinté à l\'alizarine','pink, alizarin-stained')] : [[150,120,92],TR('Argile','Clay'),TR('brune','brown')];
+  const scale = `<span class="lm-item" style="grid-column:1/-1;color:var(--muted)">${TR('Barre blanche en bas à gauche : échelle de l\'image.','White bar at the bottom left: image scale.')}</span>`;
+  let h = '';
+  if(mode==='ppl'){
+    h = `<div class="lm-ttl">${TR('Légende · lumière naturelle','Legend · plane light')}</div>` + sw(rgb([72,150,232]), TR('Pore','Pore'), TR('résine époxy bleue','blue epoxy resin')) + grains.map(g=>sw(rgb(g[0]),g[1],g[2])).join('') + sw(rgb(cem[0]),cem[1],cem[2]) + (P.cem.k!=='argile' && P.clay>0 ? sw(rgb([150,120,92]), TR('Argile','Clay'), TR('brune','brown')) : '') + scale;
+  } else if(mode==='xpl'){
+    const tart = 'repeating-linear-gradient(45deg,#d8d8de 0 3px,#8a8a92 3px 6px)', lam = 'repeating-linear-gradient(90deg,#d6d6da 0 3px,#606068 3px 6px)', cross = 'conic-gradient(#f2c4d6 0 25%,#3a2a30 25% 50%,#f2c4d6 50% 75%,#3a2a30 75% 100%)';
+    h = `<div class="lm-ttl">${TR('Légende · polars croisés','Legend · crossed polars')}</div>` + sw(rgb([14,14,24]), TR('Pore','Pore'), TR('noir : pas de cristal','black: no crystal')) +
+      (P.carb ? sw('linear-gradient(90deg,#f6c4d6,#c4ecce,#faf0aa,#c8d6fa)', TR('Sparite','Sparite'), TR('pastels d\'ordre élevé','high-order pastels')) + sw(cross, TR('Oolithe','Ooid'), TR('croix d\'extinction','extinction cross')) + sw(rgb([86,80,72]), TR('Micrite','Micrite'), TR('sombre','dark'))
+        : sw('linear-gradient(90deg,#ececE8,#faee96,#bebec4,#eec88c)', TR('Quartz','Quartz'), TR('gris à jaune pâle selon l\'orientation','grey to pale yellow by orientation')) + sw(tart, TR('Feldspath potassique','K-feldspar'), TR('quadrillage','tartan pattern')) + sw(lam, TR('Plagioclase','Plagioclase'), TR('macles rayées','striped twins')) + sw(rgb([70,66,64]), TR('Fragment de roche','Rock fragment'), TR('sombre','dark')))
+      + (P.cem.k==='silice' ? sw(rgb([150,150,155]), TR('Ciment siliceux','Silica cement'), TR('gris','grey')) : P.cem.k==='calcite' ? sw(rgb([196,186,228]), TR('Ciment calcitique','Calcite cement'), TR('violet pâle vif','bright pale violet')) : sw(rgb([78,66,58]), TR('Argile','Clay'), TR('brun sombre','dark brown'))) + scale;
+  } else if(mode==='fluid'){
+    h = `<div class="lm-ttl">${TR('Légende · fluides en place','Legend · fluids in place')}</div>` + sw(rgb([92,156,236]), TR('Eau','Water'), TR('dans les pores','in the pores')) + (P.hc>0 ? sw(P.gas ? rgb([232,74,64]) : rgb([190,118,24]), P.gas ? TR('Gaz','Gas') : TR('Huile','Oil'), TR('dans les plus gros pores','in the largest pores')) : '') + sw(rgb(grains[0][0]), TR('Grains','Grains'), TR('non colorés par nature','not coloured by type')) + sw(rgb(cem[0]), cem[1]) + scale;
+  } else if(mode==='uv'){
+    const hcc = P.api>=40 ? [190,220,255] : P.api>=25 ? [205,222,60] : [196,112,30], nmHc = P.api>=40 ? TR('bleu-blanc : huile légère','blue-white: light oil') : P.api>=25 ? TR('jaune-vert : huile moyenne','yellow-green: medium oil') : TR('orange : huile lourde','orange: heavy oil');
+    h = `<div class="lm-ttl">${TR('Légende · fluorescence UV','Legend · UV fluorescence')}</div>` + (P.hc>0 && !P.gas ? sw(rgb(hcc), TR('Huile','Oil'), nmHc) : '') + sw(rgb([8,12,40]), TR('Eau','Water'), TR('reste noire','stays black')) + (P.gas && P.hc>0 ? sw(rgb([10,10,14]), TR('Gaz','Gas'), TR('ne fluoresce pas','does not fluoresce')) : '') + sw(rgb([18,18,26]), TR('Grains et ciment','Grains and cement'), TR('noirs','black')) + scale;
+  } else {
+    h = `<div class="lm-ttl">${TR('Légende · écoulement simulé','Legend · simulated flow')}</div><div class="lm-bar"><span>${TR('flux faible','low flux')}</span><span class="lm-grad"></span><span>${TR('flux fort','high flux')}</span></div>` + sw(rgb([120,120,130]), TR('Pores isolés','Isolated pores'), TR('gris : pas d\'écoulement','grey: no flow')) + sw(rgb([30,32,42]), TR('Grains, ciment, argile','Grains, cement, clay'), TR('sombres','dark')) + `<span class="lm-item" style="grid-column:1/-1;color:var(--muted)">${TR('Pression forte à gauche, nulle à droite ; l\'onde claire qui avance montre le sens de l\'écoulement.','High pressure on the left, none on the right; the moving light wave shows the flow direction.')}</span>` + scale;
+  }
+  return h;
+}
 function lmRender(){
   if(!LM.L) return; const P = LM.P, L = LM.L, st = L.stats, pc = v=>Math.round(v*100)+' %', fx = v=>String(v).replace('.',DEC);
   lmPaint(document.getElementById('lmCanvas'), L, P, LM.mode);
@@ -3823,6 +3850,7 @@ function lmRender(){
   const xtra = { ppl: P.carb ? TR(' Les grains sont de la sparite (calcite claire), des oolithes (anneaux concentriques) et de la micrite brune.',' The grains are sparite (clear calcite), ooids (concentric rings) and brown micrite.') : TR(' Les grains ne sont pas tous du quartz : les feldspaths sont un peu troubles, les fragments de roche sombres.',' Not all grains are quartz: feldspars are slightly cloudy, rock fragments are dark.'),
     xpl: P.carb ? TR(' La calcite prend des couleurs pastel d\'ordre élevé ; les oolithes montrent une croix d\'extinction ; la micrite reste sombre.',' Calcite takes high-order pastel colours; ooids show an extinction cross; micrite stays dark.') : TR(' Le feldspath potassique est en quadrillage, le plagioclase en macles rayées, les fragments de roche restent sombres.',' Potassium feldspar shows a tartan pattern, plagioclase striped twins, rock fragments stay dark.') };
   document.getElementById('lmText').textContent = txt[LM.mode] + (xtra[LM.mode] || '');
+  { const lg = document.getElementById('lmLegend'); if(lg) lg.innerHTML = lmLegendHtml(P, LM.mode); }
   const row = (l,v)=>`<div class="info-row"><span class="il">${l}</span><span>${v}</span></div>`;
   document.getElementById('lmStats').innerHTML = row(TR('Porosité de l\'image (carotte)','Image porosity (core)'), `${pc(st.phi)} (${fx(LM.b.estimate.core.porosity.toFixed(1))} %)`)
     + row(TR('Pores reliés d\'un bord à l\'autre','Pores linked edge to edge'), pc(st.conn))
@@ -13395,6 +13423,18 @@ html.no-anim .dra.ok .oil{transform:scaleY(1);} html.no-anim .dra.dry .dryx{opac
   *, *::before, *::after{animation:none !important; transition:none !important;}
   .dra.ok .oil{transform:scaleY(1);} .dra.dry .dryx{opacity:1;} .fg-draw{stroke-dasharray:none;}
 }
+
+/* LÉGENDES DES LAMES MINCES (V5.69) : un carré de couleur par constituant, repris des mêmes couleurs que l'image */
+#lmLegend{display:grid;grid-template-columns:repeat(auto-fill,minmax(188px,1fr));gap:4px 12px;margin:0 auto 10px;max-width:480px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);font-size:11.5px;line-height:1.35;}
+#lmLegend .lm-item{display:flex;align-items:center;gap:7px;}
+#lmLegend .lm-sw{flex:0 0 auto;width:16px;height:16px;border-radius:3px;border:1px solid rgba(0,0,0,.35);}
+#lmLegend .lm-ttl{grid-column:1/-1;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:1px;}
+#lmLegend .lm-bar{grid-column:1/-1;display:flex;align-items:center;gap:8px;}
+#lmLegend .lm-grad{flex:1;height:10px;border-radius:5px;border:1px solid rgba(0,0,0,.3);background:linear-gradient(90deg,#440154,#3b528b,#21918c,#5ec962,#fde725);}
+
+/* TEXTE JUSTIFIÉ (V5.69) : paragraphes longs (tutoriel, glossaire, notices, légendes de lame, notes) justifiés avec césure automatique, ce qui évite les « rivières » blanches ; sur les écrans étroits (moins de 480 px) le texte reste aligné à gauche, car peu de mots par ligne et la justification y aère trop. */
+#tutoSlideBody, .glossary-term, #lmText, .lab-note, .q-brief, .mode-desc, .pc-note, .sc-desc, .k-txt, #basinBrief, .fb-sub{ text-align:justify; text-justify:inter-word; hyphens:auto; -webkit-hyphens:auto; overflow-wrap:break-word; }
+@media (max-width:480px){ #tutoSlideBody, .glossary-term, #lmText, .lab-note, .q-brief, .mode-desc, .pc-note, .sc-desc, .k-txt, #basinBrief, .fb-sub{ text-align:left; } }
 </style>
 <div id="z3dModal" role="dialog" aria-modal="true" aria-label="Sismique 3D">
   <div class="z3d-head"><div class="z3d-title" id="z3dTitle"></div><button class="cg-close" id="z3dClose">✕</button></div>

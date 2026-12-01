@@ -450,6 +450,14 @@ Suite de la mesure V5.51 (le sommet d'un anticlinal utile n'apparaît que dans 3
 
 Test : `coupe_fermeture.js` (zone et bouton sur un piège anticlinal réel, perpendiculaire passant par le bloc du sommet, rien sans sommet fermé).
 
+## V5.69 : légendes des lames minces, texte justifié
+
+Légendes : sous chaque image de lame, un cadre avec un carré de couleur par constituant, selon le mode et la roche, avec les couleurs exactes de `lmPaint`. Lumière naturelle : pore (résine bleue), quartz, feldspath, fragment de roche (ou sparite, oolithe, micrite en carbonate), ciment et argile présents. Polars croisés : pore noir, quartz en gris à jaune pâle, quadrillage du feldspath potassique, macles du plagioclase, croix d'extinction des oolithes, pastels de la calcite. Fluides : eau, huile ou gaz seulement s'il y en a. UV : couleur de l'huile selon l'API, eau et gaz noirs. Écoulement : dégradé de flux, pores isolés, sens de l'onde. Rappel de la barre d'échelle. Français et anglais.
+
+Texte justifié : tutoriel, glossaire, notices de bassin et de mode, notes, descriptions d'étude, texte de la lame, notes de la fiche, avec césure automatique (`hyphens:auto`, langue de la page). Sous 480 px le texte reste aligné à gauche (peu de mots par ligne : la justification y creuse des blancs). Le bandeau du guide, les boutons et les libellés courts ne sont pas justifiés. Test : `lisibilite.js`.
+
+Audit de lisibilité (écran Senior, fiche de bloc ouverte, 63 textes visibles) : 29 % des textes ont moins de 11 px (minimum 10 px) et 65 % moins de 12,5 px ; sur téléphone 40 % sous 11 px ; contraste conforme WCAG AA pour 98 à 100 % des textes (un cas à 3,8 en sombre : « Indice ») ; sur ordinateur 16 boutons sur 26 font moins de 32 px de côté, sur téléphone aucun. Mesure approximative : opacités et fonds semi-transparents ignorés.
+
 ## V5.68 : installations de surface, déshydratation et spécification de BSW, carte de zone 3D animée
 
 Constat avant d'écrire du code : le jeu avait déjà une carte « Traitement et transport » (capacité de traitement huile et eau à quatre niveaux, route d'export par camion ou pipeline, stockage différé, plus l'eau, le gaz et le SWD ailleurs). Ce qui manquait : une vue d'ensemble de la chaîne et la qualité du brut vendu. Ajouts :
