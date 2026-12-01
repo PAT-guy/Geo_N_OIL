@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.67</title>
+<title>GeoExplorer V5.68</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -5060,10 +5060,12 @@ function wellEconomicsRaw(w){
 // aussi). Le transport coûte par baril vendu. Le shale sature vite une unité de départ. Absent en Découverte ; les anciennes sauvegardes n'ont pas de capacité (G.infraOn).
 // Règles de jeu simplifiées, valeurs non sourcées.
 // =====================================================================
-const INFRA = { backlogMonths:2, holdCost:0.4, procCap:[25000, 60000, 150000, 400000], procCapex:[0, 3e6, 8e6, 16e6], truckCap:30000, truckCost:2.0, pipeCap:[150000, 400000], pipeCapex:[6e6, 10e6], pipeCost:0.5 };   // repères : camion court ~2 $/bbl, pipeline ~0,5 $/bbl
+// V5.68 : déshydratation du brut. Le BSW du jeu est l'eau produite ; ce qui reste dans le brut vendu après séparation (BSW résiduel) dépend de l'unité et de la charge en eau : résiduel = base du niveau × (0,2 + 1,8 × part d'eau de la production) : un brut sec sort conforme, la décote monte avec l'eau.
+// Au-delà de la spécification de 0,5 %, le raffineur décote le brut de 3 % par point de BSW en trop (plafond 20 %). Niveau 0 : séparateur seul ; 1 : réchauffeur-décanteur ; 2 : coalesceur électrostatique.
+const INFRA = { dehyd:{ capex:[0, 2e6, 5e6], resid:[1.8, 0.8, 0.3], spec:0.5, slope:0.03, maxCut:0.20 }, backlogMonths:2, holdCost:0.4, procCap:[25000, 60000, 150000, 400000], procCapex:[0, 3e6, 8e6, 16e6], truckCap:30000, truckCost:2.0, pipeCap:[150000, 400000], pipeCapex:[6e6, 10e6], pipeCost:0.5 };   // repères : camion court ~2 $/bbl, pipeline ~0,5 $/bbl
 // Sauvegardes d'avant la V5.1 : les parties dont les puits portent déjà eau, fluides ou capacités gardent ces règles
 function advMigrate(g){ if(g.advOn===undefined) g.advOn = !!(g.infraOn || (g.wells||[]).some(w=>w.wp||w.fp||w.rd)); return g.advOn; }
-function infraState(){ if(!G.infraOn) return null; if(!G.infra) G.infra = { proc:0, pipe:-1, spent:0, backlog:0, lostBbl:0, releasedBbl:0 }; return G.infra; }
+function infraState(){ if(!G.infraOn) return null; if(!G.infra) G.infra = { proc:0, pipe:-1, dehyd:0, spent:0, backlog:0, lostBbl:0, releasedBbl:0 }; if(G.infra.dehyd===undefined) G.infra.dehyd = 0; return G.infra; }
 const infraRoute = st => st.pipe>=0 ? { cap:INFRA.pipeCap[st.pipe], cost:INFRA.pipeCost, name:TR('Pipeline','Pipeline') } : { cap:INFRA.truckCap, cost:INFRA.truckCost, name:TR('Camion','Trucking') };
 const infraCounts = w => w.status==='producing' && !w.offshore && !w.isGas;
 function infraLoad(){   // charge actuelle des puits bridables, sans bridage
@@ -5074,23 +5076,37 @@ function infraLoad(){   // charge actuelle des puits bridables, sans bridage
 function infraFactor(){
   const st = infraState(); if(!st) return 1;
   let sig = 0; for(const w of G.wells){ sig += w.production + (w.monthsActive||0)*1.37 + (w.maint ? 11 : 0) + (w.co2 ? 19 + (w.co2.since||0) : 0) + (w.gasInj ? 23 : 0) + (w.eorActive ? 13 : 0) + (w.status==='producing' ? 17 : 0); }   // signature bon marché : le calcul complet n'est refait que si l'état change
-  const key = `${G.month}|${G.wells.length}|${st.proc}|${st.pipe}|${sig.toFixed(2)}`;
+  const key = `${G.month}|${G.wells.length}|${st.proc}|${st.pipe}|${st.dehyd||0}|${sig.toFixed(2)}`;
   if(G._infraLock!=null) return G._infraLock;   // pendant le tour de mois, le bridage est figé à la valeur du début de tour
   if(G._infraF && G._infraF.key===key) return G._infraF.s;
-  const L = infraLoad(), s = Math.min(1, L.liquid>0 ? L.procCap/L.liquid : 1, L.oil>0 ? L.routeCap/L.oil : 1); G._infraF = { key, s }; return s;
+  const L = infraLoad(), s = Math.min(1, L.liquid>0 ? L.procCap/L.liquid : 1, L.oil>0 ? L.routeCap/L.oil : 1);
+  const wc = L.liquid>0 ? 1 - L.oil/L.liquid : 0, resid = INFRA.dehyd.resid[st.dehyd||0]*(0.2+1.8*wc), dp = clamp(INFRA.dehyd.slope*(resid-INFRA.dehyd.spec), 0, INFRA.dehyd.maxCut);
+  G._infraF = { key, s, wc, resid, dp, L }; return s;
 }
+// décote de BSW sur le brut vendu (figée pendant le tour de mois, comme le bridage)
+function infraDp(){ if(G._infraDpLock!=null) return G._infraDpLock; infraFactor(); return G._infraF ? G._infraF.dp : 0; }
+function infraDehydInfo(){ const st = infraState(); if(!st) return null; infraFactor(); const f = G._infraF || { wc:0, resid:0, dp:0 }; return { level:st.dehyd||0, wc:f.wc, resid:f.resid, dp:f.dp }; }
+const infraDpAt = (level, wc) => clamp(INFRA.dehyd.slope*(INFRA.dehyd.resid[level]*(0.2+1.8*wc)-INFRA.dehyd.spec), 0, INFRA.dehyd.maxCut);
+const INFRA_DEHYD_NAMES = () => [TR('Séparateur seul','Separator only'), TR('Réchauffeur-décanteur','Heater-treater'), TR('Coalesceur électrostatique','Electrostatic coalescer')];
 function wellEconomics(w){
   const e = wellEconomicsRaw(w), st = infraState();
   if(!st || !infraCounts(w)) return { ...e, curt:1, transport:0 };
   const s = infraFactor(), r = infraRoute(st), transport = e.prodEffective*s*r.cost;
-  const varPart = e.prodEffective*e.varOp + e.waterCost + e.fluidCost, opex = e.fixedOp + varPart*s + transport, revenue = e.revenue*s;
-  return { ...e, deferred:e.prodEffective*(1-s), prodRaw:e.prodEffective, prodEffective:e.prodEffective*s, waterBbl:e.waterBbl*s, assocMcf:e.assocMcf*s, oilRev:e.oilRev*s, gasRev:e.gasRev*s, revenue, opex, net:revenue-opex, curt:s, transport, waterCost:e.waterCost*s, fluidCost:e.fluidCost*s };
+  const dp = infraDp(), varPart = e.prodEffective*e.varOp + e.waterCost + e.fluidCost, opex = e.fixedOp + varPart*s + transport, revenue = (e.revenue - e.oilRev*dp)*s;
+  return { ...e, deferred:e.prodEffective*(1-s), prodRaw:e.prodEffective, prodEffective:e.prodEffective*s, waterBbl:e.waterBbl*s, assocMcf:e.assocMcf*s, oilRev:e.oilRev*s*(1-dp), gasRev:e.gasRev*s, bswCut:e.oilRev*s*dp, revenue, opex, net:revenue-opex, curt:s, transport, waterCost:e.waterCost*s, fluidCost:e.fluidCost*s };
 }
 function infraUpgradeProc(){
   const st = infraState(); if(!st || st.proc>=INFRA.procCap.length-1) return; const c = INFRA.procCapex[st.proc+1];
   if(G.budget < c && G.mode!=='sandbox'){ toast(TR('Budget insuffisant.','Insufficient budget.')); return; }
   if(G.mode!=='sandbox') G.budget -= c; st.spent += c; st.proc++;
   addLog(TR(`🏭 Unité de traitement agrandie : ${formatM(c)}, capacité ${INFRA.procCap[st.proc].toLocaleString()} barils de liquide par mois.`,`🏭 Processing unit expanded: ${formatM(c)}, capacity ${INFRA.procCap[st.proc].toLocaleString()} barrels of liquid per month.`), 'ev');
+  updateHud(); renderGisementsPanel();
+}
+function infraUpgradeDehyd(){
+  const st = infraState(); if(!st || (st.dehyd||0)>=INFRA.dehyd.capex.length-1) return; const c = INFRA.dehyd.capex[(st.dehyd||0)+1];
+  if(G.budget < c && G.mode!=='sandbox'){ toast(TR('Budget insuffisant.','Insufficient budget.')); return; }
+  if(G.mode!=='sandbox') G.budget -= c; st.spent += c; st.dehyd = (st.dehyd||0)+1; G._infraF = null;
+  addLog(TR(`🧪 Déshydratation : ${INFRA_DEHYD_NAMES()[st.dehyd].toLowerCase()} installé, ${formatM(c)}. BSW résiduel du brut vendu : ${infraDehydInfo().resid.toFixed(1).replace('.',DEC)} %.`,`🧪 Dehydration: ${INFRA_DEHYD_NAMES()[st.dehyd].toLowerCase()} installed, ${formatM(c)}. Residual BSW of the sold crude: ${infraDehydInfo().resid.toFixed(1)} %.`), 'ev');
   updateHud(); renderGisementsPanel();
 }
 function infraBuildPipe(){
@@ -5100,22 +5116,44 @@ function infraBuildPipe(){
   addLog(TR(`🛢 Pipeline ${st.pipe===0?'construit':'agrandi'} : ${formatM(c)}, capacité ${INFRA.pipeCap[st.pipe].toLocaleString()} barils par mois à ${INFRA.pipeCost.toFixed(1)} $/bbl.`,`🛢 Pipeline ${st.pipe===0?'built':'expanded'}: ${formatM(c)}, capacity ${INFRA.pipeCap[st.pipe].toLocaleString()} barrels per month at ${INFRA.pipeCost.toFixed(1)} $/bbl.`), 'ev');
   updateHud(); renderGisementsPanel();
 }
+// V5.68 : INSTALLATIONS DE SURFACE. Chaîne complète en un schéma : puits, séparation et traitement, déshydratation, stockage, export, avec la charge de chaque maillon (vert sous 80 %, ambre jusqu'à 100 %, rouge au-delà), et en dessous les décisions (agrandir, déshydrater, pipeline). Les flux s'animent (fixes si les animations sont coupées).
+function infraSchemeHtml(st, L, r, dh){
+  const pct = (v,c)=>c>0 && isFinite(c) ? v/c : 0, col = u=> u>1.0001 ? '#c9503f' : u>=0.8 ? '#d9a02a' : '#2e9e5b', P = G.wells.filter(infraCounts).length;
+  const uProc = pct(L.liquid, L.procCap), uRoute = pct(L.oil, L.routeCap), uStock = pct(st.backlog||0, INFRA.backlogMonths*r.cap), dcol = dh.dp>0.04 ? '#c9503f' : dh.dp>0 ? '#d9a02a' : '#2e9e5b';
+  const node = (x,w,title,line,u,c)=>`<g><rect x="${x}" y="24" width="${w}" height="52" rx="7" fill="var(--bg)" stroke="${c}" stroke-width="2"/><rect x="${x+4}" y="62" width="${Math.max(2,Math.min(1,u)*(w-8))}" height="8" rx="3" fill="${c}" opacity=".85"/><text x="${x+w/2}" y="40" text-anchor="middle" font-weight="600" fill="var(--text)">${title}</text><text x="${x+w/2}" y="54" text-anchor="middle" fill="var(--muted)">${line}</text></g>`;
+  const flow = (x1,x2,c)=>`<line class="fg-flow" x1="${x1}" y1="50" x2="${x2}" y2="50" stroke="${c||'var(--text)'}" stroke-width="2.4" marker-end="url(#fgA)"/>`;
+  const ws = waterState(), gs = gasState(); const wTxt = ws.mode==='swd' && ws.swd ? 'SWD' : ws.mode==='recycle' && ws.plant ? TR('recyclage','recycling') : TR('camion','trucking'), gTxt = gs.mode==='sell' && gs.plant ? TR('unité de gaz','gas unit') : TR('torche','flare');
+  return `<svg viewBox="0 0 600 124" width="100%" role="img" aria-label="${TR('Installations de surface : puits, traitement, déshydratation, stockage, export','Surface facilities: wells, processing, dehydration, storage, export')}" style="max-width:600px;display:block;margin:2px auto 6px;background:var(--panel);border:1px solid var(--line);border-radius:8px;font-family:var(--sans);font-size:10px;">
+    <defs><marker id="fgA" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="var(--text)"/></marker></defs>
+    ${node(8,78,TR('Puits','Wells'),`${P} ${TR('actifs','active')}`,0,'var(--muted)')}${flow(86,102)}
+    ${node(102,118,TR('Traitement','Processing'),`${Math.round(uProc*100)} % · ${(L.procCap/1000).toFixed(0)} k`,uProc,col(uProc))}${flow(220,236)}
+    ${node(236,118,TR('Déshydratation','Dehydration'),`${dh.resid.toFixed(1)} % ${TR('BSW','BSW')}${dh.dp>0 ? ' · −'+Math.round(dh.dp*100)+' %' : ''}`,Math.min(1,dh.resid/INFRA.dehyd.spec/2),dcol)}${flow(354,370)}
+    ${node(370,100,TR('Stockage','Storage'),`${Math.round(uStock*100)} %`,uStock,col(uStock))}${flow(470,486)}
+    ${node(486,106,r.name,`${Math.round(uRoute*100)} % · ${(L.routeCap/1000).toFixed(0)} k`,uRoute,col(uRoute))}
+    <text x="102" y="102" fill="var(--muted)">${TR('Eau','Water')} : ${wTxt}</text><text x="236" y="102" fill="var(--muted)">${TR('Gaz','Gas')} : ${gTxt}</text><text x="592" y="102" text-anchor="end" fill="var(--muted)">${TR('barres : charge de chaque maillon','bars: load of each stage')}</text>
+    <text x="8" y="118" fill="var(--muted)">${TR('Spécification du brut vendu : BSW ≤ 0,5 %. Au-delà, décote de 3 % par point.','Sold crude specification: BSW ≤ 0.5 %. Beyond it, 3 % discount per point.')}</text></svg>`;
+}
 function infraCardHtml(){
-  const st = infraState(); if(!st) return ''; const L = infraLoad(), s = infraFactor(), r = infraRoute(st);
+  const st = infraState(); if(!st) return ''; const L = infraLoad(), s = infraFactor(), r = infraRoute(st), dh = infraDehydInfo();
   const lost = G.wells.filter(infraCounts).reduce((a,w)=>{ const e = wellEconomicsRaw(w); return a + e.revenue*(1-s); }, 0);
+  const cutM = G.wells.filter(infraCounts).reduce((a,w)=>a + (wellEconomics(w).bswCut||0), 0);
   const pct = (v, c) => Math.round(Math.min(9.99, v/c)*100);
-  const nextP = st.proc < INFRA.procCap.length-1 ? INFRA.procCapex[st.proc+1] : null, nextR = st.pipe < INFRA.pipeCap.length-1 ? INFRA.pipeCapex[st.pipe+1] : null;
+  const nextP = st.proc < INFRA.procCap.length-1 ? INFRA.procCapex[st.proc+1] : null, nextR = st.pipe < INFRA.pipeCap.length-1 ? INFRA.pipeCapex[st.pipe+1] : null, nextD = (st.dehyd||0) < INFRA.dehyd.capex.length-1 ? INFRA.dehyd.capex[(st.dehyd||0)+1] : null;
   const row = (l, v) => `<div style="display:flex;justify-content:space-between;font-size:11px;"><span style="color:var(--muted);">${l}</span><span>${v}</span></div>`;
   const btn = (txt, capex, fn) => `<div style="text-align:right;margin-top:3px;"><button class="cg-close" style="padding:2px 8px;" ${G.budget>=capex||G.mode==='sandbox'?'':'disabled'} onclick="${fn}()">${txt} · ${formatM(capex)}</button></div>`;
-  return `<div class="ps-section" style="margin-top:14px;">${TR('🏭 Traitement et transport','🏭 Processing and transport')}</div>
+  return `<div class="ps-section" style="margin-top:14px;">${TR('🏭 Installations de surface','🏭 Surface facilities')}</div>
     <div class="study-card" style="padding:8px 10px;">
+      ${infraSchemeHtml(st, L, r, dh)}
       ${row(TR('Traitement (huile + eau)','Processing (oil + water)'), `${Math.round(L.liquid).toLocaleString()} / ${L.procCap.toLocaleString()} ${TR('bbl/mois','bbl/month')} · ${pct(L.liquid, L.procCap)} %`)}
       ${row(r.name+' ('+r.cost.toFixed(1)+' $/bbl)', `${Math.round(L.oil).toLocaleString()} / ${L.routeCap.toLocaleString()} ${TR('bbl/mois','bbl/month')} · ${pct(L.oil, L.routeCap)} %`)}
+      ${row(TR('Déshydratation','Dehydration')+' : '+INFRA_DEHYD_NAMES()[st.dehyd||0].toLowerCase(), `${TR('BSW résiduel','residual BSW')} ${dh.resid.toFixed(1).replace('.',DEC)} % · ${TR('part d\'eau','water share')} ${Math.round(dh.wc*100)} %`)}
+      ${dh.dp>0 ? `<div style="font-size:11px;color:${dh.dp>0.04?'var(--red)':'var(--amber)'};margin-top:4px;">${TR(`⚠ Décote de BSW : ${(dh.dp*100).toFixed(1).replace('.',DEC)} % sur le brut vendu, environ ${formatM(cutM)} par mois.${nextD!==null ? ` ${INFRA_DEHYD_NAMES()[(st.dehyd||0)+1]} (${formatM(nextD)}) la ramène à ${(infraDpAt((st.dehyd||0)+1, dh.wc)*100).toFixed(1).replace('.',DEC)} %.` : ''}`,`⚠ BSW discount: ${(dh.dp*100).toFixed(1)} % on the sold crude, about ${formatM(cutM)} per month.${nextD!==null ? ` ${INFRA_DEHYD_NAMES()[(st.dehyd||0)+1]} (${formatM(nextD)}) brings it down to ${(infraDpAt((st.dehyd||0)+1, dh.wc)*100).toFixed(1)} %.` : ''}`)}</div>` : ''}
       ${s<0.999 ? `<div style="font-size:11px;color:var(--red);margin-top:4px;">${TR(`⚠ Production bridée de ${Math.round((1-s)*100)} % : environ ${formatM(lost)} par mois de ventes différées.`,`⚠ Production curtailed by ${Math.round((1-s)*100)} %: roughly ${formatM(lost)} per month of deferred sales.`)}</div>` : ''}
       ${(st.backlog||0)>0 || (st.lostBbl||0)>0 ? row(TR('Production différée','Deferred production'), `${Math.round(st.backlog||0).toLocaleString()} / ${(INFRA.backlogMonths*r.cap).toLocaleString()} ${TR('bbl','bbl')}${(st.lostBbl||0)>0 ? ' · '+TR('perdus au-delà du plafond','lost beyond the cap')+' '+Math.round(st.lostBbl).toLocaleString() : ''}`) : ''}
       ${nextP!==null ? btn(TR(`Agrandir le traitement (→ ${INFRA.procCap[st.proc+1].toLocaleString()})`,`Expand processing (→ ${INFRA.procCap[st.proc+1].toLocaleString()})`), nextP, 'infraUpgradeProc') : ''}
+      ${nextD!==null ? btn(TR(`Déshydratation : ${INFRA_DEHYD_NAMES()[(st.dehyd||0)+1].toLowerCase()}`,`Dehydration: ${INFRA_DEHYD_NAMES()[(st.dehyd||0)+1].toLowerCase()}`), nextD, 'infraUpgradeDehyd') : ''}
       ${nextR!==null ? btn(st.pipe<0 ? TR(`Construire un pipeline (→ ${INFRA.pipeCap[0].toLocaleString()}, ${INFRA.pipeCost.toFixed(1)} $/bbl)`,`Build a pipeline (→ ${INFRA.pipeCap[0].toLocaleString()}, ${INFRA.pipeCost.toFixed(1)} $/bbl)`) : TR(`Agrandir le pipeline (→ ${INFRA.pipeCap[st.pipe+1].toLocaleString()})`,`Expand the pipeline (→ ${INFRA.pipeCap[st.pipe+1].toLocaleString()})`), nextR, 'infraBuildPipe') : ''}
-      <div class="lab-note" style="margin-top:4px;">${TR('Les puits à terre partagent l\'unité de traitement et la route d\'export. Au-delà de leur capacité, tous les puits sont bridés dans la même proportion. Le shale (gros débits, beaucoup d\'eau) sature vite une unité de départ.','Onshore wells share the processing unit and the export route. Beyond their capacity, all wells are curtailed in the same proportion. Shale (high rates, lots of water) quickly saturates a starter unit.')}</div>
+      <div class="lab-note" style="margin-top:4px;">${TR('Les puits à terre partagent l\'unité de traitement, la déshydratation et la route d\'export. Au-delà de la capacité, tous les puits sont bridés dans la même proportion. Plus la production contient d\'eau, plus le brut sort humide : le shale (gros débits, beaucoup d\'eau) sature vite une unité de départ et subit la décote de BSW.','Onshore wells share the processing unit, dehydration and the export route. Beyond capacity, all wells are curtailed in the same proportion. The more water the production carries, the wetter the crude comes out: shale (high rates, lots of water) quickly saturates a starter unit and suffers the BSW discount.')}</div>
     </div>`;
 }
 const infraTransportCfg = b => { const st = infraState(); return st && !b.isOffshore && !b.estimate?.isGas ? infraRoute(st).cost : 0; };
@@ -5158,7 +5196,7 @@ function monthTick(){
   const stormActive = (G.stormMonthsLeft||0) > 0, taxMult = (G.taxMonthsLeft||0) > 0 ? 1 - TAX_RATE : 1;
 
   let waterAll = 0, waterOn = 0, defOil = 0, soldOil = 0, soldLiquid = 0, pfNum = 0;
-  G._infraLock = null; if(infraState()) G._infraLock = infraFactor();
+  G._infraLock = null; G._infraDpLock = null; if(infraState()){ G._infraLock = infraFactor(); G._infraDpLock = G._infraF ? G._infraF.dp : 0; }
   G.wells.forEach(w=>{
     // Blowout : puits à l'arrêt pendant blowoutMonthsLeft mois (pas de
     // revenu, coûts fixes maintenus, pas de déclin), puis remise en service.
@@ -5220,7 +5258,7 @@ function monthTick(){
   { const ist = infraState();   // la production bridée est différée, pas perdue : stock plafonné, vendu quand la capacité se libère, avec un coût de stockage
     if(ist){ const r = infraRoute(ist), cap = INFRA.backlogMonths*r.cap; ist.backlog = (ist.backlog||0) + defOil; if(ist.backlog > cap){ ist.lostBbl = (ist.lostBbl||0) + ist.backlog - cap; ist.backlog = cap; }
       if(!strikeActive){ const spare = Math.max(0, Math.min(r.cap - soldOil, INFRA.procCap[ist.proc] - soldLiquid)), rel = Math.min(ist.backlog, spare);
-        if(rel > 0){ ist.backlog -= rel; ist.releasedBbl = (ist.releasedBbl||0) + rel; revenue += rel*G.price*(soldOil>0 ? pfNum/soldOil : 1)*taxMult; opex += rel*r.cost; } }
+        if(rel > 0){ ist.backlog -= rel; ist.releasedBbl = (ist.releasedBbl||0) + rel; revenue += rel*G.price*(soldOil>0 ? pfNum/soldOil : 1)*(1-infraDp())*taxMult; opex += rel*r.cost; } }
       opex += ist.backlog*INFRA.holdCost; if(G.ops) G.ops.hold += ist.backlog*INFRA.holdCost; } }
   { const gs = gasState(); G.wells.forEach(w=>{ if(w.status==='producing' && w.fp && w.fp.kind==='oil'){ const e = wellEconomics(w); if(gs.mode==='sell' && gs.plant) gs.soldMcf += e.assocMcf; else gs.flaredMcf += e.assocMcf; } }); }
   { const st = waterState(); st.total += waterAll; st.month = waterAll;
@@ -8857,6 +8895,11 @@ function guideOps(){
     if(lim==='route' && st.pipe < INFRA.pipeCap.length-1){ const c = INFRA.pipeCapex[st.pipe+1];
       return { cur:4, text:TR(`Exploitation : la route d'export est saturée, vos puits sont bridés de ${Math.round((1-s)*100)} %. Un pipeline coûte moins au baril que le camion.`,`Operations: the export route is saturated, your wells are curtailed by ${Math.round((1-s)*100)} %. A pipeline costs less per barrel than trucking.`),
         act:{ label:TR(`${st.pipe<0?'Construire un pipeline':'Agrandir le pipeline'} · ${formatM(c)}`,`${st.pipe<0?'Build a pipeline':'Expand the pipeline'} · ${formatM(c)}`), call:'infraBuildPipe()', ok:money(c), why:TR(`Budget insuffisant (${formatM(c)} plus une réserve).`,`Insufficient budget (${formatM(c)} plus a reserve).`) } }; } } }
+  // 1 bis (V5.68). brut décoté pour excès de BSW : une unité de déshydratation se rentabilise quand la décote est lourde
+  if(st && (st.dehyd||0) < INFRA.dehyd.capex.length-1){ const dh = infraDehydInfo(), c = INFRA.dehyd.capex[(st.dehyd||0)+1];
+    if(dh.dp>0){ const cutM = prod.reduce((a,w)=>a + (wellEconomics(w).bswCut||0), 0), saving = cutM*(1 - infraDpAt((st.dehyd||0)+1, dh.wc)/dh.dp);
+      if(saving*36 > c*1.3) return { cur:4, text:TR(`Exploitation : votre brut est décoté de ${(dh.dp*100).toFixed(1).replace('.',DEC)} % pour excès d'eau (BSW résiduel ${dh.resid.toFixed(1).replace('.',DEC)} % pour une spécification de ${INFRA.dehyd.spec.toString().replace('.',DEC)} %), soit environ ${formatM(cutM)} par mois. Une unité de déshydratation se rembourse en moins de trois ans.`,`Operations: your crude is discounted by ${(dh.dp*100).toFixed(1)} % for excess water (residual BSW ${dh.resid.toFixed(1)} % against a ${INFRA.dehyd.spec} % specification), about ${formatM(cutM)} per month. A dehydration unit pays back in under three years.`),
+        act:{ label:TR(`Déshydratation : ${INFRA_DEHYD_NAMES()[(st.dehyd||0)+1].toLowerCase()} · ${formatM(c)}`,`Dehydration: ${INFRA_DEHYD_NAMES()[(st.dehyd||0)+1].toLowerCase()} · ${formatM(c)}`), call:'infraUpgradeDehyd()', ok:money(c), why:TR(`Budget insuffisant (${formatM(c)} plus une réserve).`,`Insufficient budget (${formatM(c)} plus a reserve).`) } }; } }
   // 2. eau : un puits d'injection se rentabilise quand le volume est grand
   const ws = waterState(), waterMonth = prod.reduce((a,w)=>a + (w.offshore ? 0 : wellEconomics(w).waterBbl), 0);
   if(!ws.swd && waterMonth*(WATER.truck-WATER.swd)*36 > WATER.swdCapex*1.3)
@@ -13308,6 +13351,8 @@ function _doStartGame(){
 @media (max-width:900px){ #btnFeedback{display:none;} }   /* la barre du haut est pleine sur téléphone et petite tablette : le retour reste dans le menu pause et l'accueil */
 
 /* ANIMATIONS (V5.65) : schémas du tutoriel, résultat de forage, lames minces. Coupées par le réglage « réduire les animations » du système et par l'option Animations des paramètres de confort (classe no-anim sur <html>). */
+@keyframes z3dFade{from{opacity:0}to{opacity:1}}
+.z3d-fade{animation:z3dFade .9s ease-out both;}
 @keyframes fgFlow{to{stroke-dashoffset:-22}}
 @keyframes fgFront{0%{transform:scaleX(.08)}85%,100%{transform:scaleX(.82)}}
 @keyframes fgDraw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
@@ -13486,13 +13531,17 @@ html.no-anim .dra.ok .oil{transform:scaleY(1);} html.no-anim .dra.dry .dryx{opac
     const CS = Math.min(64, Math.floor(620/Math.max(M.w, M.h))), W = M.w*CS + 40, H = M.h*CS + 34, ox = 30, oy = 24;
     const px = x => ox + (x - (M.rect.x0-0.5))*CS, py = y => oy + (y - (M.rect.y0-0.5))*CS, t = v => M.relief>0 ? (v-M.mn)/M.relief : 0.5;
     let s = `<svg id="z3dMap" viewBox="0 0 ${W} ${H}" width="${W}" role="img" aria-label="${TR('Carte structurale du toit du réservoir','Structural map of the reservoir top')}" xmlns="http://www.w3.org/2000/svg" font-family="IBM Plex Mono, ui-monospace, monospace">`;
+    // V5.68 : à l'ouverture, la carte se révèle en trois temps (relief des blocs, puis corps de sable et chances de fermeture, puis courbes de niveau et fermetures) ; une seule fois par modèle
+    const anim = !M.shown; M.shown = true; const G0 = d => anim ? `<g class="z3d-fade" style="animation-delay:${d}s">` : '<g>'; s += G0(0);
     for(let y=M.rect.y0;y<=M.rect.y1;y++) for(let x=M.rect.x0;x<=M.rect.x1;x++){ const b = byXY(x,y), v = b && depthOf(b)!==null ? depthOf(b) : M.mean;
       s += `<rect class="z3d-blk" data-id="${b?b.id:''}" x="${px(x-0.5).toFixed(1)}" y="${py(y-0.5).toFixed(1)}" width="${CS}" height="${CS}" fill="${rgb(cmap(t(v)))}" fill-opacity="0.55" stroke="var(--line)" stroke-width="0.6" style="cursor:pointer"><title>(${x},${y}) ${f0(v)} m</title></rect>`;
       if(x===M.rect.x0) s += `<text x="${ox-4}" y="${(py(y)+3).toFixed(1)}" text-anchor="end" font-size="9" fill="var(--muted)">${y}</text>`; if(y===M.rect.y0) s += `<text x="${px(x).toFixed(1)}" y="${oy-8}" text-anchor="middle" font-size="9" fill="var(--muted)">${x}</text>`; }
+    s += '</g>' + G0(0.8);
     // V5.66 : corps de sable estimés (chenaux), en ocre, sur les blocs à réservoir de chenal
     for(let y=M.rect.y0;y<=M.rect.y1;y++) for(let x=M.rect.x0;x<=M.rect.x1;x++){ const b = byXY(x,y), c = b ? chanEst(b) : null; if(c && c.est>0.2) s += `<rect x="${px(x-0.5).toFixed(1)}" y="${py(y-0.5).toFixed(1)}" width="${CS}" height="${CS}" fill="#d9902a" fill-opacity="${(0.10+0.5*c.est).toFixed(2)}" pointer-events="none"/>`; }
     // chance de fermeture par bloc : teinte verte et pourcentage sur les blocs à 10 % ou plus (hors fermeture déjà dessinée)
     { const pc = closProbs(M); for(let y=M.rect.y0;y<=M.rect.y1;y++) for(let x=M.rect.x0;x<=M.rect.x1;x++){ const b = byXY(x,y), p = b ? pc[b.id] : undefined; if(p!==undefined && p>=0.10){ s += `<rect x="${px(x-0.5).toFixed(1)}" y="${py(y-0.5).toFixed(1)}" width="${CS}" height="${CS}" fill="#2e9e5b" fill-opacity="${(0.12+0.35*p).toFixed(2)}" pointer-events="none"/>`; if(CS>=34) s += `<text x="${px(x).toFixed(1)}" y="${(py(y)+CS/2-3).toFixed(1)}" text-anchor="middle" font-size="9" fill="var(--text)" pointer-events="none">${Math.round(p*20)*5} %</text>`; } } }
+    s += '</g>' + G0(1.5);
     // fermetures : cases du maillage sous le point de fuite
     const cs = CS/R; for(let j=0;j<M.NY;j++) for(let i=0;i<M.NX;i++){ if(M.cid[j*M.NX+i]) s += `<rect x="${(px(M.gx(i))-cs/2).toFixed(1)}" y="${(py(M.gy(j))-cs/2).toFixed(1)}" width="${cs.toFixed(1)}" height="${cs.toFixed(1)}" fill="#2e9e5b" fill-opacity="0.33" pointer-events="none"/>`; }
     // courbes de niveau (marching squares), toutes les cinq courbes plus épaisses ; le niveau du point de fuite en vert
@@ -13505,7 +13554,7 @@ html.no-anim .dra.ok .oil{transform:scaleY(1);} html.no-anim .dra.dry .dryx{opac
     M.levels.forEach((L,k)=>{ s += seg(L, 'var(--text)', (L/M.ci)%5===0 ? 1.1 : 0.5).replace('/>','opacity="0.7"/>'); });
     M.closures.forEach(c=>{ s += seg(c.spill, '#1f7a46', 1.8); const x = px(c.crest.x), y = py(c.crest.y); s += `<polygon points="${x},${y-7} ${x+2},${y-2} ${x+7},${y-2} ${x+3},${y+1} ${x+5},${y+7} ${x},${y+3} ${x-5},${y+7} ${x-3},${y+1} ${x-7},${y-2} ${x-2},${y-2}" fill="#1f7a46" stroke="var(--bg)" stroke-width="0.8" pointer-events="none"/>`; });
     if(Zs.sel!==null){ const b = blocks[Zs.sel]; if(b && b.x>=M.rect.x0 && b.x<=M.rect.x1 && b.y>=M.rect.y0 && b.y<=M.rect.y1) s += `<rect x="${px(b.x-0.5).toFixed(1)}" y="${py(b.y-0.5).toFixed(1)}" width="${CS}" height="${CS}" fill="none" stroke="var(--text)" stroke-width="2.2" pointer-events="none"/>`; }
-    $('z3dMap').outerHTML = s + `</svg>`;
+    $('z3dMap').outerHTML = s + `</g></svg>`;
     [...$('z3dMap').querySelectorAll('.z3d-blk')].forEach(r=>{ r.onclick = () => { if(r.dataset.id!=='') select(+r.dataset.id); }; });
   }
 
