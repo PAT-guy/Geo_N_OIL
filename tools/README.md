@@ -459,7 +459,7 @@ Suite du Council. Faits mesurés avant d'écrire (10 bassins, puits conventionne
 - Eau à faible salinité : grès avec argiles réactives, sous injection d'eau, ≤ 100 °C ; ×1,05, réserves ×1,06, 0,4 M$, 0,25 $ par baril supplémentaire.
 - Polymère : perméabilité ≥ 3 mD (seuil du jeu), ≤ 90 °C, grès, sous injection d'eau ; ×1,12, réserves ×1,15, 1 M$, 2,2 $ par baril supplémentaire.
 Les trois méthodes déjà au jeu (maintien de pression par l'eau, CO2, réinjection du gaz) figurent dans le même écran avec leur éligibilité réelle. Une méthode à la fois par puits ; arrêt possible. Effets : `eorBoost` (débit, avec montée progressive), `eorUnitCost` (frais de fluides), `eorUplift` (réserves du bloc, plafond de V5.62, multiplicatif avec le maintien de pression, plafonné à ×2,4). Le guide propose la vapeur quand elle se rembourse en moins de trois ans (marge de 30 %). Anciennes sauvegardes : aucun champ `eor`, comportement inchangé ; le bouton générique (+35 % pendant 24 mois, 0,5 M$) reste hors production avancée. Glossaire mis à jour.
-Équilibrage (robot Senior) : bassin parisien 54 victoires sur 80 avant, 56 après (le robot lance la vapeur quand le guide le propose), mélange de bassins inchangé (47 sur 120). Test : `eor_familles.js`.
+Équilibrage (robot Senior) : bassin parisien 54 victoires sur 80 avant, 56 après (le robot lance la vapeur quand le guide le propose), mélange de bassins inchangé (47 sur 120). Tests : `eor_familles.js` ; `drainage_assiste.js` accepte maintenant la pastille d'écran de criblage (`eorscr`) en plus de l'ancienne (`eor`), la CI l'avait relevé.
 
 ## V5.70 : lisibilité et ergonomie (Council), liste des familles d'EOR
 

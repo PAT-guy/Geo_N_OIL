@@ -12,7 +12,7 @@ const { chromium } = require('playwright'); const path = require('path');
     const e0=wellEconomicsRaw(w);
     // fiche Gisements : trois boutons de drainage assisté
     renderGisementsPanel(); const html=document.getElementById('gisementsContent').innerHTML;
-    out.btnEor=/drainTap\(\d+,'eor'\)/.test(html); out.btnCo2=/drainTap\(\d+,'co2'\)/.test(html); out.btnGas=/drainTap\(\d+,'gas'\)/.test(html); out.noStack=!/onclick="co2Buy|onclick="gasInjBuy|onclick="activateEOR/.test(html);
+    out.btnEor=/drainTap\(\d+,'eor(scr)?'\)/.test(html); out.btnCo2=/drainTap\(\d+,'co2'\)/.test(html); out.btnGas=/drainTap\(\d+,'gas'\)/.test(html); out.noStack=!/onclick="co2Buy|onclick="gasInjBuy|onclick="activateEOR/.test(html);
     // gain selon le mécanisme
     w.gasInj={since:10}; out.bSol=gasInjBoost(w); w.rd.mech='gascap'; out.bCap=gasInjBoost(w); w.rd.mech='aquifer'; out.bAq=gasInjBoost(w); w.rd.mech='solgas';
     // économie : +10 %, gaz ni vendu ni brûlé, recompression payée
