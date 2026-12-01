@@ -450,6 +450,20 @@ Suite de la mesure V5.51 (le sommet d'un anticlinal utile n'apparaît que dans 3
 
 Test : `coupe_fermeture.js` (zone et bouton sur un piège anticlinal réel, perpendiculaire passant par le bloc du sommet, rien sans sommet fermé).
 
+## V5.63 : Découverte plus simple et plus intuitive (Council)
+
+Mesure de départ (`decouverte_parcours.js`, 12 parties, on ne joue qu'avec le bouton du guide) : 0 partie sur 12 atteignait un premier forage terminé. Le bouton « Tracer une coupe » se contentait de choisir l'outil, il fallait ensuite cliquer deux blocs sur la carte sans consigne ; « Sondage » et « Forer » sélectionnaient le bloc puis faisaient défiler vers un autre bouton. Le robot d'équilibrage, lui, appelait directement les fonctions et ne voyait pas ce blocage. Après : 12 sur 12, en 6,2 clics et 6,2 mois en moyenne.
+
+Six changements, tous limités à la Découverte (mode simple) ; Junior et au-delà inchangés (vérifié par `decouverte_simple.js`) :
+1. Mesure du parcours (ci-dessus), gardée comme test.
+2. Tutoriel court de 5 diapositives (mission, bouton Prochaine étape, étudier avant de forer, forer et comprendre, à vous de jouer) à la première visite et depuis la Découverte ; un lien ouvre le tutoriel complet de 15 diapositives. L'ancien comportement du bouton du menu reste le tutoriel complet hors Découverte.
+3. Bouton « Prochaine étape · … » grand et orange : la coupe conseillée est posée en un clic (même choix que le robot : point structural le plus haut, second bloc à 2 à 4 cases), le sondage et le forage conseillés sont lancés directement ; le bloc visé clignote sur la carte.
+4. Objectif en deux temps dans la barre du haut : « Objectif : trouver votre premier gisement », puis « Premier gisement trouvé ✓ · Objectif 25 M$ · x % ». Trois éléments visibles au départ (budget avec objectif, date, puits).
+5. Compte rendu de forage en deux lignes (ce qui s'est passé en mots simples, puis « À retenir ») ; l'ancien contenu et la leçon passent dans un bloc « Voir le détail » replié.
+6. Définitions courtes (survol ou toucher) sur le premier emploi de chaque mot de métier dans le texte du guide et le compte rendu : sismique 2D et 3D, gravimétrie, roche-mère, réservoir, piège, sondage, coupe, structural.
+
+Équilibrage : le robot qui suit le guide donne toujours 97 victoires sur 120 en Découverte (81 %), car le robot appelle les fonctions du jeu sans passer par l'interface ; le changement joue sur la prise en main humaine, pas sur les règles. `guide_exploitation.js` ouvre maintenant le tutoriel complet explicitement (`window.__tutoOpen(false)`) puisque la Découverte ouvre le court. Limite : tout est mesuré par script ; l'avis de vrais débutants (bouton 💬) reste la mesure qui compte.
+
 ## V5.62 : volume en place économique (réserves récupérables, plafond par bloc)
 
 Constat qui a motivé le changement : à 25 km² par bloc, les réserves récupérables médianes d'un bloc valaient 22,8 Mbbl alors qu'un puits en tire 0,22 Mbbl en 25 ans, soit 1 % (rapport médian 0,009, p90 0,027). Le volume affiché n'avait aucune échelle commune avec l'économie du jeu. Bloc ramené à 1 km² (échelle du jeu) : un puits type récupère 24 % des réserves médianes du bloc (p10 8 %, p90 75 %), le bloc porte environ quatre puits.

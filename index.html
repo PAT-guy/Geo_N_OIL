@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.62</title>
+<title>GeoExplorer V5.63</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -200,6 +200,11 @@ body.simple-ui #krgBtn{display:none !important;}
 .guide-act{background:var(--ink); color:var(--on-ink); border:none; border-radius:8px; padding:10px 16px; font-family:var(--sans); font-size:13px; font-weight:600; cursor:pointer; white-space:nowrap;}
 .guide-act:hover{opacity:.9;}
 .guide-act:disabled{background:var(--line); color:var(--muted); cursor:not-allowed;}
+.jg{border-bottom:1px dotted var(--muted); text-decoration:none; cursor:help;}
+.guide-act.big{font-size:15px; padding:13px 22px; background:var(--amber); color:#1a1408; box-shadow:0 0 0 3px color-mix(in srgb, var(--amber) 28%, transparent);}
+.guide-act.big:disabled{background:var(--line); color:var(--muted); box-shadow:none;}
+.block.guide-target{outline:3px solid var(--amber); outline-offset:-3px; animation:guidePulse 1.4s ease-in-out infinite; z-index:2;}
+@keyframes guidePulse{0%,100%{outline-color:var(--amber);}50%{outline-color:transparent;}}
 .guide-why{font-size:11px; color:var(--red); width:100%;}
 .guide-hide{background:none; border:none; color:var(--muted); text-decoration:underline; font-family:var(--sans); font-size:12px; cursor:pointer;}
 .guide-mini{display:none;}
@@ -5754,6 +5759,23 @@ const SUSPENSE_LINES = [
 ];
 
 // Mode Découverte : une leçon après chaque forage, qui relie l'estimation faite avant au résultat
+// V5.63 : compte rendu en deux lignes pour la Découverte, en mots simples : ce qui s'est passé, puis ce qu'il faut retenir. Le détail reste dessous, replié.
+function simpleTwoLines(b, success, techOk, limiting){
+  const first = G.wells.length===1 && success, e = b.estAtDrill, p = e ? e.p : null;
+  const why = success ? TR('Le bloc avait tout ce qu\'il faut : du pétrole venu de la roche-mère, une roche poreuse pour le stocker et une couche étanche au-dessus.','The block had everything: oil coming from the source rock, a porous rock to store it and a sealing layer above.')
+    : !techOk ? TR('Le forage a échoué techniquement (équipement) : la géologie n\'est pas en cause ici.','The well failed technically (equipment): geology is not at fault here.')
+    : ({ 'piège':TR('Le pétrole n\'a rien trouvé pour le retenir ici : il n\'y avait pas de piège.','The oil found nothing to hold it here: there was no trap.'),
+         'réservoir':TR('Le pétrole était là, mais la roche était trop fermée pour le laisser couler.','The oil was there, but the rock was too tight to let it flow.'),
+         'couverture':TR('Le pétrole s\'est échappé : la couche étanche au-dessus fuyait.','The oil escaped: the sealing layer above was leaking.'),
+         'charge':TR('Il n\'y avait pas assez de pétrole à cet endroit : la roche-mère était trop loin ou trop pauvre.','There was not enough oil here: the source rock was too far or too poor.'),
+         'labmiss':TR('Le puits a visé une mauvaise couche.','The well targeted the wrong layer.') }[limiting]
+       || TR('Aucun pétrole exploitable à cet endroit.','No exploitable oil at this spot.'));
+  const mem = first ? TR(`Premier gisement trouvé ! Nouvel objectif : ${(MODES[G.mode].winGoal/1e6).toFixed(0)} M$ de valeur. Continuez avec « Prochaine étape ».`,`First field found! New goal: $${(MODES[G.mode].winGoal/1e6).toFixed(0)}M of value. Keep going with “Next step”.`)
+    : success ? TR('Un gisement de plus : le guide propose la suite.','One more field: the guide offers what comes next.')
+    : (p===null || p===undefined) ? TR('Vous avez foré sans estimation : une sismique 3D donne la probabilité de succès avant de dépenser le prix d\'un forage.','You drilled without an estimate: 3D seismic gives the probability of success before you spend the price of a well.')
+    : TR(`Vous aviez estimé ${Math.round(p*100)} % de chances : à ce niveau on échoue environ ${Math.round((1-p)*10)} fois sur 10. Une étude de plus coûte moins qu'un puits sec.`,`You had estimated ${Math.round(p*100)} % chance: at that level you fail about ${Math.round((1-p)*10)} times out of 10. One more study costs less than a dry hole.`);
+  return jargon(`<div style="font-size:14px;line-height:1.5;"><div>${success?'✅':'❌'} ${why}</div><div style="margin-top:4px;">🌱 <b>${TR('À retenir :','To remember:')}</b> ${mem}</div></div>`);
+}
 function simpleLessonHtml(b, success){
   const e = b.estAtDrill, p = e ? e.p : null;
   const t = (p===null || p===undefined)
@@ -5853,7 +5875,7 @@ function playNextDrillReveal(){
     if(!success && b.progLost){ sub.textContent = TR('Incident de forage : puits perdu','Drilling incident: well lost'); detail.innerHTML = TR('Le programme de boue ou de tubage n\'a pas tenu face à la pression réelle du bloc.','The mud or casing programme did not hold against the block\'s real pressure.'); }
     if(b.progInc && b.progInc.length) detail.innerHTML += progRevealHtml(b);
     if(calibHtml) detail.innerHTML += calibHtml;
-    if(G.simple) detail.innerHTML += simpleLessonHtml(b, success);
+    if(G.simple){ const old = detail.innerHTML; detail.innerHTML = simpleTwoLines(b, success, techOk, limitingFactor) + `<details style="margin-top:8px;"><summary style="cursor:pointer;color:var(--muted);">${TR('Voir le détail','Show details')}</summary>${old}${simpleLessonHtml(b, success)}</details>`; }
     closeBtn.style.display = '';
   }, 1500);
   drillRevealT = { iv: suspenseInterval, to: revealTimeout };
@@ -8517,6 +8539,8 @@ function updateHud(){
     document.getElementById('hudGoalFill').style.width=pct+'%';
     const gt=document.getElementById('hudGoalTxt');
     gt.style.display=''; gt.textContent=T('Objectif ','Goal ')+(m.winGoal/1e6).toFixed(0)+'\u00a0M$ · '+pct+'\u00a0%';
+    // V5.63 : en Découverte, l'objectif se dit en deux temps : d'abord le premier gisement, ensuite la valeur
+    if(G.simple){ const found = G.wells.length>0; if(!found){ gt.textContent = TR('Objectif : trouver votre premier gisement','Goal: find your first field'); document.getElementById('hudGoalFill').style.width='0%'; } else gt.textContent = TR('Premier gisement trouvé ✓ · Objectif ','First field found ✓ · Goal ')+(m.winGoal/1e6).toFixed(0)+'\u00a0M$ · '+pct+'\u00a0%'; }
   } else {
     document.getElementById('hudGoalWrap').style.display='none';
     document.getElementById('hudGoalTxt').style.display='none';
@@ -8787,15 +8811,26 @@ function renderGuide(){
       return `<li class="${st}"><span class="gs-dot">${i<g.cur ? '<svg class="ico"><use href="#i-check"/></svg>' : i+1}</span>${stepName(i)}</li>`;
     }).join('');
     const bars = GUIDE_STEPS.map((_,i)=>`<i class="${i<=g.cur?'on':''}"></i>`).join('');
-    const act = g.act ? `<button class="guide-act" onclick="${g.act.call}" ${g.act.ok?'':'disabled'}>${g.act.label}</button>` : '';
+    let alabel = g.act ? g.act.label : '';
+    if(g.act && G.simple){ if(/guideDo\('section'\)/.test(g.act.call)) alabel = TR('Tracer la coupe conseillée','Draw the suggested section'); alabel = TR('Prochaine étape · ','Next step · ') + alabel; }
+    const act = g.act ? `<button class="guide-act${G.simple?' big':''}" onclick="${g.act.call}" ${g.act.ok?'':'disabled'}>${alabel}</button>` : '';
     const why = g.act && !g.act.ok && g.act.why ? `<div class="guide-why">${g.act.why}</div>` : '';
     html = `<ol class="guide-steps" aria-label="${TR(`Étapes`,`Steps`)}">${steps}</ol>
       <div class="guide-mini" onclick="document.getElementById('guideBar').classList.toggle('open'); if(typeof updateGuideHeight==='function') updateGuideHeight();"><span class="gm-bars">${bars}</span><span>${T('Étape','Step')} ${g.cur+1} ${T('sur','of')} 5 · ${stepName(g.cur)}</span></div>
-      <div class="guide-text"><strong>${T('Étape','Step')} ${g.cur+1}${TR(' :',':')}</strong> ${g.text}</div>${act}
+      <div class="guide-text"><strong>${T('Étape','Step')} ${g.cur+1}${TR(' :',':')}</strong> ${jargon(g.text)}</div>${act}
       <button class="guide-hide" onclick="guideToggle()">${T('Masquer le guide','Hide guide')}</button>${why}`;
   }
   if(html !== _guideHtml){ bar.innerHTML = html; _guideHtml = html; }
+  guideMarkTarget(g);
   if(typeof updateGuideHeight==='function') updateGuideHeight();
+}
+// V5.63 : le bloc visé par l'étape en cours clignote sur la carte (Découverte seulement)
+function guideMarkTarget(g){
+  document.querySelectorAll('.block.guide-target').forEach(e=>e.classList.remove('guide-target'));
+  if(!G.simple || !g || !g.act || guideHidden) return;
+  const m = /guideDo\('(?:strati|drill|seismic3d|ext|core|stratilog)',\s*(\d+)\)/.exec(g.act.call); let id = m ? +m[1] : null;
+  if(id===null && /guideDo\('section'\)/.test(g.act.call)){ const sg = guideSuggestedSection(); if(sg) id = sg.A.id; }
+  const b = id!==null ? blocks[id] : null; if(b && b.el) b.el.classList.add('guide-target');
 }
 function guideToggle(){
   guideHidden = !guideHidden;
@@ -8808,9 +8843,42 @@ function guideSelect(id){
   renderGeoPanel(blocks[id]); renderStudiesPanel(blocks[id]);
   if(typeof renderMobileSheet==='function') renderMobileSheet();
 }
+// V5.63 : en Découverte, le bouton du guide fait lui-même le geste (coupe conseillée posée, sondage et forage lancés) ; ailleurs il garde le rôle de pilote (outil choisi, bloc sélectionné).
+// V5.63 : vocabulaire de la Découverte. Le premier emploi de chaque terme de métier dans un texte du guide ou du compte rendu reçoit une définition courte (survol sur ordinateur, toucher sur téléphone).
+const JARGON = () => [
+  [/sismique 3D/i, TR('même idée que la 2D, sur un bloc entier : donne une probabilité de succès','same idea as 2D, over a whole block: gives a probability of success'), /3D seismic/i],
+  [/sismique 2D/i, TR('ondes sonores renvoyées par les couches du sol, vues en coupe','sound waves bounced back by the ground layers, seen in section'), /2D seismic/i],
+  [/gravimétrie/i, TR('mesure qui montre où le sol est plus dense ou se bombe','measurement that shows where the ground is denser or bulges'), /gravity/i],
+  [/roche-mère/i, TR('roche qui a fabriqué le pétrole','rock that made the oil'), /source rock/i],
+  [/réservoir/i, TR('roche poreuse qui contient le pétrole','porous rock that holds the oil'), /reservoir/i],
+  [/piège/i, TR('zone où le pétrole reste coincé sous une couche étanche','zone where oil stays trapped under a sealing layer'), /trap/i],
+  [/sondage/i, TR('petit forage d\'essai qui ramène des échantillons','small test well that brings back samples'), /survey hole/i],
+  [/coupe/i, TR('vue de côté des couches du sol entre deux points','side view of the ground layers between two points'), /section/i],
+  [/structural/i, TR('qui concerne la forme des couches, bombées ou creuses','about the shape of the layers, bulging or hollow'), /structural/i],
+];
+function jargon(html){
+  if(!G.simple || !html) return html;
+  const en = document.documentElement.lang==='en', defs = JARGON(), used = new Set();
+  return String(html).split(/(<[^>]+>)/).map(part=>{
+    if(part.startsWith('<')) return part;
+    let out = part;
+    defs.forEach(([fr, tip, enr], i)=>{ if(used.has(i)) return; const re = en ? enr : fr, m = re.exec(out); if(!m) return; used.add(i);
+      out = out.slice(0, m.index) + `<abbr class="jg" title="${tip.replace(/"/g,'&quot;')}" onclick="toast(this.title)">${m[0]}</abbr>` + out.slice(m.index + m[0].length); });
+    return out;
+  }).join('');
+}
+function guideSuggestedSection(){
+  const c = blocks.filter(b=>!b.inSalt && !b.isOffshore).sort((u,w)=>(w.estimate?.structPos??-1)-(u.estimate?.structPos??-1)); if(c.length<2) return null;
+  const A = c[0], B = c.find(x=>x.id!==A.id && Math.hypot(x.x-A.x,x.y-A.y)>=2 && Math.hypot(x.x-A.x,x.y-A.y)<=4) || c[1]; return { A, B };
+}
 function guideDo(kind, id){
   if(kind==='gravity'){ performStudy(null,'gravity'); return; }
+  if(G.simple && kind==='section'){ const sg = guideSuggestedSection(); if(!sg){ setTool('section'); return; }
+    G.sectionA = sg.A.id; G.sectionB = sg.B.id; G.labSecPrev = null; secRemember(sg.A.id, sg.B.id); setTool('select'); showMobileScreen('section'); renderSection(); rerenderAllBlocks();
+    toast(TR(`Coupe tracée de (${sg.A.x}, ${sg.A.y}) à (${sg.B.x}, ${sg.B.y}) : elle passe par le point le plus haut de la carte.`,`Section drawn from (${sg.A.x}, ${sg.A.y}) to (${sg.B.x}, ${sg.B.y}): it crosses the highest point of the map.`)); return; }
   if(kind==='section'){ setTool('section'); return; }
+  if(G.simple && kind==='strati'){ guideSelect(id); launchStrati(id); return; }
+  if(G.simple && kind==='drill'){ guideSelect(id); launchDrill(id); return; }
   if(kind==='seismic2d'){ performStudy(G.sectionA,'seismic2d'); return; }
   if(kind==='seismic3d'){ performStudy(id,'seismic3d'); guideSelect(id); return; }
   if(kind==='loan'){ takeLoan(id); return; }
@@ -12014,21 +12082,31 @@ function _doStartGame(){
     },
   ];
 
+  // V5.63 : tutoriel court pour la Découverte et la première visite (5 diapositives) ; le tutoriel complet reste à un clic
+  const SLIDES_SHORT = [
+    { title: TR('Votre mission','Your mission'), body: `${TR(`Vous cherchez du pétrole sous la terre. Un forage coûte cher, alors on <b>étudie d'abord</b> pour savoir où forer. Premier objectif : <b>trouver votre premier gisement</b>. Ensuite, faites grossir votre valeur jusqu'à <b>25 M$</b>.`,`You are looking for oil underground. A well is expensive, so you <b>study first</b> to know where to drill. First goal: <b>find your first field</b>. Then grow your value up to <b>$25M</b>.`)}` },
+    { title: TR('Le bouton « Prochaine étape »','The “Next step” button'), body: `${TR(`En haut de la carte, le guide vous propose le geste suivant dans un grand bouton orange. <b>Un clic suffit</b> : il fait le geste pour vous, et le bloc concerné clignote sur la carte. Vous gardez la main : cliquez un autre bloc pour voir sa fiche.`,`At the top of the map, the guide offers the next move in a big orange button. <b>One click is enough</b>: it does the move for you, and the block concerned blinks on the map. You stay in control: click another block to see its sheet.`)}` },
+    { title: TR('Étudier avant de forer','Study before drilling'), body: `${TR(`Chaque étude coûte un peu d'argent mais réduit le risque. La <b>gravimétrie</b> montre où le sol se bombe, la <b>coupe</b> montre les couches vues de côté, la <b>sismique 3D</b> donne une <b>probabilité de succès</b> pour un bloc. Une probabilité de 40 % veut dire qu'on échoue en moyenne trois fois sur cinq : c'est normal.`,`Each study costs a little money but reduces risk. <b>Gravity</b> shows where the ground bulges, the <b>section</b> shows the layers seen from the side, <b>3D seismic</b> gives a <b>probability of success</b> for a block. A 40 % probability means failing three times out of five: that is normal.`)}` },
+    { title: TR('Forer et comprendre','Drill and understand'), body: `${TR(`Forez le bloc le plus prometteur. Le résultat arrive en quelques secondes : <b>puits productif</b> (il rapporte de l'argent chaque mois) ou <b>puits sec</b>. Dans les deux cas, deux lignes vous expliquent ce qui s'est passé et pourquoi, avant le détail.`,`Drill the most promising block. The result arrives in a few seconds: <b>productive well</b> (it earns money every month) or <b>dry hole</b>. Either way, two lines explain what happened and why, before the details.`)}` },
+    { title: TR('À vous de jouer','Your turn'), body: `${TR(`Une partie dure environ 10 minutes. Si un mot vous échappe, passez la souris dessus : une courte définition apparaît. Le tutoriel complet (15 diapositives, règles avancées incluses) reste disponible ici : <a href="#" id="tutoFullLink" style="color:var(--amber);">ouvrir le tutoriel complet</a>.`,`A game lasts about 10 minutes. If a word is unclear, hover over it: a short definition appears. The full tutorial (15 slides, advanced rules included) stays available here: <a href="#" id="tutoFullLink" style="color:var(--amber);">open the full tutorial</a>.`)}` },
+  ];
+  let deck = SLIDES;
   let tutoIdx = 0;
 
   function tutoRender(){
-    const s = SLIDES[tutoIdx];
-    document.getElementById('tutoSlideTitle').textContent = `${tutoIdx+1}/${SLIDES.length} · ${s.title}`;
+    const s = deck[tutoIdx];
+    document.getElementById('tutoSlideTitle').textContent = `${tutoIdx+1}/${deck.length} · ${s.title}`;
     document.getElementById('tutoSlideBody').innerHTML = s.body;
-    document.getElementById('tutoDots').innerHTML = SLIDES.map((_,i)=>
+    document.getElementById('tutoDots').innerHTML = deck.map((_,i)=>
       `<span style="width:7px;height:7px;border-radius:50%;background:${i===tutoIdx?'var(--amber)':'var(--line)'};"></span>`
     ).join('');
     document.getElementById('tutoPrevBtn').style.visibility = tutoIdx===0 ? 'hidden' : 'visible';
-    document.getElementById('tutoNextBtn').textContent = tutoIdx===SLIDES.length-1 ? TR('✓ Terminer','✓ Finish') : 'Suivant →';
+    document.getElementById('tutoNextBtn').textContent = tutoIdx===deck.length-1 ? TR('✓ Terminer','✓ Finish') : 'Suivant →';
+    const fl = document.getElementById('tutoFullLink'); if(fl) fl.onclick = e => { e.preventDefault(); tutoOpen(false); };
   }
 
-  function tutoOpen(){
-    tutoIdx = 0;
+  function tutoOpen(short){
+    deck = short===true ? SLIDES_SHORT : SLIDES; tutoIdx = 0;
     tutoRender();
     document.getElementById('tutorialModal').style.display = 'flex';
   }
@@ -12037,11 +12115,12 @@ function _doStartGame(){
     try { localStorage.setItem('geoexplorer_tutorialSeen', '1'); } catch(e){}
   }
 
-  document.getElementById('openTutorialBtn')?.addEventListener('click', tutoOpen);
+  document.getElementById('openTutorialBtn')?.addEventListener('click', ()=>tutoOpen(typeof G!=='undefined' && blocks.length && G.simple ? true : (!blocks.length && menuConfig.mode==='decouverte')));
+  window.__tutoOpen = tutoOpen;
   document.getElementById('tutoCloseBtn')?.addEventListener('click', tutoClose);
   document.getElementById('tutoSkipBtn')?.addEventListener('click', tutoClose);
   document.getElementById('tutoNextBtn')?.addEventListener('click', ()=>{
-    if(tutoIdx < SLIDES.length-1){ tutoIdx++; tutoRender(); }
+    if(tutoIdx < deck.length-1){ tutoIdx++; tutoRender(); }
     else tutoClose();
   });
   document.getElementById('tutoPrevBtn')?.addEventListener('click', ()=>{
@@ -12050,7 +12129,7 @@ function _doStartGame(){
 
   // Ouverture automatique une seule fois, à la toute première visite
   try {
-    if(!localStorage.getItem('geoexplorer_tutorialSeen')) tutoOpen();
+    if(!localStorage.getItem('geoexplorer_tutorialSeen')) tutoOpen(true);
   } catch(e){}
 })();
 </script>
