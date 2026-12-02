@@ -2282,6 +2282,7 @@ let LAST_FAULTS = [], LAST_STRESS = 0;   // LAST_STRESS : azimut (radians, de 0 
 const FAULT_TRAP_A = 0.05, FAULT_TRAP_B = 0.10;   // qualité d'un piège de faille : A + B × force d'étanchéité (× min(1 ; rejet/80 m))
 // V5.79 : PLIS RÉALISTES. Avant, tous les anticlinaux étaient des cônes circulaires de 360 à 600 m de relief, donc des flancs de 2 à 5 degrés (« très plat »). Maintenant : amplitude propre à chaque bassin, plis allongés (rapport d'allongement), axes alignés perpendiculairement à la contrainte horizontale maximale (comme les vrais plis) avec un écart propre au bassin. L'aire de fermeture ne change pas (demi-axes a = portée × racine de l'allongement, b = portée / racine de l'allongement, donc a × b = portée²) : le nombre et la taille des pièges, donc la probabilité de succès, restent calibrés ; ce qui change, c'est la forme et la raideur. Amplitude plafonnée à 60 % de la profondeur de base (sinon le sommet sortirait du sol). amp : relief maximal en m ; ar : allongement ; jit : écart de l'axe à la perpendiculaire de la contrainte (rad).
 const FOLD = { paris:{amp:600,ar:[1.2,2.2],jit:.4}, aquitaine:{amp:850,ar:[1.5,3],jit:.35}, permian:{amp:750,ar:[1.5,2.5],jit:.4}, north_sea:{amp:1000,ar:[1.5,3],jit:.35}, foreland:{amp:1400,ar:[2.5,5],jit:.2}, rift:{amp:1200,ar:[2,4],jit:.25}, gulf_coast:{amp:600,ar:[1,1.6],jit:.9}, passive:{amp:720,ar:[1,2],jit:.9}, random:{amp:800,ar:[1.2,3],jit:.6}, fluvial:{amp:700,ar:[1.2,2.5],jit:.6}, reef:{amp:700,ar:[1,2],jit:.9}, hydrogen:{amp:700,ar:[1.2,2.5],jit:.6}, helium:{amp:700,ar:[1.2,2.5],jit:.6} };
+let FOLD_GENTLE = false;   // V5.79 : le mini-jeu « Interpréter une coupe sismique » exige une seule rupture franche et des pendages de moins de 38 m entre colonnes ; il génère donc ses cartes avec les plis d'avant (cônes circulaires de 600 m), sinon 4 à 9 tirages sur 80 échouaient au lieu de 1 à 2
 const FOLD_CREST = 0.4;   // arrondi de la crête : le cône exponentiel a une pointe, qui avec un relief de 1 000 m et plus fait un saut isolé entre le bloc de crête et ses voisins, pris pour une faille ; avec l'arrondi la pente est nulle au sommet (queue exponentielle inchangée)
 function foldRe(a, x, y){ const dx = x-a.x, dy = y-a.y, c = Math.cos(a.th), sn = Math.sin(a.th); return Math.hypot((dx*c+dy*sn)/a.ra, (-dx*sn+dy*c)/a.rb); }   // distance elliptique au centre du pli (1 = une portée)
 function generateGeology(gridSize, basinType, offshore, seed){
@@ -2350,7 +2351,7 @@ function generateGeology(gridSize, basinType, offshore, seed){
     x: rng()*gridSize, y: rng()*gridSize,
     str: 0.6 + rng()*0.4, range: 2 + rng()*3,
   }));
-  { const fp = FOLD[basinType] || FOLD.random, fr = makeRng(seedToInt(seed+'|plis')), perp = makeRng(seedToInt(seed+'|contrainte'))()*Math.PI + Math.PI/2;
+  { const fp = FOLD_GENTLE ? { amp:600, ar:[1,1], jit:0.9 } : (FOLD[basinType] || FOLD.random), fr = makeRng(seedToInt(seed+'|plis')), perp = makeRng(seedToInt(seed+'|contrainte'))()*Math.PI + Math.PI/2;
     anticlines.forEach(a=>{ a.ar = fp.ar[0] + fr()*(fp.ar[1]-fp.ar[0]); a.amp = fp.amp*(0.75 + 0.5*fr()); a.th = perp + (fr()*2-1)*fp.jit; a.ra = a.range*Math.sqrt(a.ar); a.rb = a.range/Math.sqrt(a.ar); }); }   // V5.79
 
   // Failles
@@ -2442,7 +2443,7 @@ function generateGeology(gridSize, basinType, offshore, seed){
       // Structure anticlinale
       let anticlineUplift = 0;
       anticlines.forEach(a=>{
-        { const re = foldRe(a, x, y); anticlineUplift = Math.max(anticlineUplift, a.str*Math.exp(-(Math.sqrt(re*re + FOLD_CREST*FOLD_CREST) - FOLD_CREST))*Math.min(a.amp, 0.6*baseDepth)); }   // crête arrondie (V5.79)
+        { const re = foldRe(a, x, y), ce = FOLD_GENTLE ? 0 : FOLD_CREST; anticlineUplift = Math.max(anticlineUplift, a.str*Math.exp(-(Math.sqrt(re*re + ce*ce) - ce))*Math.min(a.amp, 0.6*baseDepth)); }   // crête arrondie (V5.79)
       });
 
       // Sel
@@ -14186,7 +14187,7 @@ details.fold > summary::-webkit-details-marker{ display:none; }
   function makeRound(){
     return isolated(()=>{
       for(let tries=0; tries<220; tries++){
-        generateGeology(12, BT[Math.floor(Math.random()*BT.length)], true, (Math.random()*1e9)|0);
+        FOLD_GENTLE = true; try { generateGeology(12, BT[Math.floor(Math.random()*BT.length)], true, (Math.random()*1e9)|0); } finally { FOLD_GENTLE = false; }
         const y = Math.floor(Math.random()*12), x0 = Math.floor(Math.random()*5), bl = [];
         for(let k=0;k<NCOL;k++) bl.push(blocks[y*12 + x0 + k]);
         if(bl.some(b=>b.inSalt)) continue;

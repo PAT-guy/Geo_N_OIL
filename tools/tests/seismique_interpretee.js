@@ -4,7 +4,8 @@ const { chromium, devices } = require('playwright'); const path = require('path'
   const errs=[]; const ctx=await br.newContext({...devices['iPhone 13']}); const pg=await ctx.newPage(); pg.on('pageerror',e=>errs.push(e.message));
   await pg.addInitScript(()=>{try{localStorage.setItem('geoexplorer_tutorialSeen','1'); localStorage.removeItem('geoexplorer_quiz_best_sei');}catch(e){}});
   await pg.goto('file://'+path.resolve(__dirname,'../../index.html')); await pg.waitForTimeout(500);
-  const T = await pg.evaluate(()=>{ const S=window.__sei, o={n:0,nul:0,bad:[],tapBad:[],sepBad:0,cross:0}; window.__keep = blocks; const keepLen = blocks.length;
+  const T = await pg.evaluate(()=>{ { let s0=20261202; Math.random=()=>{ s0|=0; s0=s0+0x6D2B79F5|0; let t=Math.imul(s0^s0>>>15,1|s0); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }   // V5.79 : générateur à graine fixe (le mini-jeu tire cartes et profils avec Math.random : le seuil de 72 sur 80 échouait au hasard, une fois sur dix environ, même avant V5.79)
+    const S=window.__sei, o={n:0,nul:0,bad:[],tapBad:[],sepBad:0,cross:0}; window.__keep = blocks; const keepLen = blocks.length;
     for(let i=0;i<80;i++){ const R=S.makeRound(); if(!R){ o.nul++; continue; } o.n++;
       const tops=R.tgt.tops, d=[]; for(let k=0;k<7;k++) d.push(Math.abs(tops[k+1]-tops[k])); const gap=d.indexOf(Math.max(...d)), dmax=d[gap], others=d.filter((v,k)=>k!==gap);
       if(R.cols.length!==8 || gap!==R.gap || dmax<50 || Math.max(...others)>Math.min(0.55*dmax,38)+1e-9) o.bad.push(['faille',gap,R.gap,dmax,Math.max(...others)]);
