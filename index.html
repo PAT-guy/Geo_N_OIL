@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.71</title>
+<title>GeoExplorer V5.72</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -4836,22 +4836,73 @@ const wellFluidRows = w => { if(!w.fp) return ''; const e = wellEconomics(w);
 // =====================================================================
 const DRIVE = { solgas:{ k:0.9, di:1.20, pb:0.7, boost:1.15 }, gascap:{ k:0.45, di:1.0, pb:1.0, boost:1.08 }, aquifer:{ k:0.15, di:0.85, pb:0.5, boost:1.03 }, tight:{ k:1.0, di:1.0, pb:0.75, boost:1.0 }, gasdep:{ k:0.7, di:1.0, pb:0, boost:1.0 } };
 const MAINT = { capex:1.2e6, inject:0.8, minWater:300, equivMonths:60 };
+// V5.72 : PHASES DE FLUIDES DANS LE RÉSERVOIR. Deux couches, appliquées aux puits à huile forés à partir de cette version (les anciens gardent la règle précédente).
+// 1. PVT black-oil : pression de bulle, gaz dissous, facteur volumétrique de l'huile. Corrélations de Standing (ordres de grandeur du métier, à vérifier avant tout usage réel) :
+//    Pb = 18,2 × [(Rs/γg)^0,83 × 10^(0,00091·T − 0,0125·API) − 1,4] (psia, T en °F), Rs(P) = γg × [(P/18,2 + 1,4) × 10^(0,0125·API − 0,00091·T)]^1,2048, Bo = 0,9759 + 0,00012 × [Rs·(γg/γo)^0,5 + 1,25·T]^1,2.
+//    La densité du gaz γg (0,62 à 0,84) est une vérité cachée tirée à part. Si la pression de bulle de Standing dépasse la pression initiale (hydrostatique), le réservoir est saturé dès l'origine : Pb = pi.
+// 2. Bilan matière : la pression baisse avec le soutirage RAPPORTÉ À L'HUILE EN PLACE RÉELLE du bloc, plus avec l'ancien repère proportionnel au débit initial. p/pi = 1 − k × S × (Np/N) × (soutien d'injection).
+//    Mesuré : l'ancien repère (débit × 60 mois) valait en médiane 1/32 de l'huile en place (p10 1/10, p90 1/86) ; S = 32 conserve donc la déplétion moyenne d'avant, mais un petit piège s'épuise désormais plus vite qu'un gros.
+const MB_S = 32;
+const pvtGg = b => 0.62 + 0.22*SR('pvt', b.id)();
+function pvtOf(w){
+  if(!w.fp || w.fp.kind!=='oil' || !w.rd) return null; const b = blocks[w.blockId]; if(!b) return null;
+  const api = w.fp.api, Tf = (b.tempAtRes ?? 60)*1.8 + 32, gg = w.rd.gg || pvtGg(b), go = 141.5/(131.5 + api), Rsi = Math.max(1, w.fp.gor), pi = w.rd.pi*14.504;
+  const A = Math.pow(Rsi/gg, 0.83) * Math.pow(10, 0.00091*Tf - 0.0125*api), PbS = Math.max(14.7, 18.2*(A - 1.4)), saturated = PbS >= pi, Pb = saturated ? pi : PbS;
+  const k10 = Math.pow(10, 0.0125*api - 0.00091*Tf), RsAt = P => P >= Pb ? Rsi : Rsi*Math.pow((P/18.2 + 1.4)/(Pb/18.2 + 1.4), 1.2048);
+  const BoAt = P => { const rs = RsAt(P), bob = 0.9759 + 0.00012*Math.pow(Rsi*Math.pow(gg/go, 0.5) + 1.25*Tf, 1.2); return P >= Pb ? bob*Math.exp(-1.5e-5*(P - Pb)) : 0.9759 + 0.00012*Math.pow(rs*Math.pow(gg/go, 0.5) + 1.25*Tf, 1.2); };
+  const BgAt = P => 0.00504*0.9*(Tf + 460)/Math.max(14.7, P);   // rb/scf, z = 0,9
+  return { gg, PbS, Pb, saturated, pi, Tf, RsAt, BoAt, BgAt, pbRel: clamp(Pb/pi, 0.3, 1) };
+}
+const bar = psia => psia/14.504;
+// Huile en place réelle du bloc (barils au stock tank) : vérité cachée du volume en place (V5.56)
+function mbN(b){ const T = vipTruth(b); return T ? Math.max(1, vipVolume(T, b, false)*1e6) : null; }
+// Estimation de l'huile en place par bilan matière à partir de la chute de pression observée (bruit de mesure de 2 % sur la pression, un tirage par année de production)
+function mbEstimate(w){
+  if(!w.rd || !w.rd.mb || !w.rd.N || (w.monthsActive||0) < 18) return null; const d = DRIVE[w.rd.mech], pr = presRel(w), p = pressureFrac(w);
+  const yr = Math.floor((w.monthsActive||0)/12), pObs = clamp(p*(1 + 0.02*gauss(SR('mbobs', w.blockId+'|'+yr))), 0.05, 1.2), drop = 1 - pObs; if(drop < 0.06 || pObs < 0.2 || !(w.cum>0)) return null;   // pas d'estimation quand la pression est tombée près du plancher du jeu (le bilan matière n'y est plus lisible)
+  // erreur de modèle de 12 % (compressibilités, pression de bulle, entrée d'eau de l'aquifère, mécanisme déduit) en plus du bruit de pression : l'huile en place par bilan matière n'est jamais exacte
+  const mod = 0.12, est = d.k*MB_S*pr*(w.cum||0)/drop*(1 + mod*gauss(SR('mbmod', w.blockId))), rel = clamp(1.645*Math.sqrt(mod*mod + Math.pow(0.02/drop, 2)), 0.1, 0.7);
+  return { est, lo: est*(1-rel), hi: est*(1+rel), drop };
+}
+function pvtDiagramHtml(w){
+  const v = pvtOf(w); if(!v) return ''; const p = pressureFrac(w), Pnow = w.rd.pi*14.504*p, Pi = v.pi, W = 300, H = 120, x = P => 36 + (P/Pi)*(W-46), bo0 = v.BoAt(Pi), bo1 = v.BoAt(Pi*0.2), lo = Math.min(bo0, bo1, v.BoAt(v.Pb))*0.985, hi = Math.max(bo0, bo1, v.BoAt(v.Pb))*1.015, y = B => 10 + (1 - (B - lo)/(hi - lo))*(H-38);
+  const pts = Array.from({length:41},(_,i)=>{ const P = Pi*(0.2 + 0.8*i/40); return `${x(P).toFixed(1)},${y(v.BoAt(P)).toFixed(1)}`; }).join(' ');
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${TR('Facteur volumétrique de l\'huile selon la pression, avec le point de bulle et la pression actuelle','Oil formation volume factor versus pressure, with the bubble point and the current pressure')}" style="max-width:320px;display:block;margin:2px auto 6px;background:var(--panel);border:1px solid var(--line);border-radius:8px;font-family:var(--sans);font-size:10px;">
+    <line x1="36" y1="${H-26}" x2="${W-8}" y2="${H-26}" stroke="var(--line)"/><polyline points="${pts}" fill="none" stroke="#c98a2a" stroke-width="2.4"/>
+    <line x1="${x(v.Pb).toFixed(1)}" y1="8" x2="${x(v.Pb).toFixed(1)}" y2="${H-26}" stroke="#c9503f" stroke-width="1.4" stroke-dasharray="4 3"/><text x="${(x(v.Pb)+3).toFixed(1)}" y="18" fill="#c9503f" font-weight="600">Pb ${Math.round(bar(v.Pb))} bar</text>
+    <circle cx="${x(Pnow).toFixed(1)}" cy="${y(v.BoAt(Pnow)).toFixed(1)}" r="5" fill="var(--text)" stroke="var(--bg)" stroke-width="1.5"/><text x="${Math.min(W-90, x(Pnow)+7).toFixed(1)}" y="${(y(v.BoAt(Pnow))-7).toFixed(1)}" fill="var(--text)" font-weight="600">${TR('maintenant','now')} ${Math.round(bar(Pnow))} bar</text>
+    <text x="36" y="${H-12}" fill="var(--muted)">${TR('pression (bar) →','pressure (bar) →')}</text><text x="4" y="${H-12}" fill="var(--muted)">Bo</text></svg>`;
+}
+function pvtRows(w){
+  const v = pvtOf(w); if(!v) return ''; const p = pressureFrac(w), Pnow = v.pi*p, above = Pnow > v.Pb + 1e-6, f = (x,d)=>x.toFixed(d).replace('.',DEC);
+  let h = infoRow(TR('Pression de bulle','Bubble-point pressure'), `${Math.round(bar(v.Pb))} bar · ${v.saturated ? TR('réservoir saturé dès l\'origine (pression de bulle de Standing au-dessus de la pression initiale)','saturated from the start (Standing bubble point above the initial pressure)') : above ? TR('pression actuelle au-dessus : huile monophasique','current pressure above it: single-phase oil') : TR('pression actuelle en dessous : gaz libre dans le réservoir, GOR en hausse','current pressure below it: free gas in the reservoir, GOR rising')}`);
+  h += infoRow(TR('Gaz dissous et facteur volumétrique','Dissolved gas and formation volume factor'), `Rs ${Math.round(v.RsAt(Pnow))} scf/bbl · Bo ${f(v.BoAt(Pnow),3)} rb/stb · Bg ${f(v.BgAt(Pnow)*1000,2)} rb/Mscf`);
+  const m = mbEstimate(w); if(m){ const bl = blocks[w.blockId], E = vipEstimate(bl), fm = x=>(x/1e6).toFixed(x>=1e7?0:2).replace('.',DEC);
+    h += infoRow(TR('Bilan matière : huile en place','Material balance: oil in place'), `≈ ${fm(m.est)} Mbbl <span style="color:var(--muted);font-size:12.5px;">(${TR('9 fois sur 10 entre','9 times out of 10 between')} ${fm(m.lo)} ${TR('et','and')} ${fm(m.hi)})</span>`);
+    if(E) h += `<div style="font-size:12.5px;color:var(--muted);margin:-2px 0 4px;">${TR(`Estimation volumétrique de la fiche du bloc : ≈ ${(E.p50).toFixed(2).replace('.',DEC)} Mbbl. Deux méthodes indépendantes : l'une part de la géométrie et des mesures de roche, l'autre de la chute de pression rapportée au volume produit. Quand elles se recoupent, l'huile en place est mieux connue.`,`Volumetric estimate on the block sheet: ≈ ${E.p50.toFixed(2)} Mbbl. Two independent methods: one starts from geometry and rock measurements, the other from the pressure drop against the volume produced. When they agree, the oil in place is better known.`)}</div>`; }
+  return h + pvtDiagramHtml(w);
+}
 function driveParams(b, fp, isFrac){
   if(b.isGas && !isFrac) return { mech:'gasdep', pi: Math.round(b.pressureRes*100)/10 };
   if(isFrac) return { mech:'tight', pi: Math.round(b.pressureRes*100)/10 };
   const r = SR('drive', b.id), hf = hcFracOf(b), pAq = clamp(0.95-hf, 0.1, 0.55), pGc = clamp((fp?.gor ?? 600)/5000, 0.05, 0.4), u = r();
-  return { mech: u<pAq ? 'aquifer' : u<pAq+pGc ? 'gascap' : 'solgas', pi: Math.round(b.pressureRes*100)/10 };   // pi en bar (MPa × 10)
+  const out = { mech: u<pAq ? 'aquifer' : u<pAq+pGc ? 'gascap' : 'solgas', pi: Math.round(b.pressureRes*100)/10 };   // pi en bar (MPa × 10)
+  { const N = (!b.res && !b.isGas) ? mbN(b) : null; if(N){ out.mb = 1; out.N = Math.round(N); out.gg = Math.round(pvtGg(b)*1000)/1000; } }   // V5.72 : bilan matière sur l'huile en place réelle, densité du gaz cachée
+  return out;
 }
 const driveDi = (w) => w.rd ? DRIVE[w.rd.mech].di : 1;
 function pressureFrac(w){
-  if(!w.rd) return 1; const d = DRIVE[w.rd.mech], q0 = (w.comps||[{q0:w.production}]).reduce((s,c)=>s+c.q0,0), N = Math.max(1, q0*MAINT.equivMonths);
+  if(!w.rd) return 1; const d = DRIVE[w.rd.mech];
+  if(w.rd.mb && w.rd.N) return clamp(1 - d.k*MB_S*presRel(w)*((w.cum||0)/w.rd.N), 0.12, 1);   // bilan matière (V5.72)
+  const q0 = (w.comps||[{q0:w.production}]).reduce((s,c)=>s+c.q0,0), N = Math.max(1, q0*MAINT.equivMonths);
   return clamp(1 - d.k*presRel(w)*((w.cum||0)/N), 0.12, 1);
 }
 function gorNow(w){
   if(!w.fp || w.fp.kind!=='oil' || !w.rd) return w.fp?.gor ?? 0; const p = pressureFrac(w), d = DRIVE[w.rd.mech], g0 = w.fp.gor;
   if(w.rd.mech==='gascap') return g0*(1 + 1.2*(1-p));
   if(w.rd.mech==='aquifer') return g0;
-  return g0*(1 + 3*Math.max(0, (d.pb - p)/Math.max(0.05, d.pb)));
+  const pb = w.rd.mb ? (pvtOf(w) ? pvtOf(w).pbRel : d.pb) : d.pb;   // V5.72 : point de bulle de Standing au lieu de la constante du mécanisme
+  return g0*(1 + 3*Math.max(0, (pb - p)/Math.max(0.05, pb)));
 }
 const maintBoost = w => w.maint && w.rd ? DRIVE[w.rd.mech].boost : 1;
 // =====================================================================
@@ -5080,7 +5131,7 @@ function drainTap(blockId, kind){
 function driveGuess(w){
   if(!w.rd || (w.monthsActive||0) < 18) return null; if(w.rd.mech==='tight') return 'tight';
   // chute de pression par fraction du volume produit (observable) : gaz dissous ~0,9, chapeau de gaz ~0,45, aquifère ~0,15
-  const q0 = (w.comps||[{q0:w.production}]).reduce((s,c)=>s+c.q0,0), cf = (w.cum||0)/Math.max(1, q0*MAINT.equivMonths); if(cf < 0.1) return null;
+  const q0 = (w.comps||[{q0:w.production}]).reduce((s,c)=>s+c.q0,0), cf = (w.rd.mb && w.rd.N) ? (w.cum||0)/Math.max(1, w.rd.N/MB_S) : (w.cum||0)/Math.max(1, q0*MAINT.equivMonths); if(cf < 0.1) return null;
   const kobs = (1 - pressureFrac(w))/cf/presRel(w);
   return kobs > 0.65 ? 'solgas' : kobs > 0.3 ? 'gascap' : 'aquifer';
 }
@@ -5108,6 +5159,7 @@ function wellPressureRows(w){
   if(w.fp && w.fp.kind==='oil') h += infoRow(TR('GOR actuel','Current GOR'), `${Math.round(gorNow(w)).toLocaleString()} scf/bbl ${gorNow(w)>w.fp.gor*1.05 ? '▲' : ''}`);
   if(rh && !w.isGas){ const th = rh.thicknessLocal ?? rh.thickness, owc = rh.top + hcFracOf(b)*th; h += infoRow(TR('Contact eau-huile','Water-oil contact'), `${Math.round(owc)} m · ${TR('colonne d\'huile','oil column')} ${Math.round(hcFracOf(b)*th)} m / ${Math.round(th)} m`); }
   h += infoRow(TR('Mécanisme de drainage','Drive mechanism'), g ? `${nm[g]} ${TR('(déduit)','(inferred)')}` : (w.rd.mech==='gasdep' ? nm.gasdep : (w.monthsActive||0) < 18 ? TR('pas encore lisible (18 mois de production nécessaires)','not readable yet (18 months of production needed)') : TR('indéterminé','undetermined')));
+  h += pvtRows(w);
   if(w.maint){ const bl = blocks[w.blockId], up = maintUplift(bl);
     h += infoRow(TR('Maintien de pression','Pressure maintenance'), TR(`actif : +${Math.round((DRIVE[w.rd.mech].boost-1)*100)} % de production, réserves ×${up.toFixed(2).replace('.',DEC)}`,`active: +${Math.round((DRIVE[w.rd.mech].boost-1)*100)} % production, reserves ×${up.toFixed(2)}`)) + `<div style="font-size:12.5px;color:var(--muted);margin:-2px 0 4px;">${TR(`L'eau produite est renvoyée au réservoir : elle soutient la pression et chasse l'huile vers le puits, ce qui relève la récupération. En contrepartie, l'eau injectée finit par arriver au producteur : la percée d'eau (BSW) vient environ 30 % plus tôt et le BSW final monte de 8 points. Les puits de développement du bloc partagent ces réserves.`,`Produced water is sent back to the reservoir: it supports pressure and sweeps the oil toward the well, which raises recovery. In return, the injected water eventually reaches the producer: water breakthrough (BSW) comes about 30 % earlier and the final BSW rises by 8 points. Development wells on the block share these reserves.`)}</div>` + maintAnimHtml(); }
   else if(!w.offshore && w.rd.mech!=='tight' && w.rd.mech!=='gasdep') h += `<div style="text-align:right;margin-top:4px;"><button class="cg-close" style="padding:2px 8px;" ${G.budget>=MAINT.capex||G.mode==='sandbox'?'':'disabled'} title="${TR('Réinjecte l\'eau produite : plus de débit et de réserves, mais percée d\'eau plus précoce.','Reinjects produced water: more rate and reserves, but earlier water breakthrough.').replace(/"/g,'&quot;')}" onclick="maintBuy(${b.id})">${TR('💧 Maintenir la pression','💧 Maintain pressure')} · ${formatM(MAINT.capex)}</button></div>`;
@@ -9462,7 +9514,7 @@ function formatM(v){
   if(v>=1e3) return s+(v/1e3).toFixed(0)+'\u00a0k$';
   return s+v.toFixed(0)+'\u00a0$';
 }
-const BASIN_NAMES = {random:TR('Bassin aléatoire','Random basin'), paris:TR('Bassin parisien','Paris Basin'), rift:TR('Bassin de rift','Rift basin'), passive:TR('Marge passive','Passive margin'), foreland:'Avant-pays', aquitaine:TR('Bassin aquitain','Aquitaine Basin'), fluvial:TR('Bassin fluviatile (Trias)','Fluvial basin (Triassic)'), reef:TR('Plate-forme récifale','Reef platform'), north_sea:TR('Mer du Nord','North Sea'), gulf_coast:'Gulf Coast', hydrogen:TR('Hydrogène naturel','Natural hydrogen'), helium:TR('Hélium','Helium'), permian:TR('Bassin permien','Permian Basin')};
+const BASIN_NAMES = {random:TR('Bassin aléatoire','Random basin'), paris:TR('Bassin parisien','Paris Basin'), rift:TR('Bassin de rift','Rift basin'), passive:TR('Marge passive','Passive margin'), foreland:TR('Avant-pays','Foreland'), aquitaine:TR('Bassin aquitain','Aquitaine Basin'), fluvial:TR('Bassin fluviatile (Trias)','Fluvial basin (Triassic)'), reef:TR('Plate-forme récifale','Reef platform'), north_sea:TR('Mer du Nord','North Sea'), gulf_coast:'Gulf Coast', hydrogen:TR('Hydrogène naturel','Natural hydrogen'), helium:TR('Hélium','Helium'), permian:TR('Bassin permien','Permian Basin')};
 const MODE_NAMES = {decouverte:TR('Découverte','Discovery'), junior:TR('Géologue junior','Junior geologist'), expert:TR('Géologue senior','Senior geologist'), tp:TR('Mode TP','Practice mode'), sandbox:TR('Bac à sable','Sandbox'), expedition:TR('Grande exploration','Grand exploration'), h2he:TR('Hydrogène et hélium','Hydrogen and helium')};
 
 // =====================================================================
