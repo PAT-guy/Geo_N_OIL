@@ -26,7 +26,8 @@ const { chromium } = require('playwright'); const path = require('path');
     // 8. interface
     o.picker=!!document.querySelector('#basinPicker button[data-val="fluvial"], .tg button[data-val="fluvial"]') && !!document.querySelector('.tg button[data-val="reef"]'); o.brief=!!BASIN_BRIEFS.fluvial && !!BASIN_BRIEFS.reef; o.names=BASIN_NAMES.fluvial && BASIN_NAMES.reef;
     return o; });
-  const REF={paris:890779336,rift:1711871955,aquitaine:1811483400,foreland:158147155}; for(const [k,v] of Object.entries(REF)) ok(r.hash[k]===v,`${k} : géologie identique à avant V5.66 (${r.hash[k]})`);
+  // V5.74 : empreintes redéfinies sur la carte 16 × 16 (failles, biseau et mailles de faciès à taille fixe en km : paris et rift changent, aquitaine et avant-pays sont strictement identiques à V5.66) ; la carte 12 × 12 de référence est verrouillée par echelle_blocs.js
+  const REF={paris:-1705605264,rift:-1977088921,aquitaine:1811483400,foreland:158147155}; for(const [k,v] of Object.entries(REF)) ok(r.hash[k]===v,`${k} : géologie identique à V5.74 (${r.hash[k]})`);
   ok(r.styles.fluvial.c.fluvial===r.styles.fluvial.n,'bassin fluviatile : tous les réservoirs en faciès fluviatile ('+r.styles.fluvial.n+')'); ok(r.styles.reef.c.reef===r.styles.reef.n,'bassin récifal : tous les réservoirs en faciès récifal');
   ok(r.styles.gulf_coast.c.deltaic>0 && r.styles.permian.c.turbidite>0 && r.styles.north_sea.c.deltaic>0,'Golfe : deltaïque '+r.styles.gulf_coast.c.deltaic+', Permien : turbiditique '+r.styles.permian.c.turbidite+', mer du Nord : deltaïque '+r.styles.north_sea.c.deltaic);
   for(const [k,v] of Object.entries(r.cov)) ok(v.share>0.06 && v.share<0.65 && v.same,`géométrie ${k} : ${(v.share*100).toFixed(0)} % de la carte en corps de sable, reproductible`);
