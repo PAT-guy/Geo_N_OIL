@@ -27,7 +27,7 @@ const { chromium } = require('playwright'); const path = require('path');
     o.picker=!!document.querySelector('#basinPicker button[data-val="fluvial"], .tg button[data-val="fluvial"]') && !!document.querySelector('.tg button[data-val="reef"]'); o.brief=!!BASIN_BRIEFS.fluvial && !!BASIN_BRIEFS.reef; o.names=BASIN_NAMES.fluvial && BASIN_NAMES.reef;
     return o; });
   // V5.74 : empreintes redéfinies sur la carte 16 × 16 (failles, biseau et mailles de faciès à taille fixe en km : les quatre bassins changent) ; la carte 12 × 12 de référence est verrouillée par echelle_blocs.js
-  const REF={paris:1098325013,rift:1291137190,aquitaine:1938234215,foreland:727009234};   // V5.79 : redéfinies (plis allongés et raides) ; V5.74 : paris -1705605264, rift -1977088921, aquitaine 1243840958, foreland 1438117262
+  const REF={paris:1212275580,rift:-543123768,aquitaine:-1345041994,foreland:1786831277};   // V5.79 : redéfinies (plis allongés et raides) ; V5.74 : paris -1705605264, rift -1977088921, aquitaine 1243840958, foreland 1438117262
    for(const [k,v] of Object.entries(REF)) ok(r.hash[k]===v,`${k} : géologie identique à V5.79 (${r.hash[k]})`);
   ok(r.styles.fluvial.c.fluvial===r.styles.fluvial.n,'bassin fluviatile : tous les réservoirs en faciès fluviatile ('+r.styles.fluvial.n+')'); ok(r.styles.reef.c.reef===r.styles.reef.n,'bassin récifal : tous les réservoirs en faciès récifal');
   ok(r.styles.gulf_coast.c.deltaic>0 && r.styles.permian.c.turbidite>0 && r.styles.north_sea.c.deltaic>0,'Golfe : deltaïque '+r.styles.gulf_coast.c.deltaic+', Permien : turbiditique '+r.styles.permian.c.turbidite+', mer du Nord : deltaïque '+r.styles.north_sea.c.deltaic);

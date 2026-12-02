@@ -26,6 +26,11 @@ const { chromium } = require('playwright'); const path = require('path');
       w4.maint=true; o.pMaint=pressureFrac(w4); w4.maint=false; o.pNo=pressureFrac(w4);
       // 8. enregistrement
       const copy=JSON.parse(JSON.stringify(w4.rd)); o.save={ mb:copy.mb, N:copy.N, gg:copy.gg, ok:copy.N===w4.rd.N };
+      // 9. calibration sur un grand échantillon : le tirage de 11 puits d'une seule carte dépendait de la forme des plis (médiane de 39 à 65 % sans que le modèle change, V5.79) ; ici 6 cartes (Paris et Aquitaine), environ 300 puits à gaz dissous
+      { const oldA=[], neuA=[], medA=a=>{ a=a.slice().sort((x,y)=>x-y); return a[Math.floor(a.length/2)]; };
+        for(const bsx of ['paris','aquitaine']) for(const sdx of ['11','12','13']){ document.getElementById('geoSeed').value=sdx; menuConfig.basinType=bsx; menuConfig.seed=sdx; menuConfig.gridSize=14; menuConfig.offshore=false; labOptLaunch(); await new Promise(r=>setTimeout(r,120)); setSpeed(0);
+          blocks.filter(b=>!b.inSalt&&!b.isOffshore&&b.horizons.find(h=>h.role==='reservoir')).forEach(b=>{ const fp=fluidParams(b,false), d=driveParams(b,fp,false); if(!d.mb || d.mech!=='solgas') return; const res=b.horizons.find(h=>h.role==='reservoir'); const q0=(b.trueQuality/100)*(res.thicknessLocal||20)*PROD_BASE*METHODS.vertical.prodMult*prodSite(b); if(!(q0>0)) return; const cum=q0*40; oldA.push(Math.min(0.88, DRIVE.solgas.k*cum/(q0*60))); neuA.push(Math.min(0.88, DRIVE.solgas.k*MB_S*cum/d.N)); }); }
+        o.calib={ old:medA(oldA), neu:medA(neuA), n:oldA.length, spreadOld:Math.max(...oldA)-Math.min(...oldA), spreadNew:Math.max(...neuA)-Math.min(...neuA) }; }
       return o; });
     await ctx.close(); return o; };
   const o=await run('fr');

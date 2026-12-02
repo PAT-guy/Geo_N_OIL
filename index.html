@@ -2282,6 +2282,7 @@ let LAST_FAULTS = [], LAST_STRESS = 0;   // LAST_STRESS : azimut (radians, de 0 
 const FAULT_TRAP_A = 0.05, FAULT_TRAP_B = 0.10;   // qualité d'un piège de faille : A + B × force d'étanchéité (× min(1 ; rejet/80 m))
 // V5.79 : PLIS RÉALISTES. Avant, tous les anticlinaux étaient des cônes circulaires de 360 à 600 m de relief, donc des flancs de 2 à 5 degrés (« très plat »). Maintenant : amplitude propre à chaque bassin, plis allongés (rapport d'allongement), axes alignés perpendiculairement à la contrainte horizontale maximale (comme les vrais plis) avec un écart propre au bassin. L'aire de fermeture ne change pas (demi-axes a = portée × racine de l'allongement, b = portée / racine de l'allongement, donc a × b = portée²) : le nombre et la taille des pièges, donc la probabilité de succès, restent calibrés ; ce qui change, c'est la forme et la raideur. Amplitude plafonnée à 60 % de la profondeur de base (sinon le sommet sortirait du sol). amp : relief maximal en m ; ar : allongement ; jit : écart de l'axe à la perpendiculaire de la contrainte (rad).
 const FOLD = { paris:{amp:600,ar:[1.2,2.2],jit:.4}, aquitaine:{amp:850,ar:[1.5,3],jit:.35}, permian:{amp:750,ar:[1.5,2.5],jit:.4}, north_sea:{amp:1000,ar:[1.5,3],jit:.35}, foreland:{amp:1400,ar:[2.5,5],jit:.2}, rift:{amp:1200,ar:[2,4],jit:.25}, gulf_coast:{amp:600,ar:[1,1.6],jit:.9}, passive:{amp:720,ar:[1,2],jit:.9}, random:{amp:800,ar:[1.2,3],jit:.6}, fluvial:{amp:700,ar:[1.2,2.5],jit:.6}, reef:{amp:700,ar:[1,2],jit:.9}, hydrogen:{amp:700,ar:[1.2,2.5],jit:.6}, helium:{amp:700,ar:[1.2,2.5],jit:.6} };
+const FOLD_CREST = 0.4;   // arrondi de la crête : le cône exponentiel a une pointe, qui avec un relief de 1 000 m et plus fait un saut isolé entre le bloc de crête et ses voisins, pris pour une faille ; avec l'arrondi la pente est nulle au sommet (queue exponentielle inchangée)
 function foldRe(a, x, y){ const dx = x-a.x, dy = y-a.y, c = Math.cos(a.th), sn = Math.sin(a.th); return Math.hypot((dx*c+dy*sn)/a.ra, (-dx*sn+dy*c)/a.rb); }   // distance elliptique au centre du pli (1 = une portée)
 function generateGeology(gridSize, basinType, offshore, seed){
   ROSE_SEAL_POW = (RESOURCES[RESOURCE_BASINS[basinType]] || {}).sealPow || 1;
@@ -2441,7 +2442,7 @@ function generateGeology(gridSize, basinType, offshore, seed){
       // Structure anticlinale
       let anticlineUplift = 0;
       anticlines.forEach(a=>{
-        anticlineUplift = Math.max(anticlineUplift, a.str*Math.exp(-foldRe(a, x, y))*Math.min(a.amp, 0.6*baseDepth));
+        { const re = foldRe(a, x, y); anticlineUplift = Math.max(anticlineUplift, a.str*Math.exp(-(Math.sqrt(re*re + FOLD_CREST*FOLD_CREST) - FOLD_CREST))*Math.min(a.amp, 0.6*baseDepth)); }   // crête arrondie (V5.79)
       });
 
       // Sel
@@ -3650,6 +3651,7 @@ function predCheckHtml(b){
 // FAILLES LISIBLES (V5.32) : un saut de profondeur entre deux blocs voisins n'est une faille probable que s'il dépasse le bruit de la mesure. Le test compare le saut à l'écart-type du saut :
 // deux blocs d'un même profil 2D partagent presque la même erreur de pointé (corrélation PICK_RHO), donc leur saut est précis ; deux blocs de profils ou de méthodes différentes ont des erreurs indépendantes.
 // Seuils : z ≥ 2,5 faille probable, 1,5 ≤ z < 2,5 faille possible, et un saut d'au moins 80 m. Mesuré sur 10 cartes : l'ancien critère (saut > 120 m) ne donnait que 19 % de vraies failles parmi les alertes.
+const GS_FAULT_Z = 3;   // V5.79 : seuil de la faille probable relevé de 2,5 à 3 écarts-types (40 cartes, plis réalistes : précision 32 puis 45 % pour un rappel de 30 puis 27 %) ; les flancs raides d'un pli donnent des marches isolées que le bruit de mesure ne suffit plus à écarter
 function gsFaultTest(b1, b2, bPrev, bNext){
   const e1=b1.estimate, e2=b2.estimate; if(!e1 || !e2 || e1.depth===undefined || e2.depth===undefined) return null;
   const only2d = b => !b.well && !b.dryHole && !b.studies.some(q=>q.type==='seismic3d'||q.type==='welllog'), st2 = b => b.studies.find(q=>q.type==='seismic2d');
@@ -3659,7 +3661,7 @@ function gsFaultTest(b1, b2, bPrev, bNext){
   // V5.36 : une faille est une MARCHE, pas une rampe. Un pendage ou un entraînement donne des sauts du même ordre de bloc en bloc ; une faille donne un saut isolé, au moins deux fois plus grand que ceux de ses voisins le long de la ligne.
   // Mesure (16 cartes, 302 paires) : marche vérifiée 67 % de vraies failles, rampe 0 %, saut entre 1,5 et 2,5 écarts-types 0 %. Sans voisin mesuré on ne peut pas trancher : faille « possible » (à vérifier).
   let level = null, contrast = null;
-  if(jump>=80 && z>=2.5){ const jp = bPrev ? gsJump(bPrev, b1) : null, jq = bNext ? gsJump(b2, bNext) : null;
+  if(jump>=80 && z>=GS_FAULT_Z){ const jp = bPrev ? gsJump(bPrev, b1) : null, jq = bNext ? gsJump(b2, bNext) : null;
     if(jp!==null && jq!==null){ contrast = jump/Math.max(jp, jq, 1e-9); level = contrast>=2 ? 'probable' : null; } else level = 'possible'; }
   return { jump, sd, z, level, contrast, same2d, raised: e1.depth<e2.depth ? b1.id : b2.id, lowered: e1.depth<e2.depth ? b2.id : b1.id };
 }
