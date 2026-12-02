@@ -639,3 +639,18 @@ Constat avant : le jeu ne montrait l'âge nulle part. Il n'existait que dans les
 Affichage : étage et fourchette en Ma (« Jurassique moyen · 166 à 174 Ma ») dans le log stratigraphique de la fiche du bloc, dans l'info-bulle de la coupe et dans sa légende. Trois sources, dans l'ordre : table par identifiant pour les formations nommées des bassins (échelle stratigraphique internationale, arrondie), champ `age` des lithologies génériques (« ≈ 80 Ma »), étage cité dans le nom ou la lithologie. Une couche générique sans étage (« Grès poreux ») n'a pas d'âge propre : on n'en invente pas. Mesure : 70 % des couches des 11 bassins testés ont un âge.
 
 Défaut révélé, volontairement non corrigé : l'affichage des âges rend visibles 18 inversions d'ordre dans les colonnes (Statfjord au-dessus du Lias et charbon du Westphalien au-dessus du sel du Zechstein en mer du Nord, Zechstein sous le Carbonifère en fluviatile, Jurassique au-dessus du Crétacé inférieur en Aquitaine, Dévonien sous le Jurassique en récifal, Oligocène au-dessus du Miocène en Gulf Coast). Les corriger change la géologie générée par graine : décision laissée à Guy. `age_couches.js` fige la liste (`KNOWN_PAIRS`) et échoue sur toute nouvelle inversion.
+
+## V5.74 : un bloc = 1 km × 1 km sur toutes les cartes
+
+Constat : le bloc valait déjà 1 km² dans les calculs de volume (V5.62), mais la géologie ne suivait pas : longueur des failles, largeur et méandres des chenaux, taille des récifs, éventail deltaïque, barrière récifale, zone de biseau et portée de migration croissaient avec la carte (facteur côté/12). Un bloc ne représentait donc pas la même étendue géologique sur une carte de 12 et sur une carte de 30.
+
+Changement : toutes les tailles physiques sont fixées en cases, donc en km, sur la valeur calibrée pour la carte de 12 × 12 (constante `GEO_REF`). Failles de 2,5 à 7 cases, chenaux et récifs à largeur fixe, éventail deltaïque de 10 à 14 cases, barrière récifale de 7 à 10 cases, biseau en bande de 6 cases, portée de migration de 4,8 cases (10 cases au plus avant), mailles de faciès à taille fixe. Les corps de faciès de V5.66 (bandes, récifs) gardent la même densité par km (bandes) ou par km² (récifs). Le nombre d'anticlinaux, de failles et de diapirs suit toujours la taille de la carte comme avant (règle inchangée).
+
+Carte 12 × 12 : strictement inchangée (empreintes de qualité et de probabilité identiques sur 5 bassins × 5 graines, test `echelle_blocs.js`). Cartes plus grandes : géologie générée différente par graine (explicitement demandé par Guy). Les parties sauvegardées ne bougent pas (la sauvegarde contient les blocs, elle ne régénère rien).
+
+Effet mesuré sur la part de blocs à terre avec probabilité de succès supérieure à 0,4 (5 graines) :
+- carte 20 : Paris 5,4 % puis 3,6 %, mer du Nord 12,2 % puis 7,6 %, récifal 11,2 % puis 9,5 % ;
+- carte 30 : Paris 4,6 % puis 2,8 %, mer du Nord 4,2 % puis 6,8 %, récifal 8,2 % puis 11,5 %.
+La baisse vient surtout de la portée de migration (10 cases avant pour les grandes cartes, 4,8 maintenant : environ 20 % des blocs prometteurs). Les grandes cartes restent plus pauvres que la carte de 12 (16 % à Paris), ce qui existait déjà et vient du nombre de structures qui croît comme le côté de la carte et non comme sa surface : non corrigé, décision laissée à Guy.
+
+Tests adaptés avec justification : `facies_chenaux.js` (empreintes de géologie de la carte 16 × 16 redéfinies, cœur de récif : un anticlinal plus fort peut coiffer 2 blocs sur 35, piège de 0,53 au moins partout), `pvt_bilan_matiere.js` (le bloc 3 change avec la carte : volumes produits calculés pour passer 5 % puis 15 % sous le point de bulle). Nouveau : `echelle_blocs.js`.
