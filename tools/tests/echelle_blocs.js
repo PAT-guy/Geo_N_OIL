@@ -1,6 +1,6 @@
 // Un bloc = 1 km × 1 km sur toutes les cartes (V5.74) : les tailles physiques (éventail deltaïque, barrière récifale, chenaux) ne grandissent plus avec la carte ; la carte 12 × 12 de référence est strictement inchangée.
 const { chromium } = require('playwright'); const path = require('path');
-const REF12 = { paris:-1732802110, aquitaine:-564057136, north_sea:941208916, fluvial:594961089, reef:-507077625 };   // empreintes mesurées avant V5.74 (graines 1 à 5, carte 12 × 12, cases à terre)
+const REF12 = { paris:-2117910266, aquitaine:967208617, north_sea:359547819, fluvial:-288055224, reef:1747035789 };   // empreintes de la carte 12 × 12 (graines 1 à 5, cases à terre) redéfinies en V5.79 (plis allongés et raides ; en V5.74 : paris -1732802110, aquitaine -564057136, north_sea 941208916, fluvial 594961089, reef -507077625)
 (async()=>{ let ko=0; const ok=(c,m)=>{ if(!c){ko++; console.log('ECHEC',m);} else console.log('ok',m); };
   const br=await chromium.launch(); const pg=await br.newPage(); const errs=[]; pg.on('pageerror',e=>errs.push(e.message));
   await pg.addInitScript(()=>{try{localStorage.setItem('geoexplorer_tutorialSeen','1');localStorage.setItem('geoexplorer_played','1')}catch(e){}}); await pg.goto('file://'+path.resolve(__dirname,'../../index.html')); await pg.waitForTimeout(500);
@@ -15,7 +15,7 @@ const REF12 = { paris:-1732802110, aquitaine:-564057136, north_sea:941208916, fl
     o.rf={}; for(const g of [12,30]){ let c=0,n=0; for(let i=0;i<8;i++){ const f=makeChannelField('reef',g,'ech|'+i); for(let y=0;y<g;y++) for(let x=0;x<g;x++){ n++; if(f(x,y)>0.5) c++; } } o.rf[g]=c/n; }
     return o; });
   console.log(JSON.stringify(r));
-  for(const bs in REF12) ok(r.h[bs]===REF12[bs], 'carte 12 × 12 inchangée : '+bs);
+  for(const bs in REF12) ok(r.h[bs]===REF12[bs], 'carte 12 × 12 verrouillée (V5.79) : '+bs);
   ok(r.ext[40] <= r.ext[12]*1.35 + 2, 'éventail deltaïque : même étendue sur 12 et 40 cases ('+r.ext[12].toFixed(1)+' et '+r.ext[40].toFixed(1)+' cases)');
   ok(Math.abs(r.fl[40]-r.fl[12]) < 0.3*r.fl[12], 'largeur apparente des chenaux fluviatiles comparable sur 12 et 40 cases ('+r.fl[12].toFixed(2)+' et '+r.fl[40].toFixed(2)+' cases)');
   ok(r.rf[30] > 0.6*r.rf[12] && r.rf[30] < 1.6*r.rf[12], 'densité de récifs par km² comparable sur 12 et 30 cases ('+(r.rf[12]*100).toFixed(0)+' % et '+(r.rf[30]*100).toFixed(0)+' %)');

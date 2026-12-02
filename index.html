@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.78</title>
+<title>GeoExplorer V5.79</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -2280,6 +2280,9 @@ function faultSealCore(H, T, gouge, open){
 }
 let LAST_FAULTS = [], LAST_STRESS = 0;   // LAST_STRESS : azimut (radians, de 0 à π) de la contrainte horizontale maximale de la dernière carte générée
 const FAULT_TRAP_A = 0.05, FAULT_TRAP_B = 0.10;   // qualité d'un piège de faille : A + B × force d'étanchéité (× min(1 ; rejet/80 m))
+// V5.79 : PLIS RÉALISTES. Avant, tous les anticlinaux étaient des cônes circulaires de 360 à 600 m de relief, donc des flancs de 2 à 5 degrés (« très plat »). Maintenant : amplitude propre à chaque bassin, plis allongés (rapport d'allongement), axes alignés perpendiculairement à la contrainte horizontale maximale (comme les vrais plis) avec un écart propre au bassin. L'aire de fermeture ne change pas (demi-axes a = portée × racine de l'allongement, b = portée / racine de l'allongement, donc a × b = portée²) : le nombre et la taille des pièges, donc la probabilité de succès, restent calibrés ; ce qui change, c'est la forme et la raideur. Amplitude plafonnée à 60 % de la profondeur de base (sinon le sommet sortirait du sol). amp : relief maximal en m ; ar : allongement ; jit : écart de l'axe à la perpendiculaire de la contrainte (rad).
+const FOLD = { paris:{amp:600,ar:[1.2,2.2],jit:.4}, aquitaine:{amp:850,ar:[1.5,3],jit:.35}, permian:{amp:750,ar:[1.5,2.5],jit:.4}, north_sea:{amp:1000,ar:[1.5,3],jit:.35}, foreland:{amp:1400,ar:[2.5,5],jit:.2}, rift:{amp:1200,ar:[2,4],jit:.25}, gulf_coast:{amp:600,ar:[1,1.6],jit:.9}, passive:{amp:720,ar:[1,2],jit:.9}, random:{amp:800,ar:[1.2,3],jit:.6}, fluvial:{amp:700,ar:[1.2,2.5],jit:.6}, reef:{amp:700,ar:[1,2],jit:.9}, hydrogen:{amp:700,ar:[1.2,2.5],jit:.6}, helium:{amp:700,ar:[1.2,2.5],jit:.6} };
+function foldRe(a, x, y){ const dx = x-a.x, dy = y-a.y, c = Math.cos(a.th), sn = Math.sin(a.th); return Math.hypot((dx*c+dy*sn)/a.ra, (-dx*sn+dy*c)/a.rb); }   // distance elliptique au centre du pli (1 = une portée)
 function generateGeology(gridSize, basinType, offshore, seed){
   ROSE_SEAL_POW = (RESOURCES[RESOURCE_BASINS[basinType]] || {}).sealPow || 1;
   GS = gridSize;
@@ -2346,6 +2349,8 @@ function generateGeology(gridSize, basinType, offshore, seed){
     x: rng()*gridSize, y: rng()*gridSize,
     str: 0.6 + rng()*0.4, range: 2 + rng()*3,
   }));
+  { const fp = FOLD[basinType] || FOLD.random, fr = makeRng(seedToInt(seed+'|plis')), perp = makeRng(seedToInt(seed+'|contrainte'))()*Math.PI + Math.PI/2;
+    anticlines.forEach(a=>{ a.ar = fp.ar[0] + fr()*(fp.ar[1]-fp.ar[0]); a.amp = fp.amp*(0.75 + 0.5*fr()); a.th = perp + (fr()*2-1)*fp.jit; a.ra = a.range*Math.sqrt(a.ar); a.rb = a.range/Math.sqrt(a.ar); }); }   // V5.79
 
   // Failles
   const nFaults = Math.round((bp.fMin + Math.floor(rng()*(bp.fMax-bp.fMin+1))) * structScale);
@@ -2436,8 +2441,7 @@ function generateGeology(gridSize, basinType, offshore, seed){
       // Structure anticlinale
       let anticlineUplift = 0;
       anticlines.forEach(a=>{
-        const d = Math.hypot(x-a.x, y-a.y);
-        anticlineUplift = Math.max(anticlineUplift, a.str*Math.exp(-d/a.range)*600);
+        anticlineUplift = Math.max(anticlineUplift, a.str*Math.exp(-foldRe(a, x, y))*Math.min(a.amp, 0.6*baseDepth));
       });
 
       // Sel
@@ -2552,7 +2556,7 @@ function generateGeology(gridSize, basinType, offshore, seed){
       // Le relief suit u(d) = crête × exp(−d/portée) ; la hauteur de fermeture vaut 30 % du relief de la crête. Dedans, la qualité du piège baisse peu (jusqu'à 35 %
       // au bord) ; au-delà, les flancs ne retiennent plus rien (décroissance rapide). Avant, la qualité décroissait lentement sur toute la portée : des gisements
       // de 20 blocs et plus d'un seul tenant, sans rapport avec la taille d'une fermeture réelle.
-      const anticlineTop = anticlines.reduce((m,a)=>{ const e = (1 - Math.exp(-Math.hypot(x-a.x,y-a.y)/a.range)) / TRAP_CLOSURE_FRAC; return Math.max(m, e <= 1 ? a.str*(1 - 0.35*e) : a.str*0.65*Math.exp(-(e-1)*2.5)); }, 0);
+      const anticlineTop = anticlines.reduce((m,a)=>{ const e = (1 - Math.exp(-foldRe(a, x, y))) / TRAP_CLOSURE_FRAC; return Math.max(m, e <= 1 ? a.str*(1 - 0.35*e) : a.str*0.65*Math.exp(-(e-1)*2.5)); }, 0);
       // Piège stratigraphique par biseau : une bande étroite où le réservoir s'amincit sans disparaître (pinchT autour de 0,3), pas toute la rampe d'amincissement.
       const pinchTrap = (pinchT > 0.12 && pinchT < 0.9) ? 0.7*Math.exp(-Math.pow((pinchT-0.3)/0.14, 2)) : 0;
       const saltFlank = inSalt ? 0 : saltRing;

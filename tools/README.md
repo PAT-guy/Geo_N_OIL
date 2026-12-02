@@ -708,3 +708,19 @@ Changements :
 Le mini-jeu des diagraphies appelle `wellLogHtml(b)` sans options : il garde le croisement habituel, sans curseur ni PHID, quel que soit l'état des boutons de la fiche.
 
 Limites : pas de courbe caliper dans le log affiché (elle n'existe que dans les questions du mini-jeu), donc le curseur ne peut pas signaler un trou éboulé ; PHID utilise un fluide à 1,00 g/cc. Non fait, à proposer : sismogramme synthétique (impédance RHOB × vitesse du sonique) pour caler le log sur la sismique, diagramme croisé densité-neutron (abaque de lithologie). Test : `rhob_diagraphies.js`.
+
+## V5.79 : plis réalistes (piste 2 de Guy)
+
+Demande : « ça me paraît très plat », après la mesure de V5.74 (pendage médian de 1,5 à 4° entre blocs voisins, p90 de 4 à 13°) : tous les anticlinaux étaient des cônes circulaires de 360 à 600 m de relief.
+
+Changements (fonction `generateGeology`, constante `FOLD`) :
+1. Amplitude propre à chaque bassin (relief maximal) : Paris 600 m (reste plat, c'est réaliste), Permien 750, Aquitaine 850, mer du Nord 1 000, rift 1 200, avant-pays 1 400, Gulf Coast 600, marge passive 720, autres 700 à 800. Tirée à ± 25 % par pli, plafonnée à 60 % de la profondeur de base.
+2. Plis allongés : rapport d'allongement par bassin (Paris 1,2 à 2,2 ; avant-pays 2,5 à 5 ; rift 2 à 4 ; Gulf Coast 1 à 1,6), demi-axes a = portée × racine de l'allongement et b = portée / racine de l'allongement.
+3. Axes alignés : perpendiculaires à la contrainte horizontale maximale de la carte (celle des failles ouvertes, V5.39), avec un écart propre au bassin (avant-pays ± 0,2 rad, rift ± 0,25, Paris ± 0,4, Gulf Coast ± 0,9).
+L'aire de fermeture ne change pas (a × b = portée²) et le tirage principal n'est pas décalé (les paramètres de forme sont tirés sur un flux à part : centres, forces et portées des anticlinaux identiques à V5.78, test `plis_realistes.js`). La probabilité de succès reste calibrée : part des blocs à plus de 0,4 de probabilité à Paris, carte 12 × 12, 5 graines : 0,163 avant, 0,160 après.
+
+Mesures (carte 20 × 20, à terre, 4 graines, pendage entre blocs voisins, médiane / p90 / maximum) : avant-pays 2,5 / 5,8 / 21,5° puis 4,1 / 11,3 / 29,5° ; rift 2,3 / 6,5 / 32,7° puis 2,7 / 8,8 / 35,6° ; mer du Nord 2,5 / 6,0 / 30,5° puis 3,1 / 8,6 / 29,9° ; Aquitaine 2,4 / 6,0 / 27,8° puis 2,8 / 7,5 / 28,5° ; Paris 1,8 / 5,1 / 18,5° puis 1,8 / 4,7 / 17,8°.
+
+Effet d'équilibrage, mesuré avec le robot (`sim_equilibrage.js expert 120 base`, un bassin à la fois) : un relief plus grand rend la structure plus lisible par la gravimétrie et la sismique, donc le joueur automatique choisit de meilleures cibles (probabilité vraie moyenne des forages : avant-pays 0,37 puis 0,44, rift 0,30 puis 0,36). Victoires : avant-pays 49 % puis 68 %, rift 37 % puis 52 % ; mélange de bassins Expert 60 parties 30 puis 33 victoires, Junior 41 puis 41, Paris 30 puis 26 sur 40 (bruit). Les bassins plissés sont donc plus faciles à lire : à rééquilibrer (prix de la sismique, bruit structural) si l'avant-pays paraît trop simple.
+
+Tests : `plis_realistes.js` (nouveau) ; empreintes redéfinies dans `echelle_blocs.js` (carte 12 × 12) et `facies_chenaux.js` (carte 16 × 16), la forme des plis change la profondeur et donc la géologie de toutes les cartes par graine (explicitement demandé). Les parties sauvegardées ne bougent pas.
