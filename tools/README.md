@@ -631,3 +631,11 @@ Faux signal par mode et difficulté (`seis3dFalseRate`). Base : Découverte 5 %,
 Gravimétrie à deux niveaux (`gravPeak`). Un « haut structural » (position au-dessus de 0,2) est large ; un « sommet gravimétrique » est le bloc le plus haut de son voisinage de 5 × 5 blocs. Mesure : un haut sur 3 à 4 est un piège utile, un sommet sur 2 (40 à 49 % sur 3 × 3, 47 à 59 % sur 5 × 5, hors Rift où les failles dominent). Une pastille s'ajoute sur les sommets (fiche du bloc, info-bulle) ; les hauts gardent leur libellé. Glossaire : « Fermeture et point de fuite » et « Haut large et sommet ».
 
 Test : `zone_3d.js` (préréglages par mode et difficulté, outil, deux clics, limite 6 × 6, prix dépensé, absence de 2D préalable, carte et courbes, fermeture synthétique, surface inclinée, fiche, 3D et sélection par clic, zones retrouvées, réouverture sans coût, gravimétrie à deux niveaux).
+
+## V5.73 : âge des couches
+
+Constat avant : le jeu ne montrait l'âge nulle part. Il n'existait que dans les noms (« Grès du Trias ») et dans un champ numérique `age` de quelques lithologies génériques, utilisé pour éviter les incohérences (roche-mère plus jeune que sa couverture), jamais affiché.
+
+Affichage : étage et fourchette en Ma (« Jurassique moyen · 166 à 174 Ma ») dans le log stratigraphique de la fiche du bloc, dans l'info-bulle de la coupe et dans sa légende. Trois sources, dans l'ordre : table par identifiant pour les formations nommées des bassins (échelle stratigraphique internationale, arrondie), champ `age` des lithologies génériques (« ≈ 80 Ma »), étage cité dans le nom ou la lithologie. Une couche générique sans étage (« Grès poreux ») n'a pas d'âge propre : on n'en invente pas. Mesure : 70 % des couches des 11 bassins testés ont un âge.
+
+Défaut révélé, volontairement non corrigé : l'affichage des âges rend visibles 18 inversions d'ordre dans les colonnes (Statfjord au-dessus du Lias et charbon du Westphalien au-dessus du sel du Zechstein en mer du Nord, Zechstein sous le Carbonifère en fluviatile, Jurassique au-dessus du Crétacé inférieur en Aquitaine, Dévonien sous le Jurassique en récifal, Oligocène au-dessus du Miocène en Gulf Coast). Les corriger change la géologie générée par graine : décision laissée à Guy. `age_couches.js` fige la liste (`KNOWN_PAIRS`) et échoue sur toute nouvelle inversion.

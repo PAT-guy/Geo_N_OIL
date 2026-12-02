@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.72</title>
+<title>GeoExplorer V5.73</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -6835,7 +6835,7 @@ function renderGeoPanel(b){
       const roleColor={reservoir:'var(--amber)',source:'#a855f7',seal:'var(--blue)',overburden:'var(--muted)',basement:'#604020',neutral:'var(--muted)'}[h.role]||'var(--muted)';
       html+=`<div style="display:flex;gap:8px;align-items:center;padding:4px 0;border-bottom:1px solid rgba(36,48,64,.5);font-size:12.5px;">
         <div style="width:10px;height:10px;background:${h.col};border-radius:1px;flex-shrink:0;"></div>
-        <div style="flex:1;"><span style="color:${roleColor};">${h.name}</span><br>
+        <div style="flex:1;"><span style="color:${roleColor};">${h.name}</span>${layerAgeText(h) ? `<span style="color:var(--muted);"> · ${layerAgeText(h)}</span>` : ''}<br>
           <span style="color:var(--muted);">${Math.round(h.topEst||h.top)}m : ${Math.round((h.topEst||h.top)+(h.thicknessLocal||h.thickness))}m · φ ${(h.porosityEst||h.porosity).toFixed(0)}%${showsHC?' · <span style="color:var(--amber);">🛢 shows HC</span>':''}</span>
         </div>
         <div style="font-size:12.5px;color:${roleColor};text-transform:uppercase;letter-spacing:.5px;">${h.role}</div>
@@ -7130,7 +7130,7 @@ function wellLogHtml(b){
   g.H.forEach(h=>{
     const th = h.thicknessLocal ?? h.thickness;
     const y1 = ys(h.top), y2 = ys(Math.min(g.z1, h.top+th));
-    s += `<rect x="${left}" y="${y1.toFixed(1)}" width="${strip}" height="${Math.max(0.6,y2-y1).toFixed(1)}" fill="${h.col}" stroke="var(--line)" stroke-width="0.3"><title>${h.name}${TR(' : ',': ')}${Math.round(h.top)}${TR(' à ',' to ')}${Math.round(h.top+th)} m</title></rect>`;
+    s += `<rect x="${left}" y="${y1.toFixed(1)}" width="${strip}" height="${Math.max(0.6,y2-y1).toFixed(1)}" fill="${h.col}" stroke="var(--line)" stroke-width="0.3"><title>${h.name}${layerAgeText(h) ? ' (' + layerAgeText(h) + ')' : ''}${TR(' : ',': ')}${Math.round(h.top)}${TR(' à ',' to ')}${Math.round(h.top+th)} m</title></rect>`;
     { const f = figureOf(h); if(f) s += `<rect x="${left}" y="${y1.toFixed(1)}" width="${strip}" height="${Math.max(0.6,y2-y1).toFixed(1)}" fill="url(#fig-${f}${figIsDark(h.col)?'-l':''})" opacity=".9" pointer-events="none"/>`; }
   });
   // croisement densité-neutron (jaune quand le neutron lit moins que la densité : signature du gaz)
@@ -8869,7 +8869,7 @@ function renderSection(){
       overburden:'Overburden',neutral:'Neutre',basement:'Socle'}[layer.role]||'';
     legendHtml += `<div class="sl-item">
       ${figSwatch(layer)}
-      <span style="color:var(--muted);">${layer.name}<span style="color:var(--muted);font-size:12px;"> (${roleLabel})</span></span>
+      <span style="color:var(--muted);">${layer.name}<span style="color:var(--muted);font-size:12px;"> (${roleLabel}${layerAgeText(layer) ? ' · ' + layerAgeText(layer) : ''})</span></span>
     </div>`;
   });
   if(LAB_ON) legendHtml = `<div style="width:100%;"><div style="display:flex;align-items:center;gap:6px;font-size:12.5px;"><span style="color:#b2182b;">${TR(`− l'impédance diminue`,`− impedance decreases`)}</span><span style="flex:1;max-width:160px;height:9px;border:1px solid var(--line);background:linear-gradient(90deg,#b2182b,#f7f4ec,#2166ac);"></span><span style="color:#2166ac;">${TR(`+ elle augmente`,`+ it increases`)}</span></div>
@@ -9405,6 +9405,43 @@ const FIG_RULES = [
   [/grès|sable|arénite|arkose|turbidit|siltite|silt/i, 'sandstone'],
   [/argil|schist|shale|argilite|boue|claystone/i, 'shale'],
 ];
+// V5.73 : AGE DES COUCHES. Trois sources, dans l'ordre : (1) table par identifiant pour les formations nommées des bassins (âges de l'échelle stratigraphique internationale, arrondis), (2) champ numérique `age` des lithologies génériques, (3) étage cité dans le nom ou la lithologie. Une couche générique sans étage (« Grès poreux ») n'a pas d'âge : on n'en invente pas.
+const STAGES = [   // [motif, nom fr, nom en, début Ma (base), fin Ma (toit)] : du plus précis au plus général
+  [/callovo-oxford/i,'Callovien-Oxfordien','Callovian-Oxfordian',157,166],[/oxfordien/i,'Oxfordien','Oxfordian',157,164],[/bathonien/i,'Bathonien','Bathonian',166,168],[/bajocien/i,'Bajocien','Bajocian',168,171],[/toarcien/i,'Toarcien','Toarcian',174,183],[/kimmeridge|kimmeridg/i,'Kimméridgien','Kimmeridgian',152,157],
+  [/holoc[eè]ne|récent/i,'Holocène','Holocene',0,0.012],[/pl[ée]istoc[eè]ne/i,'Pléistocène','Pleistocene',0.012,2.6],[/pliocène/i,'Pliocène','Pliocene',2.6,5.3],[/miocène/i,'Miocène','Miocene',5.3,23],[/oligocène/i,'Oligocène','Oligocene',23,34],[/éocène/i,'Éocène','Eocene',34,56],[/paléocène/i,'Paléocène','Paleocene',56,66],
+  [/cénozoïque/i,'Cénozoïque','Cenozoic',0,66],[/tertiaire/i,'Tertiaire','Tertiary',2.6,66],[/quaternaire|glaciaire|glacio|loess|limon/i,'Quaternaire','Quaternary',0,2.6],
+  [/crétacé supérieur|upper cretaceous/i,'Crétacé supérieur','Late Cretaceous',66,100],[/crétacé moyen|middle cretaceous/i,'Crétacé moyen','Mid Cretaceous',100,113],[/crétacé inférieur|lower cretaceous/i,'Crétacé inférieur','Early Cretaceous',113,145],[/crétacé|cretaceous/i,'Crétacé','Cretaceous',66,145],
+  [/dogger|jurassique moyen|middle jurassic/i,'Jurassique moyen','Middle Jurassic',161,175],[/jurassique supérieur|upper jurassic/i,'Jurassique supérieur','Late Jurassic',145,161],[/lias|jurassique inférieur|lower jurassic/i,'Jurassique inférieur','Early Jurassic',175,201],[/jurassique|jurassic/i,'Jurassique','Jurassic',145,201],
+  [/trias supérieur|upper triassic|keuper/i,'Trias supérieur','Late Triassic',201,237],[/trias inférieur|lower triassic/i,'Trias inférieur','Early Triassic',247,252],[/trias|triassic/i,'Trias','Triassic',201,252],
+  [/permien supérieur|upper permian|zechstein|ochoan/i,'Permien supérieur','Late Permian',252,260],[/permien moyen|middle permian/i,'Permien moyen','Middle Permian',260,273],[/rotliegend/i,'Permien inférieur','Early Permian',273,299],[/permien|permian/i,'Permien','Permian',252,299],
+  [/mississippien/i,'Carbonifère inférieur','Early Carboniferous',323,359],[/carbonifère supérieur|upper carboniferous|westphalien|houill/i,'Carbonifère supérieur','Late Carboniferous',299,323],[/carbonifère|carboniferous/i,'Carbonifère','Carboniferous',299,359],
+  [/dévonien|devonian/i,'Dévonien','Devonian',359,419],[/néoprotérozoïque|neoproterozoic/i,'Néoprotérozoïque','Neoproterozoic',539,1000],[/protérozoïque|proterozoic/i,'Protérozoïque','Proterozoic',539,2500],[/archéen|archean/i,'Archéen','Archean',2500,4000],[/paléozoïque|paleozoic/i,'Paléozoïque','Paleozoic',252,539],
+];
+const STRAT_AGE_BY_ID = {   // formations nommées : étage et fourchette en Ma
+  par_oolithe:[168,166,'Bathonien','Bathonian'], par_calloxf:[166,157,'Callovien-Oxfordien','Callovian-Oxfordian'], par_oxf:[164,157,'Oxfordien','Oxfordian'], par_dolomie:[175,161,'Jurassique moyen (Dogger)','Middle Jurassic (Dogger)'], par_calc_frac:[175,161,'Jurassique moyen (Dogger)','Middle Jurassic (Dogger)'], par_bajocien:[171,168,'Bajocien','Bajocian'], par_toarcien:[183,174,'Toarcien','Toarcian'], par_tert:[66,2.6,'Tertiaire','Tertiary'], par_socle:[360,300,'Socle hercynien','Hercynian basement'], par_granit:[360,300,'Socle hercynien','Hercynian basement'],
+  prm_ogallala:[12,2,'Miocène-Pliocène','Miocene-Pliocene'], prm_dockum:[237,201,'Trias supérieur','Late Triassic'], prm_salado:[260,252,'Permien supérieur (Ochoan)','Late Permian (Ochoan)'], prm_castile:[260,252,'Permien supérieur (Ochoan)','Late Permian (Ochoan)'], prm_rustler:[260,252,'Permien supérieur (Ochoan)','Late Permian (Ochoan)'], prm_rustler_a:[260,252,'Permien supérieur (Ochoan)','Late Permian (Ochoan)'], prm_cherry:[273,260,'Permien moyen (Guadalupien)','Middle Permian (Guadalupian)'], prm_brushy:[273,260,'Permien moyen (Guadalupien)','Middle Permian (Guadalupian)'], prm_bellcanyon:[273,260,'Permien moyen (Guadalupien)','Middle Permian (Guadalupian)'], prm_bonespring:[283,273,'Permien inférieur (Léonardien)','Early Permian (Leonardian)'], prm_avalon:[283,273,'Permien inférieur (Léonardien)','Early Permian (Leonardian)'], prm_wolfcamp:[299,283,'Permien inférieur (Wolfcampien)','Early Permian (Wolfcampian)'], prm_barnett:[359,323,'Mississippien','Mississippian'],
+  ns_kimm:[157,152,'Kimméridgien','Kimmeridgian'], ns_draupne:[157,145,'Jurassique supérieur','Late Jurassic'], ns_brent:[174,166,'Jurassique moyen','Middle Jurassic'], ns_fulmar:[163,152,'Jurassique supérieur','Late Jurassic'], ns_dunlin:[199,174,'Jurassique inférieur','Early Jurassic'], ns_drake:[191,183,'Jurassique inférieur (Pliensbachien-Toarcien)','Early Jurassic (Pliensbachian-Toarcian)'], ns_statfjord:[210,199,'Trias supérieur-Jurassique inférieur','Late Triassic-Early Jurassic'], ns_skagerrak:[247,201,'Trias','Triassic'], ns_cenozoic:[66,0,'Cénozoïque','Cenozoic'], ns_glacio:[2.6,0,'Quaternaire','Quaternary'], ns_socle:[490,390,'Socle calédonien','Caledonian basement'],
+  aq_landes:[5.3,0,'Plio-Quaternaire','Plio-Quaternary'], aq_calc_tert:[56,23,'Éocène-Oligocène','Eocene-Oligocene'], aq_keuper:[237,201,'Trias supérieur (Keuper)','Late Triassic (Keuper)'], aq_keuper_mix:[237,201,'Trias supérieur (Keuper)','Late Triassic (Keuper)'], aq_socle:[360,300,'Socle hercynien','Hercynian basement'],
+  fl_loess:[2.6,0,'Quaternaire','Quaternary'], fl_keup_arg:[237,201,'Trias supérieur (Keuper)','Late Triassic (Keuper)'], fl_statfjord:[210,199,'Trias supérieur-Jurassique inférieur','Late Triassic-Early Jurassic'], fl_toarc:[183,174,'Toarcien','Toarcian'], fl_keuper:[237,201,'Trias supérieur (Keuper)','Late Triassic (Keuper)'], fl_socle:[360,300,'Socle hercynien','Hercynian basement'],
+  rf_glac:[2.6,0,'Quaternaire','Quaternary'], rf_marne_sup:[359,323,'Mississippien','Mississippian'], rf_shale_ireton:[383,372,'Dévonien supérieur (Frasnien)','Late Devonian (Frasnian)'], rf_lagon:[393,372,'Dévonien','Devonian'], rf_dolo_t:[393,372,'Dévonien','Devonian'], rf_sel:[393,383,'Dévonien moyen','Middle Devonian'], rf_evap:[393,383,'Dévonien moyen','Middle Devonian'],
+  gc_pleisto:[2.6,0.012,'Pléistocène','Pleistocene'], gc_holo:[0.012,0,'Holocène','Holocene'], gc_plio:[5.3,2.6,'Pliocène','Pliocene'], gc_plio2:[5.3,2.6,'Pliocène','Pliocene'], gc_olig_shale:[34,23,'Oligocène','Oligocene'], gc_austin:[89,83,'Crétacé supérieur (Coniacien-Santonien)','Late Cretaceous (Coniacian-Santonian)'], gc_smackover:[163,157,'Oxfordien','Oxfordian'], gc_smack_ls:[163,157,'Oxfordien','Oxfordian'], gc_haynesville:[157,152,'Kimméridgien','Kimmeridgian'], gc_eagleford:[94,90,'Crétacé supérieur (Cénomanien-Turonien)','Late Cretaceous (Cenomanian-Turonian)'], gc_louann:[166,163,'Jurassique moyen (Callovien)','Middle Jurassic (Callovian)'], gc_norphlet:[163,157,'Oxfordien','Oxfordian'], gc_socle:[250,200,'Socle de rift (ouverture triasique)','Rift basement (Triassic opening)'],
+  h2_alluv:[0.012,0,'Holocène','Holocene'], h2_silt:[1000,539,'Néoprotérozoïque','Neoproterozoic'], h2_gres:[1000,539,'Néoprotérozoïque','Neoproterozoic'], h2_argil:[2500,539,'Protérozoïque','Proterozoic'], h2_dolo:[2500,539,'Protérozoïque','Proterozoic'], he_karoo:[300,180,'Carbonifère-Jurassique (Karoo)','Carboniferous-Jurassic (Karoo)'], he_silt:[539,252,'Paléozoïque','Paleozoic'], he_granite:[3000,2500,'Archéen','Archean'], he_gneiss:[3500,2500,'Archéen','Archean'], he_craton:[3500,2500,'Archéen','Archean'],
+};
+const PERIODS = [[0,2.6,'Quaternaire','Quaternary'],[2.6,23,'Néogène','Neogene'],[23,66,'Paléogène','Paleogene'],[66,145,'Crétacé','Cretaceous'],[145,201,'Jurassique','Jurassic'],[201,252,'Trias','Triassic'],[252,299,'Permien','Permian'],[299,359,'Carbonifère','Carboniferous'],[359,419,'Dévonien','Devonian'],[419,539,'Paléozoïque ancien','Early Paleozoic'],[539,2500,'Protérozoïque','Proterozoic']];
+function layerAge(l){
+  if(!l) return null;
+  const t = STRAT_AGE_BY_ID[l.id]; if(t) return { from:t[0], to:t[1], fr:t[2], en:t[3] };
+  if(typeof l.age === 'number'){ const pr = PERIODS.find(q=>l.age>=q[0] && l.age<q[1]) || PERIODS[PERIODS.length-1]; return { from:l.age, to:l.age, fr:pr[2], en:pr[3], approx:true }; }
+  const txt = FRN(l.name||'') + ' ' + FRN(l.lith||'');
+  for(const st of STAGES) if(st[0].test(txt)) return { from:st[4], to:st[3], fr:st[1], en:st[2] };
+  return null;
+}
+function ageFmtMa(x){ return x>=10 ? String(Math.round(x)) : x>=1 ? x.toFixed(1).replace('.',DEC) : x>0 ? x.toFixed(2).replace('.',DEC) : '0'; }
+function layerAgeText(l){   // « Jurassique moyen · 161 à 175 Ma » ; '' quand la couche n'a pas d'âge propre
+  const a = layerAge(l); if(!a) return '';
+  const lo = Math.min(a.from, a.to), hi = Math.max(a.from, a.to), name = TR(a.fr, a.en);
+  return a.approx ? `${name} · ≈ ${ageFmtMa(hi)} Ma` : `${name} · ${hi===lo ? '≈ '+ageFmtMa(hi) : TR(`${ageFmtMa(lo)} à ${ageFmtMa(hi)}`,`${ageFmtMa(lo)} to ${ageFmtMa(hi)}`)} Ma`;
+}
 function figureOf(layer){
   if(!layer) return null;
   for(const field of [FRN(layer.name)||'', FRN(layer.lith)||'']){
