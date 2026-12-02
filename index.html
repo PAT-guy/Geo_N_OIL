@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.76</title>
+<title>GeoExplorer V5.77</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -3772,6 +3772,47 @@ function lmDT(N, inside){   // distance (chanfrein 1 ; 1,41) au plus proche pixe
   return dt;
 }
 // V5.76 : lmBuild est coupée en lmStruct (grains, pores, ciment, argile, réseau relié : tout ce qui ne dépend pas de la résolution de l'écoulement) et lmFinish (pression et flux, fluides, statistiques). La recherche de la rugosité (lmOpen) n'a besoin que de la structure, et la structure retenue n'est plus reconstruite.
+// V5.77 : PRÉCONDITIONNEUR MULTIGRILLE PAR AGRÉGATION pour le laplacien pondéré du réseau relié (matrice symétrique définie positive, M-matrice). Grille grossière : agrégats de 4 pixels au plus (deux appariements successifs sur le couplage le plus fort), opérateur grossier de Galerkin, lissage de Gauss-Seidel avant (aller) et après (retour) pour que le cycle reste symétrique, résolution exacte (Cholesky dense) sous 120 inconnues. Utilisé dans le gradient conjugué : la longueur des chemins du réseau, qui impose des milliers d'itérations à un gradient conjugué simple, est traitée par les niveaux grossiers.
+function lmAmgBuild(n, ptr, col, val, diag){
+  const levels = []; let cur = { n, ptr, col, val, diag };
+  const pairwise = L=>{   // apparie chaque nœud avec son voisin libre le plus fortement couplé
+    const agg = new Int32Array(L.n).fill(-1); let nc = 0;
+    for(let u=0;u<L.n;u++){ if(agg[u]>=0) continue; let best = -1, bw = 0; for(let o=L.ptr[u];o<L.ptr[u+1];o++){ const v = L.col[o]; if(v!==u && agg[v]<0 && -L.val[o] > bw){ bw = -L.val[o]; best = v; } }
+      agg[u] = nc; if(best>=0) agg[best] = nc; nc++; }
+    return { agg, nc };
+  };
+  const galerkin = (L, agg, nc)=>{
+    const mem = new Int32Array(nc+1); for(let u=0;u<L.n;u++) mem[agg[u]+1]++; for(let i=0;i<nc;i++) mem[i+1] += mem[i];
+    const fill = mem.slice(0, nc), order = new Int32Array(L.n); for(let u=0;u<L.n;u++) order[fill[agg[u]]++] = u;
+    const mark = new Int32Array(nc).fill(-1), acc = new Float64Array(nc), ptrC = new Int32Array(nc+1), colC = [], valC = [], dC = new Float64Array(nc);
+    for(let I=0;I<nc;I++){ const touched = []; let dI = 0;
+      for(let m=mem[I];m<mem[I+1];m++){ const u = order[m]; dI += L.diag[u];
+        for(let o=L.ptr[u];o<L.ptr[u+1];o++){ const J = agg[L.col[o]]; if(J===I) dI += L.val[o]; else { if(mark[J]!==I){ mark[J] = I; acc[J] = 0; touched.push(J); } acc[J] += L.val[o]; } } }
+      dC[I] = dI; touched.sort((a,b)=>a-b); for(const J of touched){ colC.push(J); valC.push(acc[J]); } ptrC[I+1] = colC.length; }
+    return { n:nc, ptr:ptrC, col:Int32Array.from(colC), val:Float64Array.from(valC), diag:dC };
+  };
+  while(cur.n > 120){
+    const a1 = pairwise(cur), c1 = galerkin(cur, a1.agg, a1.nc), a2 = pairwise(c1), c2 = galerkin(c1, a2.agg, a2.nc);
+    const agg = new Int32Array(cur.n); for(let u=0;u<cur.n;u++) agg[u] = a2.agg[a1.agg[u]];
+    if(c2.n >= cur.n*0.9) break;   // plus de coarsening utile
+    levels.push({ ...cur, agg }); cur = c2; }
+  // plus grossier : Cholesky dense
+  const nn = cur.n, Ad = new Float64Array(nn*nn); for(let u=0;u<nn;u++){ Ad[u*nn+u] = cur.diag[u]; for(let o=cur.ptr[u];o<cur.ptr[u+1];o++) Ad[u*nn+cur.col[o]] += cur.val[o]; }
+  for(let j=0;j<nn;j++){ let d = Ad[j*nn+j]; for(let k=0;k<j;k++) d -= Ad[j*nn+k]*Ad[j*nn+k]; d = Math.sqrt(Math.max(d,1e-300)); Ad[j*nn+j] = d;
+    for(let i=j+1;i<nn;i++){ let v = Ad[i*nn+j]; for(let k=0;k<j;k++) v -= Ad[i*nn+k]*Ad[j*nn+k]; Ad[i*nn+j] = v/d; } }
+  levels.push({ ...cur, agg:null, chol:Ad });
+  const work = levels.map(L=>({ x:new Float64Array(L.n), b:new Float64Array(L.n), r:new Float64Array(L.n) }));
+  const gs = (L, x, b, fwd)=>{ if(fwd) for(let u=0;u<L.n;u++){ let sum = b[u]; for(let o=L.ptr[u];o<L.ptr[u+1];o++) sum -= L.val[o]*x[L.col[o]]; x[u] = sum/L.diag[u]; } else for(let u=L.n-1;u>=0;u--){ let sum = b[u]; for(let o=L.ptr[u];o<L.ptr[u+1];o++) sum -= L.val[o]*x[L.col[o]]; x[u] = sum/L.diag[u]; } };
+  const cycle = k=>{ const L = levels[k], w = work[k], x = w.x, b = w.b;
+    if(!L.agg){ const nn2 = L.n, c = L.chol; for(let i=0;i<nn2;i++){ let v = b[i]; for(let j=0;j<i;j++) v -= c[i*nn2+j]*x[j]; x[i] = v/c[i*nn2+i]; } for(let i=nn2-1;i>=0;i--){ let v = x[i]; for(let j=i+1;j<nn2;j++) v -= c[j*nn2+i]*x[j]; x[i] = v/c[i*nn2+i]; } return; }
+    x.fill(0); gs(L, x, b, true);
+    const r = w.r; for(let u=0;u<L.n;u++){ let sum = b[u] - L.diag[u]*x[u]; for(let o=L.ptr[u];o<L.ptr[u+1];o++) sum -= L.val[o]*x[L.col[o]]; r[u] = sum; }
+    const wn = work[k+1]; wn.b.fill(0); for(let u=0;u<L.n;u++) wn.b[L.agg[u]] += r[u];
+    cycle(k+1);
+    const xc = wn.x, ov = 1.6; for(let u=0;u<L.n;u++) x[u] += ov*xc[L.agg[u]];   // sur-correction : l'interpolation constante par morceaux sous-estime la correction
+    gs(L, x, b, false); };
+  return { apply:(rv, zv)=>{ work[0].b.set(rv); cycle(0); zv.set(work[0].x); }, levels:levels.map(L=>L.n) };
+}
 function lmStruct(P){
   const N = P.N ?? 320, n2 = N*N, gsz = P.gsz ?? 30, TW = P.tw ?? 0.15, cells = Math.ceil(N/gsz)+2, M = cells+1, rng = makeRng(seedToInt(P.seedKey)), seeds = [];
   for(let j=-1;j<cells;j++) for(let i=-1;i<cells;i++){ const r = clamp(gsz/2*Math.exp(P.sort*gauss(rng)), gsz*0.25, gsz*0.9); seeds.push({ x:(i+0.5)*gsz+(rng()-.5)*gsz*0.5, y:(j+0.5)*gsz+(rng()-.5)*gsz*0.5, r, tint:rng() }); }
@@ -3812,15 +3853,37 @@ function lmFinish(P, st){
   const { N, n2, S, gid, seeds, dd, mm, span, nPore, nSpan, nc } = st, gsz = P.gsz ?? 30, DX = [-1,1,0,0,-1,-1,1,1], DY = [0,0,-1,1,-1,1,-1,1];
   // écoulement : pression 1 à gauche, 0 à droite, flux nul sur les grains (Gauss-Seidel sur-relaxé ; diagonales de poids 0,5)
   const WT = [1,1,1,1,0.5,0.5,0.5,0.5], pr = new Float32Array(n2); for(let q=0;q<n2;q++) if(span[q]){ const x=q%N; pr[q] = x<=3 ? 1 : x>=N-4 ? 0 : 1 - (x-3)/(N-7); }
-  // pixels du réseau relié (ordre de lecture) ; pour ceux de la zone calculée (x de 4 à N-5), voisins du réseau précalculés dans l'ordre des 8 directions
+  // V5.77 : GRADIENT CONJUGUÉ. La relaxation de Gauss-Seidel (600 itérations) n'avait pas convergé dans les roches serrées : la conductance relative changeait de 4 à 30 % entre 400 et 600 itérations. On résout maintenant le système linéaire exact (laplacien pondéré du réseau relié : pression imposée dans les bandes de 4 pixels des bords gauche et droit, flux nul sur les grains) par gradient conjugué préconditionné par un multigrille d'agrégation, en double précision, jusqu'à un résidu relatif de 1e-8.
   const spAll = []; for(let q=0;q<n2;q++) if(span[q]) spAll.push(q);
-  const upd = [], nbq = [], nbw = [], nbn = [], nbcnt = [];
-  for(const q of spAll){ const x=q%N, y=(q-x)/N; if(x<4 || x>=N-4) continue; let cnt=0, m=0; const base = nbq.length;
-    for(let k=0;k<8;k++){ const yy=y+DY[k]; if(yy<0||yy>=N) continue; const qq=yy*N+x+DX[k]; if(span[qq]){ nbq.push(qq); nbw.push(WT[k]); cnt+=WT[k]; m++; } }
-    if(!cnt) continue; upd.push(q); nbn.push(m); nbcnt.push(cnt); }
-  const Nu = upd.length, qa = Int32Array.from(upd), qn = Int32Array.from(nbn), qc = Float64Array.from(nbcnt), nq = Int32Array.from(nbq), nw = Float64Array.from(nbw);
-  for(let it=0; it<(P.iters ?? 600); it++){ let dmax = 0, o = 0; for(let u=0;u<Nu;u++){ const q = qa[u], m = qn[u]; let sum = 0; for(let k=0;k<m;k++,o++) sum += nw[o]*pr[nq[o]];
-      const nv2 = pr[q] + 1.8*(sum/qc[u] - pr[q]); const dd2 = Math.abs(nv2-pr[q]); if(dd2>dmax) dmax = dd2; pr[q] = nv2; } if(dmax<1e-5) break; }
+  const idx = new Int32Array(n2).fill(-1), unk = [];
+  for(const q of spAll){ const x=q%N, y=(q-x)/N; if(x<4 || x>=N-4) continue; let has = false;
+    for(let k=0;k<8;k++){ const yy=y+DY[k]; if(yy<0||yy>=N) continue; if(span[yy*N+x+DX[k]]){ has = true; break; } }
+    if(has){ idx[q] = unk.length; unk.push(q); } }
+  const Nu = unk.length; let cgIter = 0, cgRes = 0, cgLevels = null;
+  if(Nu>0 && (P.iters ?? 600) > 0){
+    const ptr = new Int32Array(Nu+1), col = [], wt = [], diag = new Float64Array(Nu), b = new Float64Array(Nu);
+    for(let u=0;u<Nu;u++){ const q = unk[u], x = q%N, y = (q-x)/N;
+      for(let k=0;k<8;k++){ const yy=y+DY[k]; if(yy<0||yy>=N) continue; const qq = yy*N+x+DX[k]; if(!span[qq]) continue; diag[u] += WT[k];
+        if(idx[qq]>=0){ col.push(idx[qq]); wt.push(WT[k]); } else b[u] += WT[k]*pr[qq]; }   // voisin imposé (bande de bord) : passe au second membre
+      ptr[u+1] = col.length; }
+    const cj = Int32Array.from(col), cw = Float64Array.from(wt);
+    const mul = (v, out)=>{ for(let u=0;u<Nu;u++){ let sum = diag[u]*v[u]; for(let o=ptr[u];o<ptr[u+1];o++) sum -= cw[o]*v[cj[o]]; out[u] = sum; } };
+    const offv = Float64Array.from(cw, v=>-v), amg = lmAmgBuild(Nu, ptr, cj, offv, diag), precond = (rv, zv)=>amg.apply(rv, zv); cgLevels = amg.levels;   // matrice : diagonale positive, termes hors diagonale négatifs
+    const x = new Float64Array(Nu); for(let u=0;u<Nu;u++) x[u] = pr[unk[u]];
+    const r = new Float64Array(Nu), z = new Float64Array(Nu), pv = new Float64Array(Nu), Ap = new Float64Array(Nu);
+    mul(x, Ap); let bn = 0, rz = 0; for(let u=0;u<Nu;u++){ r[u] = b[u] - Ap[u]; bn += b[u]*b[u]; }
+    precond(r, z); for(let u=0;u<Nu;u++){ pv[u] = z[u]; rz += r[u]*z[u]; }
+    bn = Math.sqrt(bn) || 1; const maxIt = P.cgMax ?? 3000;
+    let rn = 0; for(let u=0;u<Nu;u++) rn += r[u]*r[u]; cgRes = Math.sqrt(rn)/bn;
+    while(cgRes > (P.cgTol ?? 1e-8) && cgIter < maxIt){
+      mul(pv, Ap); let pAp = 0; for(let u=0;u<Nu;u++) pAp += pv[u]*Ap[u]; if(!(pAp>0)) break;
+      const al = rz/pAp; rn = 0;
+      for(let u=0;u<Nu;u++){ x[u] += al*pv[u]; r[u] -= al*Ap[u]; rn += r[u]*r[u]; }
+      precond(r, z); let rz2 = 0; for(let u=0;u<Nu;u++) rz2 += r[u]*z[u];
+      const be = rz2/rz; rz = rz2; for(let u=0;u<Nu;u++) pv[u] = z[u] + be*pv[u];
+      cgIter++; cgRes = Math.sqrt(rn)/bn; }
+    for(let u=0;u<Nu;u++) pr[unk[u]] = x[u];
+  }
   const flux = new Float32Array(n2); let Q = 0, fmax = 0, qmid = Math.floor(N/2);
   for(const q of spAll){ const x=q%N, y=(q-x)/N; let f=0;
     for(let k=0;k<8;k++){ const xx=x+DX[k], yy=y+DY[k]; if(xx<0||yy<0||xx>=N||yy>=N) continue; const qq=yy*N+xx; if(span[qq]) f += WT[k]*Math.abs(pr[q]-pr[qq]); }
@@ -3833,7 +3896,7 @@ function lmFinish(P, st){
   const fluid = new Uint8Array(n2).fill(0), pores = []; for(let q=0;q<n2;q++) if(S[q]===1){ pores.push(q); fluid[q] = 1; }
   pores.sort((u,v)=>dt[v]-dt[u] || u-v); const nHc = Math.round(P.hc*pores.length), hcRank = new Float32Array(n2).fill(2); for(let r=0;r<nHc;r++){ fluid[pores[r]] = P.gas ? 3 : 2; hcRank[pores[r]] = r/Math.max(1,nHc-1); }   // hcRank : ordre d'arrivée des hydrocarbures (gros pores d'abord), sert à l'animation du remplissage
   const phi = nPore/n2, d = P.dmm*1e-3, kcM2 = d*d*Math.pow(phi,3)/(180*Math.pow(1-phi,2)), kcMd = kcM2/9.869e-16;
-  return { N, S, gid, seeds, dd, mm, span, flux, fmax, fluid, hcRank, stats:{ phi, conn: nPore ? nSpan/nPore : 0, keff, kcMd, hcSeen: nPore ? nHc/nPore : 0, viewMm:(N/gsz)*P.dmm, nPore, nSpan, comps:nc } };
+  return { N, S, gid, seeds, dd, mm, span, flux, fmax, fluid, hcRank, pr, stats:{ cgIter, cgRes, cgLevels, phi, conn: nPore ? nSpan/nPore : 0, keff, kcMd, hcSeen: nPore ? nHc/nPore : 0, viewMm:(N/gsz)*P.dmm, nPore, nSpan, comps:nc } };
 }
 const LM = { b:null, P:null, L:null, mode:'ppl' };
 function lmHash(i){ let h = Math.imul(i+1, 2654435761)>>>0; h ^= h>>>15; h = Math.imul(h, 2246822519)>>>0; return (h>>>8)/16777216; }

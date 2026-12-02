@@ -680,3 +680,19 @@ Et le bouton « Lame mince » ouvre la fenêtre tout de suite avec « Calcul de 
 Résultats : ouverture de 7 roches (de 300 à 0,01 mD) 4 961 ms puis 2 769 ms (environ 1,8 fois plus rapide, 727 puis 400 ms pour la roche profilée), image d'animation de l'écoulement 9,9 ms puis 0,24 ms, image de fluides 12,3 ms puis 0,07 ms (40 à 170 fois plus rapide ; 51,7 puis 1,7 ms avec le processeur ralenti ×4, soit 60 images par seconde). Identité vérifiée : empreintes de S, gid, flux, fluides, rang des hydrocarbures et statistiques de 7 roches identiques avant et après, images d'animation identiques pixel pour pixel à l'image complète (test `lame_perf.js`). Le mini-jeu des lames utilise aussi `lmBuild` et en profite.
 
 Limite trouvée, non corrigée : la résolution de la pression n'a pas convergé après 600 itérations dans les roches serrées. Mesure sur 6 roches : la conductance relative de la lame (`keff`) change de 4 à 30 % entre 400 et 600 itérations (roches à 8 et 2 mD), de 0,1 à 0,5 % pour les roches perméables. Le chiffre affiché pour une roche serrée est donc approximatif. Une résolution par gradient conjugué convergerait plus vite et plus juste, mais change les chiffres et les couleurs de l'écoulement ; à décider avec Guy.
+
+## V5.77 : écoulement de la lame résolu à convergence (gradient conjugué multigrille)
+
+Demande de Guy après le constat de V5.76 : la relaxation de Gauss-Seidel (600 itérations) n'avait pas convergé dans les roches serrées, donc la conductance relative affichée était fausse. Je l'avais présenté comme « plus rapide et plus juste » ; la mesure a corrigé la première moitié.
+
+Essais mesurés sur 4 roches (de 300 à 2 mD), résidu relatif de 1e-8 :
+- gradient conjugué simple (préconditionné par la diagonale) : 1 184 à 2 514 itérations, 0,8 à 1,3 s par ouverture, plus lent que l'ancienne relaxation. La longueur des chemins tortueux du réseau (le laplacien du réseau relié n'a que des poids de 1 et 0,5, mais des milliers de pixels de chemin) impose autant d'itérations à un solveur sans niveaux grossiers ;
+- préconditionné par Gauss-Seidel symétrique : 468 à 959 itérations, pas plus rapide en temps ;
+- **préconditionné par un multigrille d'agrégation** (agrégats de 4 pixels au plus par deux appariements sur le couplage le plus fort, opérateur grossier de Galerkin, lissage de Gauss-Seidel aller puis retour pour garder un cycle symétrique, sur-correction de 1,6, Cholesky dense sous 120 inconnues) : **30 à 42 itérations**, retenu.
+Les trois donnent la même solution (conductances identiques au sixième chiffre), ce qui valide le multigrille.
+
+Effet sur ce que le joueur voit (conductance relative, anciennement relaxation à 600 itérations puis maintenant solution convergée) : roche à 300 mD 0,2285 puis 0,2292 (0,3 %), 40 mD 0,1661 puis 0,1658, 8 mD 0,0575 puis 0,0428 (moins 26 %), 2 mD 0,0166 puis 0,0094 (moins 43 %). Les roches serrées étaient donc surestimées de 25 à 75 %. Les couleurs de l'écoulement changent un peu dans ces roches (écart maximal de couleur 0,28 sur l'échelle racine du flux entre 600 itérations de relaxation et la solution convergée). Contrôle d'exactitude : conservation du flux entre trois colonnes (écart relatif de 1e-6 à 2e-5), résidu 1e-8. Réglages : `P.cgTol` (1e-8), `P.cgMax` (3 000 itérations).
+
+Durée : 7 roches en 2 914 ms (2 769 ms en V5.76 avec la relaxation non convergée, 4 961 ms en V5.75). Le temps restant est surtout la recherche de rugosité (jusqu'à 6 structures) et non plus l'écoulement.
+
+Tests adaptés : `lame_perf.js` (structure, fluides et connectivité toujours identiques à V5.75, conductances de référence recalculées, convergence et conservation du flux) ; `lame_mince.js` (le ciment bouche les gorges : seuils absolus de 0,004 et 0,003 calés sur l'ancienne relaxation, remplacés par des seuils relatifs de 15 % et 3 %, l'effet du ciment reste net : 0,011 puis 0,009 puis 0,008).

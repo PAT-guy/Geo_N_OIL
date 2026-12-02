@@ -33,7 +33,8 @@ const { chromium } = require('playwright'); const path = require('path');
   ok(r.same,'déterministe : un même bloc donne la même image');
   ok(r.kPhi[0]<r.kPhi[1]+1e-9 && r.kPhi[1]<r.kPhi[2]+1e-9 && r.kPhi[2]<r.kPhi[3] && r.kPhi[3]>3*r.kPhi[1] && r.kPhi[0]<0.01,'la conductance croît avec la porosité : '+r.kPhi.map(v=>v.toFixed(3)).join(' < '));
   ok(r.cnPhi[1]>r.cnPhi[0]+0.5 && r.tightNoFlow,'une roche compacte garde des pores isolés (reliés '+Math.round(r.cnPhi[0]*100)+' %), une roche poreuse les relie ('+Math.round(r.cnPhi[1]*100)+' %) ; sans pores reliés, pas d\'écoulement');
-  ok(r.kCem[0]>r.kCem[2]+0.004 && r.kCem[0]>=r.kCem[1]-0.003,'le ciment bouche les gorges (porosité fixée à 16 %) : conductance '+r.kCem.map(v=>v.toFixed(3)).join(' > ')+' pour 0, 6 et 12 % de ciment');
+  ok(r.kCem[0]>1.15*r.kCem[2] && r.kCem[0]>=0.97*r.kCem[1],   /* V5.77 : seuils relatifs ; les seuils absolus (0,004 et 0,003) avaient été calés sur l'ancienne relaxation, non convergée */
+  'le ciment bouche les gorges (porosité fixée à 16 %) : conductance '+r.kCem.map(v=>v.toFixed(3)).join(' > ')+' pour 0, 6 et 12 % de ciment');
   ok(r.gasDark && r.waterDark,'fluorescence UV : le gaz et l\'eau restent noirs, seule l\'huile brille');
   ok(/Lumière naturelle/.test(r.txts.ppl) && /Polars croisés/.test(r.txts.xpl) && /Fluorescence UV/.test(r.txts.uv) && /Écoulement simulé/.test(r.txts.flow) && /Kozeny-Carman/.test(r.stats),'textes d\'explication par mode et comparaison Kozeny-Carman avec la perméabilité mesurée');
   ok(!/[éèàùçê]|Lumière|Polars|Écoulement|Porosité|Perméabilité/.test(r.en) && /Plane light|Crossed polars/.test(r.en),'version anglaise : aucun texte français dans la fenêtre');
