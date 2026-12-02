@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.75</title>
+<title>GeoExplorer V5.76</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -3771,7 +3771,8 @@ function lmDT(N, inside){   // distance (chanfrein 1 ; 1,41) au plus proche pixe
   for(let y=N-1;y>=0;y--) for(let x=N-1;x>=0;x--){ const q=y*N+x; if(!inside[q]) continue; let v=dt[q]; if(x<N-1) v=Math.min(v, dt[q+1]+1); if(y<N-1) v=Math.min(v, dt[q+N]+1); if(x<N-1&&y<N-1) v=Math.min(v, dt[q+N+1]+1.41); if(x>0&&y<N-1) v=Math.min(v, dt[q+N-1]+1.41); dt[q]=v; }
   return dt;
 }
-function lmBuild(P){
+// V5.76 : lmBuild est coupée en lmStruct (grains, pores, ciment, argile, réseau relié : tout ce qui ne dépend pas de la résolution de l'écoulement) et lmFinish (pression et flux, fluides, statistiques). La recherche de la rugosité (lmOpen) n'a besoin que de la structure, et la structure retenue n'est plus reconstruite.
+function lmStruct(P){
   const N = P.N ?? 320, n2 = N*N, gsz = P.gsz ?? 30, TW = P.tw ?? 0.15, cells = Math.ceil(N/gsz)+2, M = cells+1, rng = makeRng(seedToInt(P.seedKey)), seeds = [];
   for(let j=-1;j<cells;j++) for(let i=-1;i<cells;i++){ const r = clamp(gsz/2*Math.exp(P.sort*gauss(rng)), gsz*0.25, gsz*0.9); seeds.push({ x:(i+0.5)*gsz+(rng()-.5)*gsz*0.5, y:(j+0.5)*gsz+(rng()-.5)*gsz*0.5, r, tint:rng() }); }
   const gid = new Int32Array(n2), mm = new Float32Array(n2), dd = new Float32Array(n2), nzf = new Float32Array(n2);
@@ -3804,13 +3805,24 @@ function lmBuild(P){
       for(let k=0;k<8;k++){ const xx=x+DX[k], yy=y+DY[k]; if(xx<0||yy<0||xx>=N||yy>=N) continue; const qq=yy*N+xx; if(S[qq]===1 && comp[qq]<0){ comp[qq]=nc; stack.push(qq); } } }
     touchL.push(l); touchR.push(rr); nc++; }
   const span = new Uint8Array(n2); let nPore = 0, nSpan = 0; for(let q=0;q<n2;q++){ if(S[q]===1){ nPore++; if(touchL[comp[q]] && touchR[comp[q]]){ span[q]=1; nSpan++; } } }
+  return { N, n2, S, gid, seeds, dd, mm, span, nPore, nSpan, nc };
+}
+function lmBuild(P){ return lmFinish(P, lmStruct(P)); }
+function lmFinish(P, st){
+  const { N, n2, S, gid, seeds, dd, mm, span, nPore, nSpan, nc } = st, gsz = P.gsz ?? 30, DX = [-1,1,0,0,-1,-1,1,1], DY = [0,0,-1,1,-1,1,-1,1];
   // écoulement : pression 1 à gauche, 0 à droite, flux nul sur les grains (Gauss-Seidel sur-relaxé ; diagonales de poids 0,5)
   const WT = [1,1,1,1,0.5,0.5,0.5,0.5], pr = new Float32Array(n2); for(let q=0;q<n2;q++) if(span[q]){ const x=q%N; pr[q] = x<=3 ? 1 : x>=N-4 ? 0 : 1 - (x-3)/(N-7); }
-  for(let it=0; it<(P.iters ?? 600); it++){ let dmax = 0; for(let y=0;y<N;y++) for(let x=4;x<N-4;x++){ const q=y*N+x; if(!span[q]) continue; let sum=0, cnt=0;
-      for(let k=0;k<8;k++){ const xx=x+DX[k], yy=y+DY[k]; if(yy<0||yy>=N) continue; const qq=yy*N+xx; if(span[qq]){ sum+=WT[k]*pr[qq]; cnt+=WT[k]; } }
-      if(!cnt) continue; const nv2 = pr[q] + 1.8*(sum/cnt - pr[q]); dmax = Math.max(dmax, Math.abs(nv2-pr[q])); pr[q] = nv2; } if(dmax<1e-5) break; }
+  // pixels du réseau relié (ordre de lecture) ; pour ceux de la zone calculée (x de 4 à N-5), voisins du réseau précalculés dans l'ordre des 8 directions
+  const spAll = []; for(let q=0;q<n2;q++) if(span[q]) spAll.push(q);
+  const upd = [], nbq = [], nbw = [], nbn = [], nbcnt = [];
+  for(const q of spAll){ const x=q%N, y=(q-x)/N; if(x<4 || x>=N-4) continue; let cnt=0, m=0; const base = nbq.length;
+    for(let k=0;k<8;k++){ const yy=y+DY[k]; if(yy<0||yy>=N) continue; const qq=yy*N+x+DX[k]; if(span[qq]){ nbq.push(qq); nbw.push(WT[k]); cnt+=WT[k]; m++; } }
+    if(!cnt) continue; upd.push(q); nbn.push(m); nbcnt.push(cnt); }
+  const Nu = upd.length, qa = Int32Array.from(upd), qn = Int32Array.from(nbn), qc = Float64Array.from(nbcnt), nq = Int32Array.from(nbq), nw = Float64Array.from(nbw);
+  for(let it=0; it<(P.iters ?? 600); it++){ let dmax = 0, o = 0; for(let u=0;u<Nu;u++){ const q = qa[u], m = qn[u]; let sum = 0; for(let k=0;k<m;k++,o++) sum += nw[o]*pr[nq[o]];
+      const nv2 = pr[q] + 1.8*(sum/qc[u] - pr[q]); const dd2 = Math.abs(nv2-pr[q]); if(dd2>dmax) dmax = dd2; pr[q] = nv2; } if(dmax<1e-5) break; }
   const flux = new Float32Array(n2); let Q = 0, fmax = 0, qmid = Math.floor(N/2);
-  for(let y=0;y<N;y++) for(let x=0;x<N;x++){ const q=y*N+x; if(!span[q]) continue; let f=0;
+  for(const q of spAll){ const x=q%N, y=(q-x)/N; let f=0;
     for(let k=0;k<8;k++){ const xx=x+DX[k], yy=y+DY[k]; if(xx<0||yy<0||xx>=N||yy>=N) continue; const qq=yy*N+xx; if(span[qq]) f += WT[k]*Math.abs(pr[q]-pr[qq]); }
     flux[q]=f; if(f>fmax) fmax=f;
     if(x===qmid) for(const k of [0,4,5]){ const xx=x+DX[k], yy=y+DY[k]; if(yy<0||yy>=N) continue; const qq=yy*N+xx; if(span[qq]) Q += WT[k]*(pr[qq]-pr[q]); } }
@@ -3828,6 +3840,7 @@ function lmHash(i){ let h = Math.imul(i+1, 2654435761)>>>0; h ^= h>>>15; h = Mat
 // V5.64 : nature de chaque grain, tirée de son numéro (reproductible). Roche silicoclastique : quartz 70 %, feldspath potassique 12 %, plagioclase 8 %, fragments de roche 10 % ; carbonate : sparite 50 %, oolithes 28 %, micrite 22 %.
 function lmGrainType(P, g){ const u = lmHash(g*11+3); return P.carb ? (u<0.50 ? 'spar' : u<0.78 ? 'ooid' : 'micrite') : (u<0.70 ? 'qz' : u<0.82 ? 'kf' : u<0.90 ? 'pl' : 'lith'); }
 function lmPaint(cv, L, P, mode, anim){
+  if(anim && !anim.full && ((mode==='flow' && anim.t!==undefined) || (mode==='fluid' && anim.prog!==undefined))){ lmAnimFrame(cv, L, P, mode, anim); return; }
   const N = L.N, off = document.createElement('canvas'); off.width = off.height = N; const ctx0 = off.getContext('2d'), img = ctx0.createImageData(N, N), px = img.data, hcCol = P.api>=40 ? [190,220,255] : P.api>=25 ? [205,222,60] : [196,112,30];
   const vir = t=>{ const a=[[68,1,84],[59,82,139],[33,145,140],[94,201,98],[253,231,37]], x=clamp(t,0,1)*4, i=Math.min(3,Math.floor(x)), f=x-i; return a[i].map((v,k)=>v+(a[i+1][k]-v)*f); };
   const PPL = { qz:[226,226,220], kf:[222,208,196], pl:[226,224,220], lith:[150,138,126], spar:[216,198,168], ooid:[212,192,160], micrite:[184,158,126] };
@@ -3868,25 +3881,64 @@ function lmPaint(cv, L, P, mode, anim){
     }
     px[q*4]=clamp(c[0],0,255); px[q*4+1]=clamp(c[1],0,255); px[q*4+2]=clamp(c[2],0,255); px[q*4+3]=255; }
   ctx0.putImageData(img, 0, 0);
+  if(lmPaint._cap) lmPaint._cap = img;   // V5.76 : lecture de l'image de base par le chemin rapide des animations
+  lmDrawOut(cv, off, L, P);
+}
+// V5.76 : sortie de la lame (deux fois la définition, lissée, barre d'échelle), commune à l'image complète et aux images d'animation.
+function lmDrawOut(cv, off, L, P){
+  const N = L.N;
   // sortie à deux fois la définition, lissée : les bords des pores et des grains n'ont plus l'escalier des pixels (le calcul reste à N × N)
   const S2 = 2, ctx = cv.getContext('2d'); cv.width = N*S2; cv.height = N*S2; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(off, 0, 0, N*S2, N*S2);
   // barre d'échelle
   const W = L.stats.viewMm, nice = [0.1,0.2,0.5,1,2,5].filter(v=>v<=W*0.35).pop() || 0.1, bw = nice/W*N*S2; ctx.fillStyle='rgba(255,255,255,.92)'; ctx.fillRect(8*S2, (N-14)*S2, bw, 4*S2); ctx.font=(9*S2)+'px sans-serif'; ctx.fillStyle='rgba(255,255,255,.95)'; ctx.fillText(nice+' mm', 8*S2, (N-17)*S2);
+}
+// V5.76 : images d'animation. L'image de base est peinte une seule fois (même code que l'image fixe) ; chaque image ne réécrit que les pixels qui changent : l'onde sur les pores reliés (écoulement), les pores à huile ou à gaz qui se remplissent (fluides). Avant, chaque image repeignait les 102 400 pixels avec des tableaux de couleur alloués pixel par pixel (19 images par seconde sur un processeur 4 fois plus lent).
+function lmAnimBase(L, P, mode){
+  L._ac = L._ac || {}; const key = mode + '|' + P.seedKey; if(L._ac[key]) return L._ac[key];
+  const N = L.N, tmp = document.createElement('canvas'); lmPaint._cap = true; lmPaint(tmp, L, P, mode); const img = lmPaint._cap; lmPaint._cap = false;
+  const A = { img, px:img.data, off:document.createElement('canvas') }; A.off.width = A.off.height = N; A.ctx0 = A.off.getContext('2d');
+  if(mode==='flow'){
+    const vir = t=>{ const a=[[68,1,84],[59,82,139],[33,145,140],[94,201,98],[253,231,37]], x=clamp(t,0,1)*4, i=Math.min(3,Math.floor(x)), f=x-i; return a[i].map((v,k)=>v+(a[i+1][k]-v)*f); };
+    const q = []; for(let k=0;k<N*N;k++) if(L.span[k] && L.S[k]===1) q.push(k);
+    A.q = Int32Array.from(q); A.x = Int32Array.from(q, k=>k%N); A.bf = new Float64Array(q.length*3);
+    q.forEach((k,i)=>{ const c = vir(Math.sqrt(L.flux[k]/(L.fmax||1))); A.bf[i*3] = c[0]; A.bf[i*3+1] = c[1]; A.bf[i*3+2] = c[2]; });
+  } else {
+    const q = []; for(let k=0;k<N*N;k++) if(L.S[k]===1 && L.fluid[k]>1) q.push(k); q.sort((u,v)=>L.hcRank[u]-L.hcRank[v] || u-v);
+    A.q = Int32Array.from(q); A.rank = Float64Array.from(q, k=>L.hcRank[k]); A.hc = new Uint8ClampedArray(q.length*3); q.forEach((k,i)=>{ A.hc[i*3] = A.px[k*4]; A.hc[i*3+1] = A.px[k*4+1]; A.hc[i*3+2] = A.px[k*4+2]; });
+  }
+  L._ac[key] = A; return A;
+}
+function lmAnimFrame(cv, L, P, mode, anim){
+  const A = lmAnimBase(L, P, mode), N = L.N, px = A.px;
+  if(mode==='flow'){
+    const wx = new Float64Array(N); for(let x=0;x<N;x++) wx[x] = 0.78+0.22*Math.sin(6.2832*(x/N*3 - anim.t));
+    for(let i=0;i<A.q.length;i++){ const o = A.q[i]*4, w = wx[A.x[i]], b = i*3; px[o] = A.bf[b]*w; px[o+1] = A.bf[b+1]*w; px[o+2] = A.bf[b+2]*w; }
+  } else {
+    let lo = 0, hi = A.q.length; while(lo<hi){ const m = (lo+hi)>>1; if(A.rank[m] > anim.prog) hi = m; else lo = m+1; }   // rang <= avancement : couleur de l'hydrocarbure ; au-delà : eau
+    for(let i=0;i<A.q.length;i++){ const o = A.q[i]*4, b = i*3; if(i<lo){ px[o] = A.hc[b]; px[o+1] = A.hc[b+1]; px[o+2] = A.hc[b+2]; } else { px[o] = 92; px[o+1] = 156; px[o+2] = 236; } }
+  }
+  A.ctx0.putImageData(A.img, 0, 0); lmDrawOut(cv, A.off, L, P);
+}
+// V5.76 : depuis le bouton, la fenêtre s'ouvre tout de suite avec un message, le calcul (quelques centaines de millisecondes, plusieurs secondes sur un téléphone lent) démarre juste après et ne laisse plus un écran figé.
+function lmOpenSoon(blockId){
+  const b = blocks[blockId]; if(!b || !lmParams(b)) return; lmAnimStop();
+  document.getElementById('lmModal').style.display = 'flex'; { const t = document.getElementById('lmText'); if(t) t.textContent = TR('Calcul de la lame mince en cours…','Computing the thin section…'); const lg = document.getElementById('lmLegend'); if(lg) lg.innerHTML = ''; const cv = document.getElementById('lmCanvas'); if(cv){ const c = cv.getContext('2d'); c.clearRect(0,0,cv.width,cv.height); } }
+  setTimeout(()=>{ if(document.getElementById('lmModal').style.display !== 'none') lmOpen(blockId); }, 40);
 }
 function lmOpen(blockId){
   const b = blocks[blockId], P = b && lmParams(b); if(!P) return;
   P.r = lmRatio(P); P.nz = clamp(0.55 - 0.3*Math.log10(Math.max(0.01, P.perm)), 0.1, 1.3);   // pincement des gorges selon la perméabilité mesurée : 0,1 mD → 0,85 ; 1 mD → 0,55 ; 10 mD → 0,25 ; 100 mD → 0,1
   // Une roche de 1 mD n'est pas une roche aux pores isolés, et une roche de 100 mD n'a pas des pores reliés à 100 % par hasard : la rugosité des gorges (P.rough, 0 : partie poreuse continue, 0,6 : gorges hachées) est ajustée par dichotomie, sans résoudre l'écoulement (rapide), pour que la part de pores reliés suive la perméabilité mesurée. L'écoulement n'est résolu qu'une fois, à la fin.
   const target = P.perm>=20 ? 0.95 : P.perm>=5 ? 0.7 : P.perm>=1 ? 0.4 : P.perm>=0.1 ? 0.15 : P.perm>=0.05 ? 0.05 : 0;
-  P.iters = 0; let L, best = null, pos = null, lo = 0, hi = 1; const nz0 = P.nz;
+  P.iters = 0; let L, st, best = null, pos = null, lo = 0, hi = 1; const nz0 = P.nz;
   const setU = u => { P.rough = 0.6*u; P.nz = Math.max(0.02, nz0*u); P.tw = 0.15*u; };
   if(target>0){
-    for(let k=0; k<6; k++){ const u = k===0 ? 0.5 : (lo+hi)/2; setU(u); const Lm = lmBuild(P), c = Lm.stats.conn, err = Math.abs(c-target) - (c>0 ? 0 : 0.02);
-      if(!best || err<best.err) best = { err, u, L:Lm }; if(c>0 && (!pos || u>pos.u)) pos = { u, L:Lm }; if(c>target) lo = u; else hi = u; if(err<0.08) break; }
-    if(best.L.stats.conn===0 && pos) best = pos;   // la percolation est brutale : mieux vaut un réseau à peine relié que 0 % pour une roche mesurée perméable
-    setU(best.u); L = best.L;
-  } else { setU(1); L = lmBuild(P); }
-  P.iters = 600; L = lmBuild(P);
+    for(let k=0; k<6; k++){ const u = k===0 ? 0.5 : (lo+hi)/2; setU(u); const Lm = lmStruct(P), c = Lm.nPore ? Lm.nSpan/Lm.nPore : 0, err = Math.abs(c-target) - (c>0 ? 0 : 0.02);
+      if(!best || err<best.err) best = { err, u, st:Lm, conn:c }; if(c>0 && (!pos || u>pos.u)) pos = { u, st:Lm, conn:c }; if(c>target) lo = u; else hi = u; if(err<0.08) break; }
+    if(best.conn===0 && pos) best = pos;   // la percolation est brutale : mieux vaut un réseau à peine relié que 0 % pour une roche mesurée perméable
+    setU(best.u); st = best.st;
+  } else { setU(1); st = lmStruct(P); }
+  P.iters = 600; L = lmFinish(P, st);   // V5.76 : la structure retenue est réutilisée, plus de reconstruction complète
   LM.b = b; LM.P = P; LM.L = L; LM.mode = 'ppl'; document.getElementById('lmModal').style.display = 'flex'; lmRender();
 }
 // V5.65 : animation des lames. Fluides : les hydrocarbures envahissent les pores en 2,8 s (gros pores d'abord, l'eau reste dans les petits). Écoulement : une onde avance dans les pores reliés, de la gauche vers la droite. Image fixe si les animations sont coupées.
@@ -6901,7 +6953,7 @@ function renderGeoPanel(b){
     if(b.strati && !b.well && !b.dryHole) html+=`<div style="color:var(--muted);font-size:12.5px;margin-top:6px;">${TR(`Sondage stratigraphique : foré hors du sommet du piège, il ne renseigne pas sur les fluides.`,`Stratigraphic test well: drilled off the top of the trap, it gives no information on fluids.`)}</div>`;
     if(c.hcSaturation) html+=infoRow(TR('Saturation HC','HC saturation'),`${c.hcSaturation} %`);
     if(c.odour) html+=`<div style="color:var(--amber);font-size:12.5px;margin-top:6px;">${c.odour}</div>`;
-    html+=`<button class="study-btn study-btn-compact" style="margin-top:8px;" onclick="lmOpen(${b.id})">🔬 ${TR('Lame mince : fluides et écoulements','Thin section: fluids and flow')}</button>`;
+    html+=`<button class="study-btn study-btn-compact" style="margin-top:8px;" onclick="lmOpenSoon(${b.id})">🔬 ${TR('Lame mince : fluides et écoulements','Thin section: fluids and flow')}</button>`;
   }
 
   // Géochimie Rock-Eval
