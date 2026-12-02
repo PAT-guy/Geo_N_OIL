@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.74</title>
+<title>GeoExplorer V5.75</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -116,6 +116,8 @@ header{
 #priceAlertModal.open{display:flex;}
 #informantModal{position:fixed;inset:0;z-index:1370;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:14px;}
 #informantModal.open{display:flex;}
+#dataModal{position:fixed;inset:0;z-index:1370;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:14px;overflow:auto;}
+#dataModal.open{display:flex;}
 .pa-form{display:flex;flex-direction:column;gap:8px;margin-top:8px;}
 .pa-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12.5px;}
 .pa-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:12.5px;}
@@ -3215,6 +3217,97 @@ STUDIES.soilgas = {
   },
 };
 
+// V5.75 : CATALOGUE DE DONNÉES DES VOISINS. D'autres entreprises opèrent au-delà des bords de la carte et vendent ce qu'elles ont déjà acquis le long de leur frontière : sismique 2D retraitée et rapports régionaux (carte géologique, qualité réservoir, maturité de la roche-mère). Selon le bassin (mature ou frontière) et la graine, il peut n'y avoir rien à acheter : il faut alors sonder.
+// Réalisme de l'offre : (1) le voisin garde ses meilleurs blocs (probabilité de rétention de 15 % pour les moins prometteurs à 85 % pour les plus prometteurs : la zone vendue est biaisée vers le médiocre), (2) la sismique est ancienne (erreur de pointé × 1,25 à 1,85), (3) les rapports régionaux ont une erreur large. Tirages sur des flux propres (graine + « catalogue ») : la géologie de la graine ne bouge pas.
+const DATA_MATURITY = { paris:.9, north_sea:.85, aquitaine:.8, gulf_coast:.8, permian:.75, fluvial:.55, reef:.55, foreland:.5, passive:.5, random:.5, rift:.4, hydrogen:.2, helium:.2 };
+const DATA_SEIS_FRAC = 0.45;        // part du prix d'un levé 2D neuf
+const DATA_CTX_COST = 12e3;         // rapport régional, par bloc (×1,8 en mer)
+const DATA_EDGES = { N:{fr:'Nord',en:'North'}, S:{fr:'Sud',en:'South'}, W:{fr:'Ouest',en:'West'}, E:{fr:'Est',en:'East'} };
+function dataCatalog(){
+  if(G.dataCat) return G.dataCat;
+  const g = G.gridSize, mat = DATA_MATURITY[G.basinType] ?? 0.5, order = blocks.slice().sort((a,b)=>a.trueProbability-b.trueProbability), rankOf = new Map();
+  order.forEach((b,i)=>rankOf.set(b.id, order.length>1 ? i/(order.length-1) : 0.5));
+  const retained = b => SR('catalogue','keep|'+b.id)() < clamp(0.15 + 0.70*rankOf.get(b.id), 0, 0.85);
+  const taken = new Set(), zones = [];
+  for(const e of ['N','S','W','E']){
+    const r = SR('catalogue','edge|'+e);
+    const present = r() < mat*0.55, depth = Math.max(1, Math.min(2 + Math.floor(r()*3), Math.floor(g/4))), vint = 1.25 + 0.6*r();
+    if(!present) continue;
+    const ids = [];
+    blocks.forEach(b=>{ const dist = e==='N' ? b.y : e==='S' ? g-1-b.y : e==='W' ? b.x : g-1-b.x; if(dist<depth && !taken.has(b.id)){ taken.add(b.id); if(!retained(b)) ids.push(b.id); } });
+    if(ids.length >= 3) zones.push({ id:e, edge:e, depth, vint:+vint.toFixed(2), ids, bought:{} });
+  }
+  G.dataCat = { zones, mat };
+  return G.dataCat;
+}
+function dataBlockPrice(b, pack){ if(G.mode==='sandbox') return 0; return pack==='seis' ? STUDIES.seismic2d.cost*DATA_SEIS_FRAC*(b.isOffshore?STUDIES.seismic2d.offMult:1) : DATA_CTX_COST*(b.isOffshore?1.8:1); }
+function dataZonePrice(z, pack){ return z.ids.reduce((t,id)=>{ const b = blocks[id]; if(pack==='seis' && b.studies.some(s=>s.type==='seismic2d')) return t; if(pack==='ctx' && b.studies.some(s=>s.type==='geocontext')) return t; return t + dataBlockPrice(b, pack); }, 0); }
+function dataZoneOf(b){ const c = dataCatalog(); return c.zones.find(z=>z.ids.includes(b.id)) || null; }
+function dataBuy(zoneId, pack){
+  const c = dataCatalog(), z = c.zones.find(q=>q.id===zoneId); if(!z || z.bought[pack]) return;
+  const price = dataZonePrice(z, pack); if(G.budget < price && G.mode!=='sandbox'){ addLog(TR(`Budget insuffisant pour ce jeu de données (${formatM(price)}).`,`Insufficient budget for this data set (${formatM(price)}).`), 'bad'); return; }
+  if(G.mode!=='sandbox') G.budget -= price;
+  const rng = G.seedNum!=null ? makeRng(seedToInt(`${G.seedNum}|catalogue|${z.id}|${pack}`)) : Math.random, um = uncertaintyMult(), zb = z.ids.map(id=>blocks[id]);
+  if(pack==='seis'){
+    const err = 220*um*z.vint, sd = err/Math.sqrt(3), g = G.gridSize, along = b => (z.edge==='N'||z.edge==='S') ? b.x : b.y;
+    let prev = gauss(rng); const series = Array.from({length:g}, (_,i)=>{ if(i>0) prev = PICK_RHO*prev + Math.sqrt(1-PICK_RHO*PICK_RHO)*gauss(rng); return prev; });
+    zb.forEach(b=>{
+      if(b.studies.some(s=>s.type==='seismic2d')) return;
+      const e = clamp((0.85*series[along(b)] + 0.5*gauss(rng))*sd, -err*1.2, err*1.2);
+      const result = { topReservoirEst: clamp(b.topOfReservoir + e, 200, 6000), topErr: err, profile:'achat:'+z.id, purchased:true, vint:z.vint, faultPresent: Math.abs(b.faultThrow) > 80 && rng() < .72,
+        horizonTops: b.horizons.filter(h=>h.thicknessLocal>20 && h.role!=='overburden').map(h=>({ name:h.name, col:h.col, role:h.role, topEst: clamp(h.top + e*.7 + (rng()-.5)*err*.15, 100, 7000), err })) };
+      b.studies.push({ type:'seismic2d', cost:dataBlockPrice(b,'seis'), result, month:G.month, purchased:true, zone:z.id });
+      b.studyLevel = Math.max(b.studyLevel, 2); updateBlockEstimate(b); renderBlock(b);
+    });
+  } else {
+    const classes = ['Immature','Fenêtre à huile','Surmature (gaz)'];
+    zb.forEach(b=>{
+      if(b.studies.some(s=>s.type==='geocontext')) return;
+      const k = classes.indexOf(b.maturityClass), mc = (k>=0 && rng()<0.85) ? b.maturityClass : classes[clamp(k + (rng()<.5?-1:1), 0, 2)] || b.maturityClass;
+      const result = { depthEst: clamp(b.topOfReservoir + gauss(rng)*300*um, 200, 6000), depthErr: 380*um, qualEst: clamp(b.trueQuality + gauss(rng)*17*um, 0, 100), qualErr: 22*um, maturityClass: mc, purchased:true };
+      b.studies.push({ type:'geocontext', cost:dataBlockPrice(b,'ctx'), result, month:G.month, purchased:true, zone:z.id });
+      b.studyLevel = Math.max(b.studyLevel, 1); updateBlockEstimate(b); renderBlock(b);
+    });
+  }
+  z.bought[pack] = true;
+  const nmz = TR(DATA_EDGES[z.edge].fr, DATA_EDGES[z.edge].en);
+  addLog(pack==='seis' ? TR(`🗂️ Sismique 2D du voisin (zone ${nmz}) : ${zb.length} blocs couverts, données anciennes. ${formatM(price)}`,`🗂️ Neighbour's 2D seismic (${nmz} zone): ${zb.length} blocks covered, vintage data. ${formatM(price)}`)
+                       : TR(`🗂️ Rapports régionaux du voisin (zone ${nmz}) : ${zb.length} blocs. ${formatM(price)}`,`🗂️ Neighbour's regional reports (${nmz} zone): ${zb.length} blocks. ${formatM(price)}`), 'ev');
+  updateHud(); dataRenderModal();
+  if(selectedBlock!==null){ renderGeoPanel(blocks[selectedBlock]); renderStudiesPanel(blocks[selectedBlock]); }
+  if(G.sectionA!==null && G.sectionB!==null) renderSection();
+}
+function dataZoneCardHtml(z){
+  const fm = c => G.mode==='sandbox' ? TR('Gratuit','Free') : formatM(c), nm = TR(DATA_EDGES[z.edge].fr, DATA_EDGES[z.edge].en), age = z.vint > 1.55 ? TR('très ancienne','very old') : z.vint > 1.4 ? TR('ancienne','old') : TR('assez récente','fairly recent');
+  const pack = (key, title, desc, price) => { const done = z.bought[key]; return `<div style="padding:6px 0;border-top:1px solid var(--line);"><b>${title}</b>${done ? TR(' <span class="done-badge">✓ Acheté</span>',' <span class="done-badge">✓ Bought</span>') : ''}<div class="lab-note" style="margin:2px 0 4px;">${desc}</div>${done ? '' : `<button class="study-btn study-btn-compact" ${(G.budget>=price||G.mode==='sandbox') && (price>0||G.mode==='sandbox') ? '' : 'disabled'} onclick="dataBuy('${z.id}','${key}')">${TR('Acheter : ','Buy: ')}${fm(price)}</button>`}</div>`; };
+  return `<div class="study-card"><div class="sc-name">${TR('Zone ','Zone ')}${nm} · ${z.ids.length} ${TR('blocs','blocks')} · ${TR('bande de','band of')} ${z.depth} km</div>
+    ${pack('seis', TR('Sismique 2D retraitée','Reprocessed 2D seismic'), TR(`Lignes du voisin, données ${age} (erreur de pointé × ${z.vint.toFixed(2).replace('.',DEC)} par rapport à un levé neuf). Donne la profondeur du toit du réservoir et les failles sur toute la zone, et ouvre la sismique 3D sur ces blocs. Prix : ${Math.round(DATA_SEIS_FRAC*100)} % d'un levé 2D neuf.`,`Neighbour's lines, ${age} data (picking error × ${z.vint.toFixed(2)} compared with a new survey). Gives the reservoir top depth and faults over the whole zone, and unlocks 3D seismic on these blocks. Price: ${Math.round(DATA_SEIS_FRAC*100)} % of a new 2D survey.`), dataZonePrice(z,'seis'))}
+    ${pack('ctx', TR('Rapports régionaux','Regional reports'), TR(`Carte géologique et rapports de puits voisins : profondeur grossière du réservoir (± ${Math.round(380*uncertaintyMult())} m), qualité du réservoir (± ${Math.round(22*uncertaintyMult())} points) et maturité de la roche-mère, sur toute la zone. Larges incertitudes, mais pour un coût très bas.`,`Geological map and neighbouring well reports: coarse reservoir depth (± ${Math.round(380*uncertaintyMult())} m), reservoir quality (± ${Math.round(22*uncertaintyMult())} points) and source rock maturity over the whole zone. Wide uncertainties at a very low cost.`), dataZonePrice(z,'ctx'))}</div>`;
+}
+function dataMapSvg(c){
+  const g = G.gridSize, cs = Math.max(6, Math.min(14, Math.floor(300/g))), cells = [];
+  const zoneOf = new Map(); c.zones.forEach(z=>z.ids.forEach(id=>zoneOf.set(id, z)));
+  blocks.forEach(b=>{ const z = zoneOf.get(b.id), col = z ? ((z.bought.seis||z.bought.ctx) ? 'var(--green)' : 'var(--amber)') : 'var(--panel2)'; cells.push(`<rect x="${b.x*cs}" y="${b.y*cs}" width="${cs-1}" height="${cs-1}" fill="${col}" opacity="${z?0.9:0.55}"/>`); });
+  return `<svg viewBox="0 0 ${g*cs} ${g*cs}" width="${Math.min(g*cs,300)}" role="img" aria-label="${TR('Carte des zones couvertes par les données des voisins','Map of the zones covered by neighbours\' data')}" style="display:block;margin:6px auto;border:1px solid var(--line);border-radius:6px;">${cells.join('')}</svg>`;
+}
+function dataOpen(){ let el = document.getElementById('dataModal'); if(!el){ el = document.createElement('div'); el.id = 'dataModal'; document.body.appendChild(el); } el.classList.add('open'); dataRenderModal(); }
+function dataClose(){ document.getElementById('dataModal')?.classList.remove('open'); }
+function dataRenderModal(){
+  const el = document.getElementById('dataModal'); if(!el || !el.classList.contains('open')) return; const c = dataCatalog();
+  el.innerHTML = `<div class="lab-cal-box"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;"><b style="font-size:15px;">${TR('🗂️ Données des voisins','🗂️ Neighbours\' data')}</b><button class="study-btn study-btn-compact" onclick="dataClose()">${TR('Fermer','Close')}</button></div>
+    <div class="lab-note" style="margin:6px 0;">${TR(`D'autres entreprises opèrent au-delà des bords de la carte et vendent des données acquises le long de leur frontière. Elles gardent leurs meilleurs blocs : ce qui est proposé penche vers le médiocre. Ici, `,`Other companies operate beyond the edges of the map and sell data acquired along their border. They keep their best blocks: what is offered leans towards the mediocre. Here, `)}${c.zones.length ? TR(`${c.zones.length} zone(s) à vendre (carte : ambre = disponible, vert = acheté).`,`${c.zones.length} zone(s) for sale (map: amber = available, green = bought).`) : TR(`personne n'a rien à vendre : il faut sonder soi-même.`,`nobody has anything to sell: you have to survey yourself.`)}</div>
+    ${c.zones.length ? dataMapSvg(c) + c.zones.map(dataZoneCardHtml).join('') : ''}</div>`;
+}
+function dataStudyCardHtml(b){
+  if(G.simple || G.mode==='decouverte') return '';
+  const c = dataCatalog(), z = dataZoneOf(b);
+  const head = `<div class="study-card"><div class="sc-name">${TR('🗂️ Données des voisins','🗂️ Neighbours\' data')}</div>`;
+  const open = `<button class="study-btn study-btn-compact" onclick="dataOpen()">${TR('Voir le catalogue','Open the catalogue')}</button>`;
+  if(!c.zones.length) return head + `<div class="sc-desc">${TR(`Personne n'a de données à vendre dans ce bassin : il faut sonder soi-même.`,`Nobody has data to sell in this basin: you have to survey yourself.`)}</div></div>`;
+  if(!z) return head + `<div class="sc-desc">${TR(`Aucune donnée proposée pour ce bloc (${c.zones.length} zone(s) à vendre ailleurs sur la carte).`,`No data offered for this block (${c.zones.length} zone(s) for sale elsewhere on the map).`)}</div>${open}</div>`;
+  const has = [b.studies.some(s=>s.type==='seismic2d' && s.purchased) ? TR('sismique 2D achetée','2D seismic bought') : '', b.studies.some(s=>s.type==='geocontext') ? TR('rapports achetés','reports bought') : ''].filter(Boolean).join(', ');
+  return head + `<div class="sc-desc">${TR(`Ce bloc est couvert par les données du voisin (zone ${DATA_EDGES[z.edge].fr}).`,`This block is covered by the neighbour's data (${DATA_EDGES[z.edge].en} zone).`)}${has ? ' ' + has + '.' : ''}</div>${open}</div>`;
+}
 function performStudy(blockId, studyKey){
   const st = STUDIES[studyKey];
   if(!st) return;
@@ -3964,6 +4057,7 @@ function updateBlockEstimate(b){
     est.structPos = gravStudy.result.structPos; est.depthPos = gravStudy.result.depthPos;
     est.saltHint = gravStudy.result.saltHint;
   }
+  { const ctxS = b.studies.find(x=>x.type==='geocontext'); if(ctxS){ const r = ctxS.result; if(est.depth===undefined){ est.depth = r.depthEst; est.depthErr = r.depthErr; } if(est.quality===undefined){ est.quality = r.qualEst; est.qualErr = r.qualErr; } if(est.maturityClass===undefined) est.maturityClass = r.maturityClass; est.regionalCtx = true; } }   // V5.75 : rapports régionaux achetés aux voisins, jamais prioritaires sur une mesure propre
   if(coreStudy && !coreStudy.result.noReservoir){
     est.core = coreStudy.result;
   }
@@ -7193,6 +7287,8 @@ function renderStudiesPanel(b){
   if(!b){el.innerHTML=TR('<div style="color:var(--muted);font-size:12.5px;padding:8px;">Sélectionnez un bloc.</div>','<div style="color:var(--muted);font-size:12.5px;padding:8px;">Select a block.</div>');return;}
 
   let html=`<div style="color:var(--amber);font-size:12.5px;margin-bottom:10px;">${TR(`Études : Bloc (`,`Studies: Block (`)}${b.x},${b.y})${b.isOffshore?' 🌊':''}</div>`;
+
+  html += dataStudyCardHtml(b);   // V5.75 : données des voisins
 
   // GRAVIMÉTRIE RÉGIONALE
   const gravDone=blocks.some(bl=>bl.studies.some(s=>s.type==='gravity'));
