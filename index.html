@@ -12782,6 +12782,7 @@ function _doStartGame(){
   .lgm-cols{position:sticky;top:0;z-index:3;height:22px;background:var(--panel2);border-bottom:1px solid var(--line);font:600 12.5px var(--mono);color:var(--muted);}
   .lgm-cols span{position:absolute;top:4px;text-align:center;white-space:nowrap;overflow:hidden;}
   .lgm-q{flex:none;min-width:0;max-height:48dvh;overflow-y:auto;overscroll-behavior:contain;}
+  @media (max-height:700px){ .lgm-q{max-height:68dvh;} }   /* V5.74 : petit écran (iPhone SE, 320 × 640) : la question des mesures (résistivité, neutron, densité) et ses 4 réponses de 44 px font 401 px, plus que les 48 % de l'écran, et la dernière réponse sortait de l'écran ; le log garde au moins 110 px */
   .lgm-q.answered{max-height:74dvh;} .lgm-q.answered .qz-question{display:none;}
   .lgm-log{min-height:110px;}
   .lgm-q .qz-question{padding:9px 12px;font-size:13px;line-height:1.45;}

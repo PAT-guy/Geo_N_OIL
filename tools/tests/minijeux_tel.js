@@ -16,7 +16,8 @@ const { chromium, devices } = require('playwright'); const path = require('path'
       console.log(w+'x'+h,'question',q+1,JSON.stringify(r));
       ok(r.choixDansEcran, w+' q'+(q+1)+' : question et toutes les réponses visibles sans défiler la page');
       ok(r.minChoix>=43.5, w+' q'+(q+1)+' : réponses >= 44 px ('+Math.round(r.minChoix)+')'); ok(r.close>=39.5, w+' : Fermer >= 40 px');
-      ok(r.paneH>=220, w+' q'+(q+1)+' : fenêtre du log >= 220 px ('+r.paneH+')'); ok(r.marqueDansFenetre, w+' q'+(q+1)+' : repère de la question visible dans la fenêtre du log'); ok(r.cols && !r.scrollX, w+' : titres de colonnes collés, pas de débordement');
+      const minPane = h<=650 ? 165 : 220;   // V5.74 : à 640 px de haut (iPhone SE), la question des mesures (résistivité, neutron, densité) et ses 4 réponses de 44 px occupent 401 px : le log garde 171 px, défilable, avec le repère centré (vérifié ci-dessous) ; au-dessus de 650 px de haut le seuil de 220 px reste
+      ok(r.paneH>=minPane, w+' q'+(q+1)+' : fenêtre du log >= '+minPane+' px ('+r.paneH+')'); ok(r.marqueDansFenetre, w+' q'+(q+1)+' : repère de la question visible dans la fenêtre du log'); ok(r.cols && !r.scrollX, w+' : titres de colonnes collés, pas de débordement');
       // répondre (bonne réponse au hasard) et vérifier que « Suite » reste atteignable
       await pg.locator('#lgmChoices .qz-choice').first().tap(); await pg.waitForTimeout(150);
       const s = await pg.evaluate(()=>{ const b=document.getElementById('lgmNext').getBoundingClientRect(), p=document.getElementById('lgmFeedback').getBoundingClientRect(); return { suite:[b.top>=0&&b.bottom<=innerHeight+0.5, b.height], fb:p.height }; });
