@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.73</title>
+<title>GeoExplorer V5.74</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -1988,6 +1988,8 @@ const GENERIC_TEMPLATES = {
 // V5.66 : CHENAUX. Dans un réservoir fluviatile, deltaïque ou turbiditique, le sable est rangé en chenaux sinueux entourés de plaine argileuse : la qualité change brusquement sur un bloc, pas de façon lisse.
 // Chaque monde tire quelques bandes sinueuses (largeur, amplitude et longueur d'onde selon le style) avec un générateur à part (graine + « chenaux » + style), donc le reste de la génération n'est pas décalé.
 // La qualité du faciès devient un mélange : plaine (peu de sable) ou chenal (bon réservoir), plus un liseré de levée autour du chenal.
+// V5.74 : UN BLOC = 1 km × 1 km, sur toutes les cartes. Toutes les tailles physiques (longueur des failles, largeur et sinuosité des chenaux, récifs, éventail deltaïque, zone de biseau, portée de migration, mailles des faciès) sont fixées en cases, donc en km, et ne grandissent plus avec la carte ; seul le NOMBRE d'objets suit la taille de la carte (inchangé). Les valeurs sont celles qui étaient calibrées pour la carte de 12 × 12 : cette carte est strictement inchangée.
+const GEO_REF = 12;   // côté de la carte de référence (cases = km)
 const CHAN_STYLES = {   // geom : forme du corps de sable ; k : part de la qualité qui vient du faciès (le reste garde le champ lisse d'origine) ; lo et hi : qualité hors corps et dans le corps, a + b × champ lisse
   fluvial:   { geom:'belts', n:[2,4], w:[1.2,2.0], amp:[1.0,2.4], lam:[6,10],  lo:[.12,.15], hi:[.55,.45], drift:.25, k:1 },
   deltaic:   { geom:'delta', n:[3,5], w:[0.9,1.4], amp:[0.3,0.8], lam:[3,5],   lo:[.22,.20], hi:[.60,.50], spread:1.7, bar:[1.0,1.6], k:.7 },
@@ -1999,26 +2001,27 @@ function chanStyleOf(layer){
   return /récif|reef|boundstone|corail/i.test(t) ? 'reef' : /fluviatile|fluvial/i.test(t) ? 'fluvial' : /deltaï/i.test(t) ? 'deltaic' : /turbidit/i.test(t) ? 'turbidite' : /chenal/i.test(t) ? 'fluvial' : null;
 }
 function makeChannelField(style, gridSize, seedStr){
-  const S = CHAN_STYLES[style], r = makeRng(seedToInt(seedStr+'|chenaux|'+style)), rr = (a,b)=>a+(b-a)*r(), sc = gridSize/12, cx0 = gridSize/2;
+  const S = CHAN_STYLES[style], r = makeRng(seedToInt(seedStr+'|chenaux|'+style)), rr = (a,b)=>a+(b-a)*r(), sc = 1, cx0 = gridSize/2;
   const dist2 = (pts,x,y)=>{ let d2 = 1e9; for(const q of pts){ const dd = (q[0]-x)*(q[0]-x)+(q[1]-y)*(q[1]-y); if(dd<d2) d2 = dd; } return d2; };
   const belt = (v, d, h)=> d<h ? 0.85+0.15*(1-d/h) : d<h+0.9 ? 0.85*Math.exp(-3*(d-h)) : 0;
   if(S.geom==='belts'){
-    const nb = Math.round(rr(S.n[0], S.n[1]+0.99)), dirAng = rr(0, Math.PI), belts = [];
+    const nb = Math.round(rr(S.n[0], S.n[1]+0.99)*(gridSize/GEO_REF)),   // V5.74 : bandes de largeur fixe, leur nombre suit la largeur de la carte (même densité par km)
+    dirAng = rr(0, Math.PI), belts = [];
     for(let i=0;i<nb;i++){ const ang = dirAng + rr(-0.35,0.35), dx = Math.cos(ang), dy = Math.sin(ang), nx = -dy, ny = dx, off = rr(-0.45,0.45)*gridSize, w = rr(S.w[0],S.w[1]), amp = rr(S.amp[0],S.amp[1])*(0.6+0.4*sc), lam = rr(S.lam[0],S.lam[1])*(0.7+0.3*sc), ph = rr(0,6.2832), dr = rr(-S.drift,S.drift), pts = [], L = gridSize*1.7;
       for(let u=-L/2; u<=L/2; u+=0.25){ const lat = off + amp*Math.sin(6.2832*u/lam+ph) + dr*u*0.3; pts.push([cx0 + u*dx + lat*nx, cx0 + u*dy + lat*ny]); } belts.push({ pts, w }); }
     return (x,y)=>{ let m = 0; for(const b of belts){ const v = belt(0, Math.sqrt(dist2(b.pts,x,y)), b.w/2); if(v>m) m = v; } return m; };
   }
   if(S.geom==='delta'){   // éventail de chenaux distributaires depuis un apex en amont, barres d'embouchure aux extrémités
-    const dirAng = rr(0, 6.2832), dx = Math.cos(dirAng), dy = Math.sin(dirAng), ax = cx0 - dx*gridSize*0.55, ay = cx0 - dy*gridSize*0.55, nb = Math.round(rr(S.n[0], S.n[1]+0.99)), chans = [], bars = [];
-    for(let i=0;i<nb;i++){ const ang = dirAng + (nb>1 ? (i/(nb-1)-0.5)*S.spread : 0) + rr(-0.08,0.08), ex = Math.cos(ang), ey = Math.sin(ang), nx = -ey, ny = ex, w = rr(S.w[0],S.w[1]), amp = rr(S.amp[0],S.amp[1])*(0.6+0.4*sc), lam = rr(S.lam[0],S.lam[1]), ph = rr(0,6.2832), len = gridSize*rr(0.8,1.15), pts = [];
+    const dirAng = rr(0, 6.2832), dx = Math.cos(dirAng), dy = Math.sin(dirAng), ax = cx0 - dx*GEO_REF*0.55, ay = cx0 - dy*GEO_REF*0.55, nb = Math.round(rr(S.n[0], S.n[1]+0.99)), chans = [], bars = [];
+    for(let i=0;i<nb;i++){ const ang = dirAng + (nb>1 ? (i/(nb-1)-0.5)*S.spread : 0) + rr(-0.08,0.08), ex = Math.cos(ang), ey = Math.sin(ang), nx = -ey, ny = ex, w = rr(S.w[0],S.w[1]), amp = rr(S.amp[0],S.amp[1])*(0.6+0.4*sc), lam = rr(S.lam[0],S.lam[1]), ph = rr(0,6.2832), len = GEO_REF*rr(0.8,1.15), pts = [];
       for(let u=0; u<=len; u+=0.25){ const lat = amp*Math.sin(6.2832*u/lam+ph)*Math.min(1,u/3); pts.push([ax + u*ex + lat*nx, ay + u*ey + lat*ny]); }
       chans.push({ pts, w }); const e = pts[pts.length-1]; bars.push({ x:e[0], y:e[1], rad:rr(S.bar[0],S.bar[1])*(0.7+0.3*sc) }); }
     return (x,y)=>{ let m = 0; for(const c of chans){ const v = belt(0, Math.sqrt(dist2(c.pts,x,y)), c.w/2); if(v>m) m = v; } for(const b of bars){ const d = Math.hypot(x-b.x, y-b.y)/b.rad, v = d<1 ? 0.8+0.2*(1-d) : d<1.5 ? 0.8*Math.exp(-5*(d-1)) : 0; if(v>m) m = v; } return m; };
   }
   // récifs : constructions elliptiques (pinacles et récifs isolés) et une barrière allongée ; cœur de récif très poreux, bord raide, lagon ou inter-récif pauvre
-  const np = Math.round(rr(S.n[0], S.n[1]+0.99)), reefs = [];
+  const np = Math.round(rr(S.n[0], S.n[1]+0.99)*Math.pow(gridSize/GEO_REF,2)), reefs = [];   // V5.74 : récifs de taille fixe, leur nombre suit la surface de la carte (même densité par km²)
   for(let i=0;i<np;i++) reefs.push({ x:rr(0.5,gridSize-0.5), y:rr(0.5,gridSize-0.5), a:rr(S.a[0],S.a[1])*(0.7+0.3*sc), b:rr(S.b[0],S.b[1])*(0.7+0.3*sc), th:rr(0,Math.PI) });
-  if(S.barrier){ const th = rr(0,Math.PI); reefs.push({ x:cx0 + rr(-0.25,0.25)*gridSize, y:cx0 + rr(-0.25,0.25)*gridSize, a:gridSize*rr(0.3,0.42), b:rr(0.55,0.85), th }); }
+  if(S.barrier){ const th = rr(0,Math.PI); reefs.push({ x:cx0 + rr(-0.25,0.25)*gridSize, y:cx0 + rr(-0.25,0.25)*gridSize, a:GEO_REF*rr(0.3,0.42), b:rr(0.55,0.85), th }); }
   return (x,y)=>{ let m = 0; for(const q of reefs){ const c = Math.cos(q.th), sn = Math.sin(q.th), u = ((x-q.x)*c + (y-q.y)*sn)/q.a, w = (-(x-q.x)*sn + (y-q.y)*c)/q.b, d = Math.hypot(u,w), v = d<1 ? 0.9+0.1*(1-d) : d<1.35 ? 0.6*Math.exp(-6*(d-1)) : 0; if(v>m) m = v; } return m; };
 }
 function chanBlend(style, f, sand){ const S = CHAN_STYLES[style], mix = (S.lo[0]+S.lo[1]*f)*(1-sand) + (S.hi[0]+S.hi[1]*f)*sand; return clamp((1-S.k)*f + S.k*mix, 0.03, 0.98); }
@@ -2360,7 +2363,7 @@ function generateGeology(gridSize, basinType, offshore, seed){
     const dz = Math.abs(f.az - stressAz), dd = Math.min(dz, Math.PI - dz); f.open = r2() < (dd <= Math.PI/9 ? 0.55 : dd <= 2*Math.PI/9 ? 0.15 : 0.02); });
   // V5.36 : 70 % des failles sont finies (demi-longueur de 2,5 à 7 cases pour une carte de 12, proportionnelle à la taille) et s'atténuent en travers (2,5 à 5 cases) ; 30 % sont régionales. 40 % sont aveugles :
   // leur tête est à 25 à 85 % de la colonne au-dessus du réservoir (au moins 1,3 fois le rejet : dans une colonne mince, une faille de grand rejet reste donc traversante).
-  faults.forEach((f,i)=>{ const r3 = makeRng(seedToInt(seed+'|failleV536|'+i)); if(r3()<0.7){ f.len = (2.5 + r3()*4.5)*(gridSize/12); f.R = 2.5 + r3()*2.5; } else { r3(); r3(); }
+  faults.forEach((f,i)=>{ const r3 = makeRng(seedToInt(seed+'|failleV536|'+i)); if(r3()<0.7){ f.len = 2.5 + r3()*4.5; f.R = 2.5 + r3()*2.5; } else { r3(); r3(); }
     if(r3()<0.4) f.tipFrac = 0.25 + r3()*0.6; });
 
   // Diapirs de sel
@@ -2394,10 +2397,10 @@ function generateGeology(gridSize, basinType, offshore, seed){
   // Faciès sédimentaires corrélés (champs lissés) : la résolution (nombre de
   // points de contrôle) grandit avec sizeScale pour garder des patches de
   // taille comparable, donc plus de patches distincts sur une grande carte.
-  const resFacies = smoothField(gridSize, Math.round(4*structScale), rng);
+  const resFacies = smoothField(gridSize, Math.round(4*sizeScale), rng);
   const chanFields = {};   // un champ de chenaux par style, créé à la première utilisation
   const chanSeed = String(seed ?? '');
-  const sourceFacies = smoothField(gridSize, Math.round(5*structScale), rng);
+  const sourceFacies = smoothField(gridSize, Math.round(5*sizeScale), rng);
   const sealFacies = smoothField(gridSize, Math.round(6*sizeScale), rng);
   // Champ à basse fréquence pour délimiter les provinces lithostratigraphiques
   // en grandes zones cohérentes (pas un bruit bloc par bloc, qui donnerait un
@@ -2467,7 +2470,7 @@ function generateGeology(gridSize, basinType, offshore, seed){
       const topOfReservoir = clamp(baseDepth + structureMap, 300, 5500);
 
       // Biseau réservoir
-      const proj = (x/gridSize - .5)*pinchDir.x + (y/gridSize - .5)*pinchDir.y;
+      const proj = ((x-gridSize/2)*pinchDir.x + (y-gridSize/2)*pinchDir.y)/GEO_REF;   // V5.74 : zone de biseau de largeur fixe en km
       const pinchT = clamp((proj + pinchOrg + .5)*2, 0, 1); // 0=biseau total, 1=épaisseur max
       const resThicknessLocal = inSalt ? 0 : localStrat[reservoirIdx>=0?reservoirIdx:0].thickness * Math.min(1,pinchT*2);
 
@@ -2636,7 +2639,7 @@ function generateGeology(gridSize, basinType, offshore, seed){
     } }
   // Province productive : le meilleur piège (piège, réservoir et couverture corrects, proche d'une cuisine) doit avoir une cuisine mature à moins d'une case et demie.
   // Sinon un dépocentre local, bloc et voisins immédiats, entre dans la fenêtre à huile : une cuisine qui manque là où le système est bon, ce qui est courant.
-  { const KMIN = KITCHEN_MIN_STRENGTH, rng0 = Math.min(10, Math.max(2.5, gridSize*0.4)), kit0 = raw.filter(o=>o.genStrength >= KMIN);
+  { const KMIN = KITCHEN_MIN_STRENGTH, rng0 = GEO_REF*0.4, kit0 = raw.filter(o=>o.genStrength >= KMIN);
     const sysQ0 = o => o.trapFactor*o.resFactor*o.sealFactor, dmin0 = o => kit0.length ? Math.min(...kit0.map(k=>Math.hypot(k.x-o.x, k.y-o.y))) : 99;
     const cand0 = raw.filter(o=>!o.inSalt && !o.srcAbsent && o.trapFactor>=0.35 && o.resFactor>=0.4 && o.sealFactor>=0.4);
     if(!cand0.length){ // aucune fermeture correcte sur la carte : le meilleur bloc devient un haut structural net (fermeture, faciès de réservoir et de couverture corrects)
@@ -2650,7 +2653,7 @@ function generateGeology(gridSize, basinType, offshore, seed){
       raw.forEach(o=>{ if(!o.srcAbsent && o.provinceIdx===tgt.provinceIdx && Math.hypot(o.x-tgt.x,o.y-tgt.y) <= 1.1 && o.genStrength < KMIN) heat0(o); });
     } }
   const kitchens = raw.filter(b => b.genStrength >= KITCHEN_MIN_STRENGTH);
-  const migrationRange = Math.min(10, Math.max(2.5, gridSize*0.4)) * (ADV.migrationRangeMult ?? 1); // portée de migration, en cases de grille
+  const migrationRange = GEO_REF*0.4 * (ADV.migrationRangeMult ?? 1); // portée de migration, en cases de grille
   const TRAP_CANDIDATE_MIN = 0.25; // trapFactor mini pour compter comme concurrent au partage de charge
 
   function faultPathFactor(b, k){
@@ -12779,6 +12782,7 @@ function _doStartGame(){
   .lgm-cols{position:sticky;top:0;z-index:3;height:22px;background:var(--panel2);border-bottom:1px solid var(--line);font:600 12.5px var(--mono);color:var(--muted);}
   .lgm-cols span{position:absolute;top:4px;text-align:center;white-space:nowrap;overflow:hidden;}
   .lgm-q{flex:none;min-width:0;max-height:48dvh;overflow-y:auto;overscroll-behavior:contain;}
+  @media (max-height:700px){ .lgm-q{max-height:68dvh;} }   /* V5.74 : petit écran (iPhone SE, 320 × 640) : la question des mesures (résistivité, neutron, densité) et ses 4 réponses de 44 px font 401 px, plus que les 48 % de l'écran, et la dernière réponse sortait de l'écran ; le log garde au moins 110 px */
   .lgm-q.answered{max-height:74dvh;} .lgm-q.answered .qz-question{display:none;}
   .lgm-log{min-height:110px;}
   .lgm-q .qz-question{padding:9px 12px;font-size:13px;line-height:1.45;}
