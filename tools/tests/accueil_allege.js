@@ -17,7 +17,7 @@ const { chromium } = require('playwright'); const path = require('path');
   ok(h.modes.includes("tp") && !h.modes.includes("sandbox") && h.modes.length===6,'Mode TP proposé, Bac à sable retiré de l\'affichage central '+h.modes);
   // la liste s'ouvre, un jeu s'ouvre et ferme la liste
   await pg.click('#quickMiniBtn'); await pg.waitForTimeout(200);
-  ok(await pg.evaluate(()=>getComputedStyle(document.getElementById('miniGamesModal')).display!=='none' && document.querySelectorAll('#miniGamesModal #quickTrain button').length===14),'Mini-jeux : la liste des 14 jeux s\'ouvre');
+  ok(await pg.evaluate(()=>getComputedStyle(document.getElementById('miniGamesModal')).display!=='none' && document.querySelectorAll('#miniGamesModal #quickTrain .mg-grid button').length===14),'Mini-jeux : la liste des 14 jeux s\'ouvre');
   await pg.click('#quickTrain button[data-quiz="fluides"]'); await pg.waitForTimeout(300);
   ok(await pg.evaluate(()=>document.getElementById('quizModal').classList.contains('open') && getComputedStyle(document.getElementById('miniGamesModal')).display==='none'),'un jeu choisi s\'ouvre et la liste se ferme');
   await pg.evaluate(()=>document.getElementById('quizModal').classList.remove('open'));

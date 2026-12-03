@@ -4,7 +4,7 @@ const { chromium } = require('playwright'); const path = require('path');
   const pg=await br.newPage({viewport:{width:1100,height:900}}); const errs=[]; pg.on('pageerror',e=>errs.push(e.message));
   await pg.addInitScript(()=>{try{localStorage.setItem('geoexplorer_tutorialSeen','1');localStorage.setItem('geoexplorer_played','1')}catch(e){}});
   await pg.goto('file://'+path.resolve(__dirname,'../../index.html')); await pg.waitForTimeout(500);
-  const r = await pg.evaluate(async()=>{ const out={ n:0, rounds:40, kinds:{}, bad:[], dd:true, figs:0, figNeed:0, label:0 }; const five=v=>Math.round(v/5)*5; const before=blocks;
+  const r = await pg.evaluate(async()=>{ const out={ n:0, rounds:80, kinds:{}, bad:[], dd:true, figs:0, figNeed:0, label:0 }; const five=v=>Math.round(v/5)*5; const before=blocks;
     for(let i=0;i<out.rounds;i++){ const L=window.__qz.qzGenFaille(); out.n+=L.length; if(L.length!==6) out.bad.push('manche:'+L.length);
       for(const q of L){ out.kinds[q.kind]=(out.kinds[q.kind]||0)+1; const m=q.meta, c=q.choices[q.correct];
         if(new Set(q.choices).size!==q.choices.length || q.correct<0 || q.correct>=q.choices.length) out.bad.push(q.kind+':choix');
