@@ -2294,13 +2294,16 @@ function addLowerSystem(cols, basinType, seed){
   const poolOf = role => (bcp[role+'#deep'] || bcp[role] || gp[role] || []);
   const ageOld = it => { const a = layerAge(it); return a ? Math.max(a.from, a.to) : null; };
   const spec = [['seal',[40,120]], ['reservoir',[25,100]], ['source',[50,150]]], done = [];
+  const backup = cols.map(c=>c.slice());   // toutes les provinces portent le système ou aucune (même séquence de rôles)
   cols.forEach((col, pi)=>{
     const bi = col.findLastIndex(l=>l.role==='basement'); if(bi<0) return;
-    const aboveMax = Math.max(0, ...col.slice(0,bi).map(l=>ageOld(l) ?? 0));   // les couches inférieures sont plus anciennes que tout ce qui est au-dessus
+    let aboveMax = Math.max(0, ...col.slice(0,bi).map(l=>ageOld(l) ?? 0));   // les couches inférieures sont plus anciennes que tout ce qui est au-dessus, et chacune plus ancienne que la précédente
     const add = spec.map(([role, [a,b]])=>{
-      const cand = poolOf(role).filter(it=>it.role===role || it.role===undefined), ok = cand.filter(it=>{ const o = ageOld(it); return o===null || o >= aboveMax-5; });
-      const pool = ok.length ? ok : cand; if(!pool.length) return null;
-      const item = pool[Math.floor(rx()*pool.length)], thickness = Math.floor(a + rx()*(b-a)), isRes = role==='reservoir', isSrc = role==='source';
+      const okAge = it=>{ const o = ageOld(it); return o===null || o >= aboveMax; }, usable = list=>list.filter(it=>(it.role===role || it.role===undefined) && okAge(it));
+      let pool = usable(poolOf(role)); if(!pool.length) pool = usable(gp[role] || []);   // à défaut de lithologie du bassin assez ancienne, le tirage générique (sans âge) ; sinon pas de système inférieur sur cette carte
+      if(!pool.length) return null;
+      const item = pool[Math.floor(rx()*pool.length)]; { const o = ageOld(item); if(o!==null) aboveMax = Math.max(aboveMax, o); }
+      const thickness = Math.floor(a + rx()*(b-a)), isRes = role==='reservoir', isSrc = role==='source';
       return { ...item, role, thickness, lowerSys:true, porosity: isRes ? 8+Math.floor(rx()*27) : isSrc ? 3+Math.floor(rx()*9) : Math.floor(rx()*5), permeability: isRes ? Math.pow(10, rx()*3-1) : 0.001,
         toc: isSrc ? (1.5 + rx()*8).toFixed(1) : null, vshale: isRes ? 5+Math.floor(rx()*25) : role==='seal' ? 60+Math.floor(rx()*35) : 20+Math.floor(rx()*50) };
     });
@@ -2308,7 +2311,9 @@ function addLowerSystem(cols, basinType, seed){
     if(pi>0 && rx()<0.30){ add[2].thicknessOrig = add[2].thickness; add[2].thickness = 0; add[2].hiatus = true; }   // roche-mère inférieure absente de certaines provinces
     col.splice(bi, 0, ...add); done.push(true);
   });
-  return done.length>0 && done.every(Boolean);
+  const all = done.length===cols.length && done.every(Boolean);
+  if(!all) cols.forEach((c,i)=>{ c.length = 0; c.push(...backup[i]); });
+  return all;
 }
 // probabilité de succès d'un système : le produit de Rose du jeu, comme le système principal
 function systemProb(trap, res, seal, src){ return roseP(trap, res, seal, src); }
@@ -9743,7 +9748,7 @@ const STRAT_AGE_BY_ID = {   // formations nommées : étage et fourchette en Ma
   aq_landes:[5.3,0,'Plio-Quaternaire','Plio-Quaternary'], aq_calc_tert:[56,23,'Éocène-Oligocène','Eocene-Oligocene'], aq_keuper:[237,201,'Trias supérieur (Keuper)','Late Triassic (Keuper)'], aq_keuper_mix:[237,201,'Trias supérieur (Keuper)','Late Triassic (Keuper)'], aq_socle:[360,300,'Socle hercynien','Hercynian basement'],
   fl_loess:[2.6,0,'Quaternaire','Quaternary'], fl_keup_arg:[237,201,'Trias supérieur (Keuper)','Late Triassic (Keuper)'], fl_statfjord:[210,199,'Trias supérieur-Jurassique inférieur','Late Triassic-Early Jurassic'], fl_toarc:[183,174,'Toarcien','Toarcian'], fl_keuper:[237,201,'Trias supérieur (Keuper)','Late Triassic (Keuper)'], fl_socle:[360,300,'Socle hercynien','Hercynian basement'],
   rf_glac:[2.6,0,'Quaternaire','Quaternary'], rf_marne_sup:[359,323,'Mississippien','Mississippian'], rf_shale_ireton:[383,372,'Dévonien supérieur (Frasnien)','Late Devonian (Frasnian)'], rf_lagon:[393,372,'Dévonien','Devonian'], rf_dolo_t:[393,372,'Dévonien','Devonian'], rf_sel:[393,383,'Dévonien moyen','Middle Devonian'], rf_evap:[393,383,'Dévonien moyen','Middle Devonian'],
-  gc_pleisto:[2.6,0.012,'Pléistocène','Pleistocene'], gc_holo:[0.012,0,'Holocène','Holocene'], gc_plio:[5.3,2.6,'Pliocène','Pliocene'], gc_plio2:[5.3,2.6,'Pliocène','Pliocene'], gc_olig_shale:[34,23,'Oligocène','Oligocene'], gc_austin:[89,83,'Crétacé supérieur (Coniacien-Santonien)','Late Cretaceous (Coniacian-Santonian)'], gc_smackover:[163,157,'Oxfordien','Oxfordian'], gc_smack_ls:[163,157,'Oxfordien','Oxfordian'], gc_haynesville:[157,152,'Kimméridgien','Kimmeridgian'], gc_eagleford:[94,90,'Crétacé supérieur (Cénomanien-Turonien)','Late Cretaceous (Cenomanian-Turonian)'], gc_louann:[166,163,'Jurassique moyen (Callovien)','Middle Jurassic (Callovian)'], gc_norphlet:[163,157,'Oxfordien','Oxfordian'], gc_socle:[250,200,'Socle de rift (ouverture triasique)','Rift basement (Triassic opening)'],
+  gc_pleisto:[2.6,0.012,'Pléistocène','Pleistocene'], gc_holo:[0.012,0,'Holocène','Holocene'], gc_plio:[5.3,2.6,'Pliocène','Pliocene'], gc_plio2:[5.3,2.6,'Pliocène','Pliocene'], gc_olig_shale:[34,23,'Oligocène','Oligocene'], gc_austin:[89,83,'Crétacé supérieur (Coniacien-Santonien)','Late Cretaceous (Coniacian-Santonian)'], gc_smackover:[163,157,'Oxfordien','Oxfordian'], gc_smack_ls:[163,157,'Oxfordien','Oxfordian'], gc_haynesville:[157,152,'Kimméridgien','Kimmeridgian'], gc_eagleford:[94,90,'Crétacé supérieur (Cénomanien-Turonien)','Late Cretaceous (Cenomanian-Turonian)'], gc_louann:[166,163,'Jurassique moyen (Callovien)','Middle Jurassic (Callovian)'], gc_norphlet:[163,157,'Oxfordien','Oxfordian'], gc_socle:[539,250,'Socle de rift (antérieur à l\'ouverture triasique)','Rift basement (older than the Triassic opening)'],
   h2_alluv:[0.012,0,'Holocène','Holocene'], h2_silt:[1000,539,'Néoprotérozoïque','Neoproterozoic'], h2_gres:[1000,539,'Néoprotérozoïque','Neoproterozoic'], h2_argil:[2500,539,'Protérozoïque','Proterozoic'], h2_dolo:[2500,539,'Protérozoïque','Proterozoic'], he_karoo:[300,180,'Carbonifère-Jurassique (Karoo)','Carboniferous-Jurassic (Karoo)'], he_silt:[539,252,'Paléozoïque','Paleozoic'], he_granite:[3000,2500,'Archéen','Archean'], he_gneiss:[3500,2500,'Archéen','Archean'], he_craton:[3500,2500,'Archéen','Archean'],
 };
 const PERIODS = [[0,2.6,'Quaternaire','Quaternary'],[2.6,23,'Néogène','Neogene'],[23,66,'Paléogène','Paleogene'],[66,145,'Crétacé','Cretaceous'],[145,201,'Jurassique','Jurassic'],[201,252,'Trias','Triassic'],[252,299,'Permien','Permian'],[299,359,'Carbonifère','Carboniferous'],[359,419,'Dévonien','Devonian'],[419,539,'Paléozoïque ancien','Early Paleozoic'],[539,2500,'Protérozoïque','Proterozoic']];
