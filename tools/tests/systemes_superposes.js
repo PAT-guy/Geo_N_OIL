@@ -41,7 +41,7 @@ const PRIM = {"paris":3037422371,"aquitaine":3088573476,"north_sea":2240737995,"
     // refus : système sans hydrocarbures ou déjà complété
     await start('north_sea',B0.id>=0?'31':'31',14,false); B=blocks.find(x=>!x.inSalt && x.systems && x.systems.some(z=>z.hc && z.lower)); const q2=B.systems.find(z=>z.hc && z.lower); B.well=mkWell(B,false); G.wells=[B.well]; q2.hc=false; G.drilling=[]; launchSidetrack(B.id,q2.ri); o.st.refusEau = G.drilling.length===0; q2.hc=true; B.well.sysDone=[q2.ri]; G.drilling=[]; launchSidetrack(B.id,q2.ri); o.st.refusFait = G.drilling.length===0;
     // 6. sauvegarde : aller-retour des blocs
-    const copy=JSON.parse(JSON.stringify(packBlocks())); const back=unpackBlocks(copy); o.save = JSON.stringify(back.find(b=>b.id===B.id).systems)===JSON.stringify(B.systems);
+    const pk=JSON.parse(JSON.stringify(packBlocks())); const back=unpackBlocks({ hzRefs:pk.refs, blocks:pk.blocks }); const keep=q=>({ ri:q.ri, top:q.top, thick:q.thick, porosity:q.porosity, prob:q.prob, quality:q.quality, gas:q.gas, matClass:q.matClass, lower:q.lower, hc:q.hc, so:q.so, hcFrac:q.hcFrac, name:q.name }); o.save = JSON.stringify(back.find(b=>b.id===B.id).systems.map(keep))===JSON.stringify(B.systems.map(keep));   // la sauvegarde garde ce que le jeu relit (le détail de la charge, du piège et de la couverture se recalcule à la génération et n'est pas relu)
     // 7. coupe : profondeur maximale
     o.depth8000 = /Math\.min\(8000/.test(renderSection.toString());
     return o; });

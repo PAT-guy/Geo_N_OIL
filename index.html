@@ -2609,6 +2609,7 @@ function generateGeology(gridSize, basinType, offshore, seed){
       // le log de la couche (GR, densité, sonique) et son impédance sismique changent.
       if(sourceIdx>=0 && horizons[sourceIdx] && horizons[sourceIdx].role==='source') horizons[sourceIdx].toc = srcAbsent ? '0.2' : /charbon|houille/i.test(FRN(horizons[sourceIdx].name)||'') ? (45 + 40*clamp(srcFaciesVal,0,1)).toFixed(1) : (0.2 + 8.5*Math.pow(clamp(srcFaciesVal,0,1), 2.2)).toFixed(1);   // charbon : TOC 45 à 85 % (V5.23), un schiste riche plafonne à 9,5 %
       const sealFaciesVal = sealFacies(x,y);
+      { const sfL = sysFields.src(x,y); horizons.forEach(h=>{ if(h.lowerSys && h.role==='source') h.toc = /charbon|houille/i.test(FRN(h.name)||'') ? (45 + 40*clamp(sfL,0,1)).toFixed(1) : (h.hiatus || h.thicknessLocal<=0) ? '0.2' : (0.2 + 8.5*Math.pow(clamp(sfL,0,1), 2.2)).toFixed(1); }); }   // V5.80 : TOC de la roche-mère inférieure, même loi que la principale (charbon 45 à 85 %, schiste 0,2 à 9,5 %)
 
       // Forme du piège : un piège structural n'existe qu'à l'intérieur de la fermeture, c'est-à-dire sous le point de débordement (spill point) de l'anticlinal.
       // Le relief suit u(d) = crête × exp(−d/portée) ; la hauteur de fermeture vaut 30 % du relief de la crête. Dedans, la qualité du piège baisse peu (jusqu'à 35 %
@@ -10812,15 +10813,20 @@ const SAVE_KEY = 'geoexplorer_save';
 // cela pesait 2,5 Mo sur 4 Mo et approchait le plafond du navigateur (environ 5 M de caractères pour tout le site).
 // On garde, par identifiant d'horizon, une référence complète, et par bloc seulement les champs qui diffèrent d'elle.
 function packBlocks(){
-  const refs = {};
+  const refs = {}, refKeys = new Map();
   const out = blocks.map(b => {
     const { el, horizons, ...rest } = b;   // .el n'est pas sérialisable
+    if(Array.isArray(rest.systems)) rest.systems = { k:1, v:rest.systems.map(q=>[q.ri, q.top, q.thick, q.porosity, q.prob, q.quality, q.gas?1:0, ['Immature','Fenêtre à huile','Surmature (gaz)'].indexOf(q.matClass), q.lower?1:0, q.hc?1:0, q.so, q.hcFrac]) };   // V5.80 : tableaux de nombres (le nom vient de la colonne), 5 fois plus compact que des objets
     if(Array.isArray(horizons)){
       rest._hz = horizons.map(h => {
-        const r = refs[h.id] || (refs[h.id] = h);
-        if(r === h) return { id: h.id, _ref: 1, ...h };
-        const d = { id: h.id };
+        // V5.80 : une référence par couche ET par province (même identifiant, même épaisseur nominale, même argilosité, même rang de système) : les valeurs communes à toute une province ne sont plus répétées bloc par bloc
+        const key = h.id + '|' + h.thickness + '|' + h.vshale + '|' + (h.lowerSys?1:0) + '|' + (h.hiatus?1:0);
+        let ki = refKeys.get(key); if(ki===undefined){ ki = refKeys.size; refKeys.set(key, ki); refs[ki] = h; }
+        const r = refs[ki];
+        if(r === h) return { id: h.id, k: ki, _ref: 1, ...h };
+        const d = { id: h.id, k: ki };
         for(const k in h){ if(k!=='id' && JSON.stringify(h[k]) !== JSON.stringify(r[k])) d[k] = h[k]; }
+        if(d.base !== undefined && d.base === h.top + h.thicknessLocal && d.top !== undefined && d.thicknessLocal !== undefined){ delete d.base; d._bs = 1; }   // V5.80 : la base vaut le toit plus l'épaisseur, au bit près : elle se recalcule au chargement (sans perte, et un tiers de poids en moins par couche)
         for(const k in r){ if(!(k in h)) (d._del || (d._del = [])).push(k); }
         return d;
       });
@@ -10829,16 +10835,18 @@ function packBlocks(){
   });
   const refOut = {}; for(const id in refs){ refOut[id] = { ...refs[id] }; }
   // la référence est stockée une seule fois ; le premier bloc ne répète donc pas ses champs
-  out.forEach(b => { if(b._hz) b._hz = b._hz.map(h => h._ref ? { id: h.id } : h); });
+  out.forEach(b => { if(b._hz) b._hz = b._hz.map(h => h._ref ? { id: h.id, k: h.k } : h); });
   return { refs: refOut, blocks: out };
 }
 function unpackBlocks(payload){
   const refs = payload.hzRefs || {};
   return payload.blocks.map(b => {
     const o = { ...b, el: null };
+    if(b.systems && b.systems.k===1 && Array.isArray(b.systems.v)){ const MC = ['Immature','Fenêtre à huile','Surmature (gaz)']; o.systems = b.systems.v.map(a=>({ ri:a[0], top:a[1], thick:a[2], porosity:a[3], prob:a[4], quality:a[5], gas:!!a[6], matClass:MC[a[7]], lower:!!a[8], hc:!!a[9], so:a[10], hcFrac:a[11], name:null })); }
     if(b._hz){
-      o.horizons = b._hz.map(d => { const r = refs[d.id] || {}, h = { ...r, ...d }; (d._del||[]).forEach(k => delete h[k]); delete h._del; return h; });
+      o.horizons = b._hz.map(d => { const r = refs[d.k !== undefined ? d.k : d.id] || {}, h = { ...r, ...d }; delete h.k; (d._del||[]).forEach(k => delete h[k]); delete h._del; if(d._bs){ h.base = h.top + h.thicknessLocal; delete h._bs; } return h; });
       delete o._hz;
+      if(Array.isArray(o.systems)) o.systems.forEach(q=>{ if(q.name===null) q.name = o.horizons[q.ri] ? o.horizons[q.ri].name : ''; });
     }
     return o;
   });
@@ -12233,7 +12241,7 @@ function _doStartGame(){
   function qzSourceBlocks(){
     generateGeology(12, QZ_BT[Math.floor(Math.random()*QZ_BT.length)], true, (Math.random()*1e9)|0);
     const rng = makeRng((Math.random()*1e9)|0);
-    return qzShuffled(blocks.filter(b=>!b.srcAbsent && b.horizons.some(h=>h.role==='source') && b.srcTopDepth>0 && !/charbon|houille/i.test(FRN(b.horizons.findLast(h=>h.role==='source').name)||''))).map(b=>({ b, re: STUDIES.rockeval.do(b, rng) }));   // les quiz Rock-Eval portent sur des shales : un charbon (TOC > 45 %) est traité à part
+    return qzShuffled(blocks.filter(b=>!b.srcAbsent && b.horizons.some(h=>h.role==='source' && !h.lowerSys) && b.srcTopDepth>0 && !/charbon|houille/i.test(FRN(b.horizons.findLast(h=>h.role==='source' && !h.lowerSys).name)||''))).map(b=>({ b, re: STUDIES.rockeval.do(b, rng) }));   // les quiz Rock-Eval portent sur des shales : un charbon (TOC > 45 %) est traité à part
   }
   const QZ_MAT = ['Immature','Fenêtre à huile','Surmature (gaz)'];
   function qzGenMaturation(n){
