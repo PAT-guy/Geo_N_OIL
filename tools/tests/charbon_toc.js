@@ -5,7 +5,7 @@ const { chromium } = require('playwright'); const path = require('path');
   await pg.addInitScript(()=>{try{localStorage.setItem('geoexplorer_tutorialSeen','1');localStorage.setItem('geoexplorer_played','1')}catch(e){}});
   await pg.goto('file://'+path.resolve(__dirname,'../../index.html')); await pg.waitForTimeout(500);
   const r = await pg.evaluate(()=>{ const o={ coal:0, coalToc:[], other:[], re:[], frac:[], est:[], html:[] };
-    for(const bt of ['north_sea','paris','rift','aquitaine','gulf_coast','permian']){ for(let s=1;s<=5;s++){ generateGeology(12, bt, bt==='north_sea'||bt==='gulf_coast', s*7919+13); for(const b of blocks){ const h=b.horizons.findLast(x=>x.role==='source'); if(!h||b.srcAbsent||b.isOffshore) continue; const coal=/charbon|houille/i.test(FRN(h.name)||''); const t=parseFloat(h.toc);
+    for(const bt of ['north_sea','paris','rift','aquitaine','gulf_coast','permian']){ for(let s=1;s<=5;s++){ generateGeology(12, bt, bt==='north_sea'||bt==='gulf_coast', s*7919+13); for(const b of blocks){ const h=b.horizons.findLast(x=>x.role==='source' && !x.lowerSys); if(!h||b.srcAbsent||b.isOffshore) continue; const coal=/charbon|houille/i.test(FRN(h.name)||''); const t=parseFloat(h.toc);
         if(!coal){ o.other.push(t); continue; } o.coal++; o.coalToc.push(t);
         if(o.re.length<60){ const re=STUDIES.rockeval.do(b, makeRng(7+o.re.length)); o.re.push({ toc:+re.toc, hi:re.hi, pot:re.genPotential }); }
         const st=shaleTrue(b); o.frac.push({ why:st.why, toc:st.toc, thick:st.thick, q:st.q, ok:st.ok, tocLayer:t });
