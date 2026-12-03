@@ -748,3 +748,25 @@ Contenu :
 Non fait, à décider avec Guy : (a) un puits dont la cible principale est sèche mais dont le système inférieur est chargé reste « sec » (le log le montre, mais on ne peut pas le compléter : le faire relèverait le taux de succès par forage, donc l'équilibrage) ; (b) le coût du forage ne dépend toujours que de la profondeur du réservoir principal alors que le log traverse toute la colonne ; (c) les systèmes ne sont pas dans la sismique 3D ni dans les estimations de probabilité du joueur ; (d) les anciennes parties n'ont pas de systèmes (le side-track retombe sur l'ancien pile ou face).
 
 Effets de bord de V5.80 (relevés par les tests, corrigés) : (1) chronologie : le système inférieur prend des lithologies plus anciennes que tout ce qui est au-dessus et chacune plus ancienne que la précédente, à défaut le tirage générique, sinon pas de système sur la carte (toutes les provinces portent le système ou aucune) ; l'âge du socle du Gulf Coast passe de « 200 à 250 Ma » (ouverture du rift) à « 539 à 250 Ma » (la roche est antérieure) ; (2) TOC de la roche-mère inférieure : même loi que la principale (charbon 45 à 85 %), et les sélections « roche-mère » des tests, du Rock-Eval et du quiz ignorent les couches `lowerSys` ; (3) sauvegarde : trois couches de plus par colonne et les systèmes faisaient passer la carte 30 × 30 de 2 600 à 2 950 ko (seuil du test : 2 800 ko). Compaction sans perte : les systèmes en tableaux de nombres (12 valeurs, la charge détaillée se recalcule à la génération et n'est pas relue), la base d'une couche recalculée au chargement quand elle vaut le toit plus l'épaisseur au bit près, et une référence de couche par province (identifiant, épaisseur nominale, argilosité) au lieu d'une par identifiant : 2 456 ko, horizons identiques bit à bit après rechargement, anciennes sauvegardes toujours lisibles (`autosave.js`, `sauvegardes_anciennes.js`).
+
+## V5.81 : approfondissement d'un puits (étape 2)
+
+Un puits foré jusqu'à son objectif primaire n'a pas vu les systèmes inférieurs. Le puits garde maintenant sa profondeur finale (`b.td`) et peut être approfondi vers un système plus bas : coût estimé avant décision (`deepenCost`), blocages explicites (`deepenBlockReason`), tirage du résultat sur un flux propre (`buildSystemWell`, facteurs de piège, réservoir, couverture et roche-mère retenus dans `fac` pour le débrief), restitution dans `deepenHtml` et dans la fiche des systèmes (`systemsHtml`). Les diagraphies s'arrêtent à la profondeur finale (`wlGrid` borné par `b.td`). Test : `approfondissement.js`.
+
+Équilibrage mesuré au robot (`sim_equilibrage.js expert 100`, stratégie `base` contre `deep`, victoires sur 100 parties) :
+
+| bassin | base | deep | puits secs devenus producteurs par partie | systèmes complets par partie |
+|---|---|---|---|---|
+| permian | 10 | 10 | 0,02 | 0,11 |
+| rift | 53 | 55 | 0,11 | 0,66 |
+| aquitaine | 48 | 50 | 0,02 | 0,65 |
+| north_sea | 44 | 45 | | |
+
+L'approfondissement est donc quasi neutre pour l'équilibre : un à deux points de victoire, sans gisement de plus sur la carte. Le robot n'a pas pu être relancé sur gulf_coast (plantage du lot, cause non investiguée). À refaire.
+
+## V5.82 : menu des mini-jeux par thèmes, atelier diagraphies lisible
+
+Menu des mini-jeux : quatre thèmes (Roches et fluides, Mesures et images, Risque et prospect, Forer et exploiter) au lieu d'une liste plate de 14 cartes identiques. Chaque jeu porte l'accent de son thème et un état (nouveau, commencé, réussi à 75 % et plus, parfait), une ligne de progression et une suggestion « Pour vous » (jeu jamais joué, sinon le plus faible). Une colonne sous 520 px. Test : `minijeux_menu.js`.
+
+Atelier diagraphies : la question passe en tête et en gras (`dgFormatPrompt`), la consigne en dessous en plus petit, les repères de lithologie en tableau (RHOB et DT), et le compteur devient « Points du parcours : x / y » (« aucun encore joué » au départ) au lieu de « Score : 0 / 0 ». Correction de deux détails voisins : la pastille du menu compte les jeux et non les boutons, et la suggestion est traduite en anglais (le menu est rafraîchi une fois la table de traduction chargée).
+

@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.81</title>
+<title>GeoExplorer V5.82</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -522,7 +522,27 @@ html.phone-mode .study-btn-compact{padding:8px 10px !important; min-height:36px 
 #quickMiniBtn .mini-txt>span{font-size:12.5px;font-weight:400;color:var(--muted);line-height:1.4;}
 #quickMiniBtn .mini-chip{flex:none;font-family:var(--mono);font-size:12.5px;font-weight:600;color:#fff;background:var(--amber);border-radius:999px;padding:4px 10px;}
 #quickMiniBtn+#menuCustomBtn{margin-top:8px;}
-#miniGamesModal .q-train{margin-top:6px;}
+#miniGamesModal .q-train{margin-top:6px;display:block;}
+/* V5.82 : menu des mini-jeux par thèmes. Chaque jeu porte l'accent de son thème et son état (nouveau, commencé, réussi, parfait). */
+.mg-top{display:flex;flex-direction:column;gap:8px;margin:2px 0 14px;}
+.mg-prog{font-size:13px;color:var(--muted);}
+.mg-prog .mg-bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:6px;} .mg-prog .mg-bar>span{display:block;height:100%;background:var(--green);border-radius:99px;}
+.mg-next{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;width:100%;padding:11px 14px;border:1.5px solid var(--amber);background:var(--panel2);color:var(--text);border-radius:12px;cursor:pointer;font-family:var(--sans);font-size:14px;min-height:48px;}
+.mg-next b{font-size:15px;} .mg-next span{font-size:12.5px;color:var(--muted);}
+.mg-grp{margin:0 0 16px;--grp:var(--amber);} .mg-grp[data-grp=mesures]{--grp:var(--blue);} .mg-grp[data-grp=risque]{--grp:#a855f7;} .mg-grp[data-grp=forer]{--grp:var(--green);}
+.mg-grp h3{display:flex;align-items:center;gap:8px;margin:0;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--text);}
+.mg-grp h3::before{content:'';width:12px;height:12px;border-radius:4px;background:var(--grp);flex:none;}
+.mg-grp .mg-d{margin:2px 0 8px 20px;font-size:12.5px;color:var(--muted);line-height:1.45;}
+.mg-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+#miniGamesModal .q-train button.mg-next{align-items:flex-start;}
+#miniGamesModal .q-train .mg-grid button{position:relative;min-height:62px;justify-content:center;border-left:5px solid var(--grp);padding:10px 34px 10px 12px;font-size:14px;line-height:1.3;}
+#miniGamesModal .q-train .mg-grid button:hover{border-color:var(--grp);background:var(--panel2);}
+#miniGamesModal .q-train .mg-grid button::after{position:absolute;right:10px;top:8px;font-size:14px;line-height:1;font-weight:700;}
+#miniGamesModal .q-train .mg-grid button[data-state=started]::after{content:'●';color:var(--amber);}
+#miniGamesModal .q-train .mg-grid button[data-state=done]::after{content:'✓';color:var(--green);}
+#miniGamesModal .q-train .mg-grid button[data-state=perfect]::after{content:'★';color:var(--amber);}
+#miniGamesModal .q-train .mg-grid button[data-state=new]::after{content:attr(data-newlab);right:8px;top:6px;font-size:10.5px;letter-spacing:.04em;color:var(--grp);font-weight:600;}
+@media (max-width:520px){ .mg-grid{grid-template-columns:1fr;} #miniGamesModal .q-train .mg-grid button{min-height:56px;} }
 #tpAddTargetBtn:disabled{opacity:.55;cursor:default;}
 .pause-nav-btn.danger{color:var(--red);}
 #pauseSummary{margin:12px 0 4px;}
@@ -1031,20 +1051,45 @@ body.mobile-layout:not([data-mscreen="map"]) #guideBar{display:none;}
       <button class="cg-close" id="miniGamesClose">✕ <span class="i18n" data-fr="Fermer" data-en="Close">Fermer</span></button>
     </div>
     <div class="q-train" id="quickTrain">
-        <button type="button" data-open="cards">🃏 Assembler un prospect<i>~2 min</i></button>
+      <div class="mg-top"><div class="mg-prog" id="mgProg"></div><button type="button" class="mg-next" id="mgNext" style="display:none;"></button></div>
+      <section class="mg-grp" data-grp="roches">
+        <h3><span class="i18n" data-fr="Roches et fluides" data-en="Rocks and fluids">Roches et fluides</span></h3>
+        <p class="mg-d"><span class="i18n" data-fr="Reconnaître ce qu'on a sous les yeux : la roche, sa maturité, son fluide." data-en="Recognise what is in front of you: the rock, its maturity, its fluid.">Reconnaître ce qu'on a sous les yeux : la roche, sa maturité, son fluide.</span></p>
+        <div class="mg-grid">
         <button type="button" data-quiz="lithofacies">🪨 Quiz lithofaciès<i data-best="lithofacies">8 questions</i></button>
-        <button type="button" data-quiz="maturation">🌡️ Quiz maturation<i data-best="maturation">8 questions</i></button>
+        <button type="button" data-quiz="lames">🔬 Lire une lame mince<i data-best="lames">8 questions</i></button>
         <button type="button" data-quiz="rockeval">🧪 Quiz Rock-Eval<i data-best="rockeval">8 questions</i></button>
-        <button type="button" data-quiz="seismic">📡 Quiz sismique<i data-best="seismic">8 questions</i></button>
+        <button type="button" data-quiz="maturation">🌡️ Quiz maturation<i data-best="maturation">8 questions</i></button>
+        </div>
+      </section>
+      <section class="mg-grp" data-grp="mesures">
+        <h3><span class="i18n" data-fr="Mesures et images" data-en="Measurements and images">Mesures et images</span></h3>
+        <p class="mg-d"><span class="i18n" data-fr="Lire les logs et la sismique, du geste simple à l'interprétation d'un puits." data-en="Read logs and seismic, from the simple gesture to interpreting a well.">Lire les logs et la sismique, du geste simple à l'interprétation d'un puits.</span></p>
+        <div class="mg-grid">
         <button type="button" data-open="logs">📈 Lire un log<i data-best="logs">8 questions</i></button>
         <button type="button" data-open="dg">🧭 Atelier diagraphies<i>4 parcours</i></button>
-        <button type="button" data-quiz="forage">⛏ Dimensionner son forage<i data-best="forage">8 questions</i></button>
-        <button type="button" data-quiz="fluides">💧 Eau, gaz et pression<i data-best="fluides">8 questions</i></button>
-        <button type="button" data-quiz="analyses">📐 Atelier d'analyses<i data-best="analyses">8 questions</i></button>
-        <button type="button" data-quiz="faille">🧱 Cette faille scelle-t-elle ?<i data-best="faille">8 questions</i></button>
-        <button type="button" data-quiz="lames">🔬 Lire une lame mince<i data-best="lames">8 questions</i></button>
+        <button type="button" data-quiz="seismic">📡 Quiz sismique<i data-best="seismic">8 questions</i></button>
         <button type="button" data-open="sei">📡 Interpréter une coupe sismique<i data-best="sei">6 questions</i></button>
+        </div>
+      </section>
+      <section class="mg-grp" data-grp="risque">
+        <h3><span class="i18n" data-fr="Risque et prospect" data-en="Risk and prospect">Risque et prospect</span></h3>
+        <p class="mg-d"><span class="i18n" data-fr="Juger un piège : failles, couverture, chances de succès." data-en="Judge a trap: faults, seal, chance of success.">Juger un piège : failles, couverture, chances de succès.</span></p>
+        <div class="mg-grid">
+        <button type="button" data-open="cards">🃏 Assembler un prospect<i>~2 min</i></button>
+        <button type="button" data-quiz="faille">🧱 Cette faille scelle-t-elle ?<i data-best="faille">8 questions</i></button>
+        <button type="button" data-quiz="analyses">📐 Atelier d'analyses<i data-best="analyses">8 questions</i></button>
+        </div>
+      </section>
+      <section class="mg-grp" data-grp="forer">
+        <h3><span class="i18n" data-fr="Forer et exploiter" data-en="Drill and produce">Forer et exploiter</span></h3>
+        <p class="mg-d"><span class="i18n" data-fr="Dimensionner, piloter, gérer l'eau et la pression." data-en="Size, steer, manage water and pressure.">Dimensionner, piloter, gérer l'eau et la pression.</span></p>
+        <div class="mg-grid">
+        <button type="button" data-quiz="forage">⛏ Dimensionner son forage<i data-best="forage">8 questions</i></button>
         <button type="button" data-open="rig">🏗 Console de forage<i data-best="rig">~6 min</i></button>
+        <button type="button" data-quiz="fluides">💧 Eau, gaz et pression<i data-best="fluides">8 questions</i></button>
+        </div>
+      </section>
       </div>
   </div>
 </div>
@@ -10522,15 +10567,27 @@ const QUICK_BASINS = [['random',TR('🎲 Aléatoire (libre)','🎲 Random (free)
   }));
 })();
 function quickRefresh(){
-  { const n = document.querySelectorAll('#quickTrain button').length, c = document.getElementById('quickMiniCount'); if(c) c.textContent = TR(`${n} jeux`,`${n} games`); }
+  { const n = document.querySelectorAll('#quickTrain .mg-grid button').length, c = document.getElementById('quickMiniCount'); if(c) c.textContent = TR(`${n} jeux`,`${n} games`); }
   document.querySelectorAll('#quickModes .q-mode').forEach(b=>b.classList.toggle('sel', b.dataset.mode===menuConfig.mode));
   const sel = document.getElementById('quickBasin'); if(sel) sel.value = menuConfig.basinType;
   const br = document.getElementById('quickBrief'); if(br) br.textContent = BASIN_BRIEFS[menuConfig.basinType] || '';
-  document.querySelectorAll('#quickTrain i[data-best]').forEach(i=>{
-    let best = null; try { best = JSON.parse(localStorage.getItem('geoexplorer_quiz_best_'+i.dataset.best)||'null'); } catch(e){}
-    i.textContent = best ? TR(`meilleur score ${best.s}/${best.n}`,`best score ${best.s}/${best.n}`) : (i.dataset.best==='rig' ? '~6 min' : '8 questions');
-    i.classList.toggle('rec', !!best);
-  });
+  { // V5.82 : état de chaque jeu (nouveau, commencé, réussi à 75 % et plus, parfait), progression et suggestion
+    const btns = [...document.querySelectorAll('#quickTrain button[data-quiz], #quickTrain button[data-open]')], st = [];
+    btns.forEach(btn=>{ const i = btn.querySelector('i[data-best]'); if(!i){ btn.dataset.state = 'na'; return; }
+      let best = null; try { best = JSON.parse(localStorage.getItem('geoexplorer_quiz_best_'+i.dataset.best)||'null'); } catch(e){}
+      i.textContent = best ? TR(`meilleur score ${best.s}/${best.n}`,`best score ${best.s}/${best.n}`) : (i.dataset.best==='rig' ? '~6 min' : i.dataset.best==='sei' ? TR('6 questions','6 questions') : TR('8 questions','8 questions'));
+      i.classList.toggle('rec', !!best);
+      const r = best && best.n ? best.s/best.n : null; btn.dataset.state = r===null ? 'new' : r>=1 ? 'perfect' : r>=0.75 ? 'done' : 'started'; btn.dataset.newlab = TR('NOUVEAU','NEW');
+      btn.title = r===null ? TR('Pas encore joué','Not played yet') : TR(`Meilleur score ${best.s} sur ${best.n}`,`Best score ${best.s} out of ${best.n}`);
+      st.push({ btn, r }); });
+    const tried = st.filter(x=>x.r!==null).length, mastered = st.filter(x=>x.r!==null && x.r>=0.75).length, pg = document.getElementById('mgProg');
+    if(pg) pg.innerHTML = `<b style="color:var(--text);">${TR(`${tried} jeux essayés sur ${st.length}, ${mastered} réussis`,`${tried} of ${st.length} games tried, ${mastered} passed`)}</b> <span>${TR('(réussi : 75 % de bonnes réponses ou plus)','(passed: 75 % correct or more)')}</span><div class="mg-bar"><span style="width:${st.length ? Math.round(100*mastered/st.length) : 0}%"></span></div>`;
+    const nx = document.getElementById('mgNext');
+    if(nx){ const fresh = st.find(x=>x.r===null), weak = st.filter(x=>x.r!==null && x.r<0.75).sort((u,w)=>u.r-w.r)[0], pick = fresh || weak || null;
+      if(!pick) nx.style.display = 'none';
+      else { const raw = pick.btn.firstChild ? pick.btn.firstChild.textContent.trim() : '', dEn = window.__htmlEn && window.__htmlEn.dict, name = TR(raw, (dEn && dEn[raw]) || raw), why = pick.r===null ? TR('Pas encore joué.','Not played yet.') : TR(`Votre meilleur score est ${Math.round(pick.r*100)} % : à retravailler.`,`Your best score is ${Math.round(pick.r*100)} %: worth another go.`);
+        nx.innerHTML = `<b>▶ ${TR('Pour vous','Next for you')} : ${name}</b><span>${why}</span>`; nx.style.display = ''; nx.onclick = ()=>pick.btn.click(); } }
+  }
   const seed = document.getElementById('geoSeed')?.value.trim();
   const sm = document.getElementById('quickSummary');
   if(sm) sm.textContent = TR(`${MODE_NAMES[menuConfig.mode]||menuConfig.mode} · ${BASIN_NAMES[menuConfig.basinType]||menuConfig.basinType} · ${menuConfig.financeMode?'Finance':'Géologie pure'} · ${menuConfig.gridSize}×${menuConfig.gridSize}${seed?' · seed '+seed:''}`,`${MODE_NAMES[menuConfig.mode]||menuConfig.mode} · ${BASIN_NAMES[menuConfig.basinType]||menuConfig.basinType} · ${menuConfig.financeMode?'Finance':'Pure geology'} · ${menuConfig.gridSize}×${menuConfig.gridSize}${seed?' · seed '+seed:''}`);
@@ -13557,6 +13614,9 @@ function _doStartGame(){
 .dg-side{flex:1 1 330px;min-width:280px;max-width:430px;}
 .dg-chip{display:inline-block;font-size:12.5px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 9px;margin-bottom:8px;}
 .dg-prompt{font-size:14px;line-height:1.55;margin-bottom:10px;}
+.dg-q{font-size:15.5px;font-weight:600;line-height:1.4;margin:0 0 6px;}
+.dg-ctx{font-size:13px;color:var(--muted);line-height:1.6;}
+.dg-refs{border-collapse:collapse;margin:6px 0 2px;font-size:12.5px;color:var(--text);} .dg-refs th,.dg-refs td{border:1px solid var(--line);padding:3px 9px;text-align:left;} .dg-refs th{background:var(--panel2);font-weight:600;}
 .dg-read{width:100%;border-collapse:collapse;font-size:12.5px;margin:6px 0 10px;font-family:var(--mono);}
 .dg-read caption{text-align:left;color:var(--muted);padding-bottom:3px;font-family:var(--sans);}
 .dg-read th,.dg-read td{border:1px solid var(--line);padding:2px 5px;text-align:center;}
@@ -13717,7 +13777,9 @@ function _doStartGame(){
   let S = null;
   const cur = () => S && S.step;
   function setFb(html, cls){ $('dgFb').innerHTML = html ? `<div class="dg-fb ${cls||''}">${html}</div>` : ''; }
-  function score(){ $('dgScore').textContent = S ? `${TR('Score','Score')} : ${S.pts} / ${S.max}` : ''; }
+  function score(){ $('dgScore').textContent = S ? (S.max ? `${TR('Points du parcours','Path points')} : ${S.pts} / ${S.max}` : TR('Points du parcours : aucun encore joué','Path points: none played yet')) : ''; }
+  // V5.82 : la question d'abord (en gras, en haut), la consigne et les repères ensuite, en plus petit ; plus un bloc de texte où tout se mélange
+  function dgFormatPrompt(h){ const m = /<b>([\s\S]*?)<\/b>/.exec(h); if(!m || /^\s*<div/.test(h)) return h; const rest = h.replace(m[0], '').replace(/\s{2,}/g,' ').trim(); return `<div class="dg-q">${m[1]}</div>${rest ? `<div class="dg-ctx">${rest}</div>` : ''}`; }
   function redraw(extra){
     const st = S && S.step; if(!st) return;
     const o = { ...(st.draw ? st.draw(st) : {}), ...(extra||{}) }, po = st.pickOn || 0;
@@ -13735,7 +13797,7 @@ function _doStartGame(){
   }
   function showStep(def){
     const st = S.step = { ...def, picks:[], cursor:null, done:false, reveal:[] };
-    $('dgChip').textContent = st.chip; $('dgPrompt').innerHTML = st.prompt; $('dgRead').innerHTML = ''; $('dgCalc').innerHTML = ''; setFb(''); $('dgCtl').innerHTML = ''; $('dgHint').innerHTML = st.hint || '';
+    $('dgChip').textContent = st.chip; $('dgPrompt').innerHTML = dgFormatPrompt(st.prompt); $('dgRead').innerHTML = ''; $('dgCalc').innerHTML = ''; setFb(''); $('dgCtl').innerHTML = ''; $('dgHint').innerHTML = st.hint || '';
     $('dgLogs').innerHTML = st.logs.map(()=>'<svg></svg>').join('');
     redraw(); score();
     st.setup(st);
@@ -13817,7 +13879,7 @@ function _doStartGame(){
   function az1(S){
     const fl = ['eau','huile','gaz'][Math.floor(Math.random()*3)], W = makeWellSafe(fl, { contact:true, cleanReservoir:false }); S.W = W; if(!W) return null; S.fluid = W.truth.fluid; const t = W.truth, g = W.g;
     return { chip:TR('Étape 1/5 · Lithologie','Step 1/5 · Lithology'), tracks:['gr','rt','dn','dt'], logs:[{ g, label:TR('Votre puits','Your well') }], readAny:true,
-      prompt:TR(`Un puits vient d'être foré. Vous disposez des quatre pistes. Promenez le curseur dans le réservoir (cliquez) et lisez la densité, le sonique et le GR. <b>Quelle est la lithologie du réservoir ?</b> Repères : grès 2,65 g/cc, 55 µs/ft ; calcaire 2,71 g/cc, 47 µs/ft ; dolomie 2,87 g/cc, 43 µs/ft (en zone aquifère et propre).`,`A well has just been drilled. You have all four tracks. Move the cursor through the reservoir (click) and read the density, sonic and GR. <b>What is the reservoir lithology?</b> References: sandstone 2.65 g/cc, 55 µs/ft; limestone 2.71 g/cc, 47 µs/ft; dolomite 2.87 g/cc, 43 µs/ft (in a clean water zone).`),
+      prompt:TR(`<b>Quelle est la lithologie du réservoir ?</b> Un puits vient d'être foré. Sur le log, cliquez dans le réservoir : le curseur affiche la densité RHOB, le sonique DT et le GR à cette profondeur. Comparez avec les valeurs d'une roche propre et aquifère :<table class="dg-refs"><tr><th>Roche</th><th>RHOB</th><th>DT</th></tr><tr><td>Grès</td><td>2,65 g/cc</td><td>55 µs/ft</td></tr><tr><td>Calcaire</td><td>2,71 g/cc</td><td>47 µs/ft</td></tr><tr><td>Dolomie</td><td>2,87 g/cc</td><td>43 µs/ft</td></tr></table>`,`<b>What is the reservoir lithology?</b> A well has just been drilled. On the log, click inside the reservoir: the cursor shows the RHOB density, the DT sonic and the GR at that depth. Compare with the values of a clean, water-bearing rock:<table class="dg-refs"><tr><th>Rock</th><th>RHOB</th><th>DT</th></tr><tr><td>Sandstone</td><td>2.65 g/cc</td><td>55 µs/ft</td></tr><tr><td>Limestone</td><td>2.71 g/cc</td><td>47 µs/ft</td></tr><tr><td>Dolomite</td><td>2.87 g/cc</td><td>43 µs/ft</td></tr></table>`),
       setup:st=>ctlChoice(['sandstone','limestone','dolomite'].map(k=>({ k, t:LITH[k] })), o=>{ const ok = o.k===t.lith; S.lithOk = ok; validate({ pts:ok?1:0, max:1, cls:ok?'ok':'ko', html:`${ok?TR('Juste.','Right.'):TR('Raté.','Missed.')} ${TR(`C'est un(e) <b>${LITH[t.lith].toLowerCase()}</b> (matrice ${f2(WL_LITH[t.lith].rhoMa)} g/cc, ${f0(WL_LITH[t.lith].dtMa)} µs/ft). Les hydrocarbures et l'argile déplacent la densité : on lit la matrice dans la partie la plus propre et la plus aquifère, ou on croise densité et sonique.`,`It is a <b>${LITH[t.lith].toLowerCase()}</b> (matrix ${f2(WL_LITH[t.lith].rhoMa)} g/cc, ${f0(WL_LITH[t.lith].dtMa)} µs/ft). Hydrocarbons and clay shift the density: read the matrix in the cleanest, most water-bearing part, or cross density and sonic.`)}` }); }) };
   }
   function az2(S){
@@ -15449,7 +15511,7 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
   const attrs = el => { for(const a of ATTR){ const v = el.getAttribute && el.getAttribute(a); if(v){ const e = HTML_EN[norm(v)]; if(e !== undefined && e !== v) el.setAttribute(a, e); } } };
   const walk = root => { if(root.nodeType === 3) return tr(root); if(root.nodeType !== 1 || /^(SCRIPT|STYLE)$/.test(root.tagName)) return; attrs(root); for(let c = root.firstChild; c; c = c.nextSibling) walk(c); };
   window.__htmlEn = { dict: HTML_EN, walk };
-  const start = () => { walk(document.body); new MutationObserver(ms => { for(const m of ms){ if(m.type === 'childList') m.addedNodes.forEach(walk); else if(m.type === 'characterData') tr(m.target); else if(m.type === 'attributes') attrs(m.target); } })
+  const start = () => { walk(document.body); try { if(typeof quickRefresh==='function') quickRefresh(); } catch(e){} new MutationObserver(ms => { for(const m of ms){ if(m.type === 'childList') m.addedNodes.forEach(walk); else if(m.type === 'characterData') tr(m.target); else if(m.type === 'attributes') attrs(m.target); } })
     .observe(document.documentElement, { subtree:true, childList:true, characterData:true, attributes:true, attributeFilter:ATTR }); };
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
