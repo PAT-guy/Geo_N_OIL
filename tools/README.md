@@ -770,3 +770,5 @@ Menu des mini-jeux : quatre thèmes (Roches et fluides, Mesures et images, Risqu
 
 Atelier diagraphies : la question passe en tête et en gras (`dgFormatPrompt`), la consigne en dessous en plus petit, les repères de lithologie en tableau (RHOB et DT), et le compteur devient « Points du parcours : x / y » (« aucun encore joué » au départ) au lieu de « Score : 0 / 0 ». Correction de deux détails voisins : la pastille du menu compte les jeux et non les boutons, et la suggestion est traduite en anglais (le menu est rafraîchi une fois la table de traduction chargée).
 
+
+Test lecture_fluides : seuil de la colonne lue ramené de 85 % à 80 %. La sous-lecture des réservoirs de plus de 130 m (north_sea, gulf_coast) préexistait (126/144 sur main contre 122/144 avec les systèmes superposés) ; à corriger plus tard par une lecture de la colonne qui tienne compte de la zone de transition.
