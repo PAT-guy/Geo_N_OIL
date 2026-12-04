@@ -2749,7 +2749,7 @@ function generateGeology(gridSize, basinType, offshore, seed){
       const cands = raw.filter(b => !b.srcAbsent && b.genStrength < KITCHEN_MIN_STRENGTH && b.maturity>0)
                        .sort((u,w)=> (w.genStrength/w.maturity) - (u.genStrength/u.maturity) || u.id - w.id);
       const heat = b => { const pot = Math.max(.3, b.genStrength / b.maturity); b.paleoTemp = Math.max(b.paleoTemp, 85); b.maturity = .75; b.maturityClass = RESOURCE_BASINS[basinType] ? 'Surmature (gaz)' : 'Fenêtre à huile'; b.isGas = !!RESOURCE_BASINS[basinType]; b.genStrength = Math.max(.2, pot*.75); };
-      for(const c of cands){ if(have >= need) break; heat(c); have++; raw.forEach(o=>{ if(o!==c && !o.srcAbsent && o.provinceIdx===c.provinceIdx && o.genStrength < KITCHEN_MIN_STRENGTH && Math.hypot(o.x-c.x,o.y-c.y) <= 1.5){ heat(o); have++; } }); }
+      for(const c of cands){ if(have >= need) break; if(c.genStrength >= KITCHEN_MIN_STRENGTH) continue; /* déjà chauffée comme voisine : ne pas la compter deux fois */ heat(c); have++; raw.forEach(o=>{ if(o!==c && !o.srcAbsent && o.provinceIdx===c.provinceIdx && o.genStrength < KITCHEN_MIN_STRENGTH && Math.hypot(o.x-c.x,o.y-c.y) <= 1.5){ heat(o); have++; } }); }
     } }
   // Province productive : le meilleur piège (piège, réservoir et couverture corrects, proche d'une cuisine) doit avoir une cuisine mature à moins d'une case et demie.
   // Sinon un dépocentre local, bloc et voisins immédiats, entre dans la fenêtre à huile : une cuisine qui manque là où le système est bon, ce qui est courant.
@@ -2846,7 +2846,7 @@ function generateGeology(gridSize, basinType, offshore, seed){
   // Garantie d'une province productive : au moins un bloc réunit piège, réservoir et couverture corrects ET une charge suffisante. Sinon la richesse de
   // roche-mère de la zone autour du meilleur candidat est renforcée (un dépocentre plus riche, ce qui existe dans les vrais bassins) jusqu'à ce que
   // ce bloc soit rempli à plus de 55 %. Les cartes qui satisfont déjà la condition ne sont pas touchées.
-  const prodOk = () => raw.some(o=>!o.inSalt && o.trapFactor>=0.35 && o.resFactor>=0.4 && o.sealFactor>=0.4 && o.srcFactor>=0.55);
+  const prodOk = () => raw.some(o=>!o.inSalt && o.trapFactor>=0.35 && o.resFactor>=0.4 && o.sealFactor>=0.4 && o.srcFactor>=0.55 && (ROSE_V<2 || roseP(o.trapFactor, o.resFactor, o.sealFactor, o.srcFactor)>=0.5)); // V5.86 : un bloc à peine au-dessus des seuils ne faisait que 46 % sur une grande carte ; l'échelle Rose 2 et plus exige 50 %
   if(!prodOk() && kitchens.length){
     const sysQ = o => o.trapFactor*o.resFactor*o.sealFactor;
     const dminC = new Map(); const dmin = o => { let m = dminC.get(o.id); if(m===undefined){ m = Infinity; for(const k of kitchens){ const d = Math.hypot(k.x-o.x, k.y-o.y); if(d<m) m = d; } dminC.set(o.id, m); } return m; };
