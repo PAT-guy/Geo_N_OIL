@@ -803,3 +803,11 @@ Avant, une carte de 30 × 30 contenait à peu près le même nombre de structure
 Aucun exposant unique n'égalise tous les bassins. Honnêtement : à 30 × 30, Paris et le récif restent plus pauvres que leur version 12 × 12, les autres bassins sont proches. À revoir si Guy veut une égalité plus stricte (réglage par bassin).
 
 Tests dont les empreintes sont redéfinies parce que leurs cartes ont plus de 12 de côté (changement voulu) : `plis_realistes` (carte 20), `systemes_superposes` (carte 14), `facies_chenaux` (carte 16, et les blocs de dôme de sel ne comptent plus comme réservoirs de style). `approfondissement` : la profondeur cible est plafonnée à la base de la colonne, comme le fait `launchDeepen`.
+
+## Correctifs de fin de V5.86 (révélés par les grandes cartes)
+
+La garantie « au moins 3 % de blocs en cuisine mature » comptait deux fois les blocs chauffés comme voisins d'un autre : sur une carte 20 × 20 de Paris, 11 cuisines pour 12 requises. Corrigé (`generateGeology`). La garantie de province productive exige en plus 50 % pour le meilleur bloc en échelle Rose 2 (un bloc à peine au-dessus des seuils ne faisait que 46 % sur une carte passive 20 × 20). Seuil du test `calibration_bassin` des bassins pauvres ramené de 40 à 30 cartes sur 450 (les grandes cartes sont plus riches donc moins souvent pauvres). Test du caliper de l'atelier : visée du plus long éboulement continu.
+
+## V5.87 : colonnes cohérentes en âge à la génération
+
+`buildColumn` choisit chaque formation parmi celles dont l'âge (champ `age`, sinon âge de la table ou du nom via `layerAge`) permet encore une suite chronologique pour les couches plus profondes (recherche récursive avec mémoïsation `feasible`). Inversions chronologiques observées : 18 (V5.84), 10 (V5.85), 7 (V5.87). Les 7 restantes sont structurelles (fluvial et récif) : leurs listes de couches ne contiennent aucune combinaison chronologique, il faut réordonner la séquence, ce qui est une refonte géologique de ces deux bassins. Effet sur les cartes : seule la carte 12 × 12 du récif change (empreintes de `echelle_blocs` et `systemes_superposes` redéfinies pour reef). Les autres bassins ont des cartes identiques.
