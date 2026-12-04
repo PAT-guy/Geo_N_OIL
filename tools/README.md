@@ -811,3 +811,13 @@ La garantie « au moins 3 % de blocs en cuisine mature » comptait deux fois les
 ## V5.87 : colonnes cohérentes en âge à la génération
 
 `buildColumn` choisit chaque formation parmi celles dont l'âge (champ `age`, sinon âge de la table ou du nom via `layerAge`) permet encore une suite chronologique pour les couches plus profondes (recherche récursive avec mémoïsation `feasible`). Inversions chronologiques observées : 18 (V5.84), 10 (V5.85), 7 (V5.87). Les 7 restantes sont structurelles (fluvial et récif) : leurs listes de couches ne contiennent aucune combinaison chronologique, il faut réordonner la séquence, ce qui est une refonte géologique de ces deux bassins. Effet sur les cartes : seule la carte 12 × 12 du récif change (empreintes de `echelle_blocs` et `systemes_superposes` redéfinies pour reef). Les autres bassins ont des cartes identiques.
+
+## V5.88 : atelier diagraphies, parcours « Saturation en eau et épaisseur utile »
+
+Cinquième parcours de l'atelier (`PATHS.sw`, quatre exercices, 4 points) sur de vrais puits tirés au hasard :
+1. Rw : sur un réservoir aquifère propre, lire Rt et la densité au milieu, en déduire φ puis régler Rw (Rw = φ² × Rt à Sw = 100 %). Tolérance 30 %, demi-point jusqu'à 60 %.
+2. Sw : sur un puits à huile, dans une bande repérée, calculer Sw = √(Rw ÷ (φ² × Rt)) (a = 1, m = n = 2, comme `payCalc`). Tolérance 8 points, demi-point jusqu'à 16.
+3. Effet d'une erreur : avec Rw divisé par deux, Sw est multipliée par 0,71 (choix entre quatre valeurs calculées sur le puits).
+4. Examen final : fixer les seuils Vsh, φ, Sw. Un demi-point pour des seuils dans la plage usuelle (Vsh 30 à 50 %, φ 6 à 10 %, Sw 50 à 70 %), un demi-point pour une épaisseur utile à moins de 20 % de celle des seuils usuels (ou inférieure à 1 m si les seuils usuels ne retiennent rien). Le tableau affiche l'épaisseur utile, le N/G et l'épaisseur de pores à hydrocarbures (net × φ × (1 − Sw)).
+
+Aucune carte modifiée : les puits viennent de `makeWell` comme les autres parcours. Menu : 5 parcours (accueil et traduction mis à jour). Test `atelier_diagraphies` : le parcours est joué parfaitement (4/4) et le menu compte 5 entrées ; le pointage du caliper reste dans le réservoir (les argiles ont leurs propres éboulements naturels depuis V5.84, ce qui rendait le test intermittent).
