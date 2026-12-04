@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.84</title>
+<title>GeoExplorer V5.85</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -1740,7 +1740,7 @@ const BASIN_COLUMNS = {
         pools: {
           // roche-mère profonde, sous le réservoir : le système classique est toujours présent dans toutes les provinces
           'source#deep': [
-            {id:'ns_lias_sh', name:TRN('Argilites organiques du Lias','Lias organic claystones'), lith:TRN('Mudstone organique du Jurassique inférieur, kérogène de type II','Lower Jurassic organic mudstone, type II kerogen'), col:'#2a3a20', light:'#3a4a30'},
+            {id:'ns_lias_sh', name:TRN('Argilites organiques profondes','Deep organic claystones'), lith:TRN('Mudstone organique marin, kérogène de type II','Marine organic mudstone, type II kerogen'), col:'#2a3a20', light:'#3a4a30'},
             {id:'ns_westph_coal', name:TRN('Charbons du Westphalien','Westphalian coals'), lith:TRN('Houille et argilites charbonneuses, kérogène de type III (gaz)','Bituminous coal and carbonaceous claystones, type III kerogen (gas)'), col:'#0d0d0d', light:'#2a2a2a'},
           ],
           'neutral_top#2': [
@@ -1775,7 +1775,7 @@ const BASIN_COLUMNS = {
       ],
       neutral_top: [
         {id:'ns_chalk',    name:TRN('Craie du Crétacé supérieur','Upper Cretaceous chalk'), lith:TRN('Craie blanche à silex','White chalk with flint'), col:'#E0DCC8', light:'#f0eedd'},
-        {id:'ns_cret_marl',name:TRN('Marnes du Crétacé inférieur','Lower Cretaceous marls'), lith:TRN('Marnes et calcaires argileux','Marls and clayey limestones'), col:'#C8C4A0', light:'#e0dcc0'},
+        {id:'ns_cret_marl',name:TRN('Marnes du Crétacé supérieur','Upper Cretaceous marls'), lith:TRN('Marnes et calcaires argileux','Marls and clayey limestones'), col:'#C8C4A0', light:'#e0dcc0'},
       ],
       'neutral_top#2': [
         {id:'ns_bunter',  name:TRN('Grès rouges du Trias','Triassic red sandstones'), lith:TRN('Grès à ciment ferrugineux, litage oblique','Iron-cemented sandstone, cross-bedding'), col:'#A05030', light:'#c07040'},
@@ -1831,11 +1831,11 @@ const BASIN_COLUMNS = {
         {id:'aq_gres_cret', name:TRN('Grès du Crétacé inférieur','Lower Cretaceous sandstone'), lith:TRN('Grès marin côtier','Coastal marine sandstone'), col:'#C4863A', light:'#e0a04a'},
       ],
       neutral_mid: [
-        {id:'aq_marne_neo', name:TRN('Marnes du Crétacé inférieur','Lower Cretaceous marls'), lith:TRN('Marnes et calcaires argileux, non réservoir','Marls and clayey limestones, non-reservoir'), col:'#909060', light:'#b0b070'},
+        {id:'aq_marne_neo', name:TRN('Marnes du Dogger','Dogger marls'), lith:TRN('Marnes et calcaires argileux, non réservoir','Marls and clayey limestones, non-reservoir'), col:'#909060', light:'#b0b070'},
         {id:'aq_mud_jur',   name:TRN('Calcaires argileux du Jurassique','Jurassic clayey limestones'), lith:TRN('Mudstone gris, très faible porosité','Grey mudstone, very low porosity'), col:'#787868', light:'#989880'},
       ],
       source: [
-        {id:'aq_marne_org', name:TRN('Marnes organiques du Crétacé inférieur','Lower Cretaceous organic marls'), lith:TRN('Marne argileuse riche en matière organique','Organic-rich clayey marl'), col:'#2a3a20', light:'#3a4a30'},
+        {id:'aq_marne_org', name:TRN('Marnes organiques du Toarcien','Toarcian organic marls'), lith:TRN('Marne argileuse riche en matière organique','Organic-rich clayey marl'), col:'#2a3a20', light:'#3a4a30'},
         {id:'aq_jur_src',   name:TRN('Marnes noires du Jurassique','Jurassic black marls'), lith:TRN('Marnes noires marines, kérogène de type II','Marine black marls, type II kerogen'), col:'#1a1a2e', light:'#2a2a4e'},
       ],
       evaporite: [
@@ -1878,7 +1878,7 @@ const BASIN_COLUMNS = {
       ],
       neutral_mid: [
         {id:'fl_plaine', name:TRN('Argiles de plaine d\'inondation','Floodplain clays'), lith:TRN('Argiles rouges et silts, non réservoir','Red clays and silts, non-reservoir'), col:'#8a5a48', light:'#aa7a68'},
-        {id:'fl_silt',   name:TRN('Siltites du Trias','Triassic siltstones'), lith:TRN('Siltites à ciment argileux, très faible porosité','Siltstones with clay cement, very low porosity'), col:'#787868', light:'#989880'},
+        {id:'fl_silt',   name:TRN('Siltites continentales','Continental siltstones'), lith:TRN('Siltites à ciment argileux, très faible porosité','Siltstones with clay cement, very low porosity'), col:'#787868', light:'#989880'},
       ],
       source: [
         {id:'fl_toarc',  name:TRN('Schistes carton du Toarcien','Toarcian black shales'), lith:TRN('Marnes noires marines, kérogène de type II','Marine black marls, type II kerogen'), col:'#1a1a2e', light:'#2a2a4e'},
@@ -1954,7 +1954,7 @@ const BASIN_COLUMNS = {
       ],
       seal: [
         {id:'gc_mio_shale', name:TRN('Argiles du Miocène','Miocene clays'), lith:TRN('Argiles marines compactées, couverture régionale','Compacted marine clays, regional seal'), col:'#4a5568', light:'#6a7590'},
-        {id:'gc_olig_shale',name:TRN('Argiles de l\'Oligocène','Oligocene clays'), lith:TRN('Argilite marine compacte','Tight marine claystone'), col:'#3a4a5a', light:'#5a6a7a'},
+        {id:'gc_olig_shale',name:TRN('Argiles du Miocène inférieur','Early Miocene clays'), lith:TRN('Argilite marine compacte','Tight marine claystone'), col:'#3a4a5a', light:'#5a6a7a'},
       ],
       reservoir: [
         {id:'gc_mio_sand', name:TRN('Sables deltaïques du Miocène','Miocene deltaic sands'), lith:TRN('Sables de chenal et de front deltaïque','Channel and delta-front sands'), col:'#C4863A', light:'#e0a04a'},
@@ -9908,7 +9908,7 @@ const STRAT_AGE_BY_ID = {   // formations nommées : étage et fourchette en Ma
   aq_landes:[5.3,0,'Plio-Quaternaire','Plio-Quaternary'], aq_calc_tert:[56,23,'Éocène-Oligocène','Eocene-Oligocene'], aq_keuper:[237,201,'Trias supérieur (Keuper)','Late Triassic (Keuper)'], aq_keuper_mix:[237,201,'Trias supérieur (Keuper)','Late Triassic (Keuper)'], aq_socle:[360,300,'Socle hercynien','Hercynian basement'],
   fl_loess:[2.6,0,'Quaternaire','Quaternary'], fl_keup_arg:[237,201,'Trias supérieur (Keuper)','Late Triassic (Keuper)'], fl_statfjord:[210,199,'Trias supérieur-Jurassique inférieur','Late Triassic-Early Jurassic'], fl_toarc:[183,174,'Toarcien','Toarcian'], fl_keuper:[237,201,'Trias supérieur (Keuper)','Late Triassic (Keuper)'], fl_socle:[360,300,'Socle hercynien','Hercynian basement'],
   rf_glac:[2.6,0,'Quaternaire','Quaternary'], rf_marne_sup:[359,323,'Mississippien','Mississippian'], rf_shale_ireton:[383,372,'Dévonien supérieur (Frasnien)','Late Devonian (Frasnian)'], rf_lagon:[393,372,'Dévonien','Devonian'], rf_dolo_t:[393,372,'Dévonien','Devonian'], rf_sel:[393,383,'Dévonien moyen','Middle Devonian'], rf_evap:[393,383,'Dévonien moyen','Middle Devonian'],
-  gc_pleisto:[2.6,0.012,'Pléistocène','Pleistocene'], gc_holo:[0.012,0,'Holocène','Holocene'], gc_plio:[5.3,2.6,'Pliocène','Pliocene'], gc_plio2:[5.3,2.6,'Pliocène','Pliocene'], gc_olig_shale:[34,23,'Oligocène','Oligocene'], gc_austin:[89,83,'Crétacé supérieur (Coniacien-Santonien)','Late Cretaceous (Coniacian-Santonian)'], gc_smackover:[163,157,'Oxfordien','Oxfordian'], gc_smack_ls:[163,157,'Oxfordien','Oxfordian'], gc_haynesville:[157,152,'Kimméridgien','Kimmeridgian'], gc_eagleford:[94,90,'Crétacé supérieur (Cénomanien-Turonien)','Late Cretaceous (Cenomanian-Turonian)'], gc_louann:[166,163,'Jurassique moyen (Callovien)','Middle Jurassic (Callovian)'], gc_norphlet:[163,157,'Oxfordien','Oxfordian'], gc_socle:[539,250,'Socle de rift (antérieur à l\'ouverture triasique)','Rift basement (older than the Triassic opening)'],
+  gc_pleisto:[2.6,0.012,'Pléistocène','Pleistocene'], gc_holo:[0.012,0,'Holocène','Holocene'], gc_plio:[5.3,2.6,'Pliocène','Pliocene'], gc_plio2:[5.3,2.6,'Pliocène','Pliocene'], gc_olig_shale:[23,20,'Miocène inférieur (Aquitanien)','Early Miocene (Aquitanian)'], gc_austin:[89,83,'Crétacé supérieur (Coniacien-Santonien)','Late Cretaceous (Coniacian-Santonian)'], gc_smackover:[163,157,'Oxfordien','Oxfordian'], gc_smack_ls:[163,157,'Oxfordien','Oxfordian'], gc_haynesville:[157,152,'Kimméridgien','Kimmeridgian'], gc_eagleford:[94,90,'Crétacé supérieur (Cénomanien-Turonien)','Late Cretaceous (Cenomanian-Turonian)'], gc_louann:[166,163,'Jurassique moyen (Callovien)','Middle Jurassic (Callovian)'], gc_norphlet:[163,157,'Oxfordien','Oxfordian'], gc_socle:[539,250,'Socle de rift (antérieur à l\'ouverture triasique)','Rift basement (older than the Triassic opening)'],
   h2_alluv:[0.012,0,'Holocène','Holocene'], h2_silt:[1000,539,'Néoprotérozoïque','Neoproterozoic'], h2_gres:[1000,539,'Néoprotérozoïque','Neoproterozoic'], h2_argil:[2500,539,'Protérozoïque','Proterozoic'], h2_dolo:[2500,539,'Protérozoïque','Proterozoic'], he_karoo:[300,180,'Carbonifère-Jurassique (Karoo)','Carboniferous-Jurassic (Karoo)'], he_silt:[539,252,'Paléozoïque','Paleozoic'], he_granite:[3000,2500,'Archéen','Archean'], he_gneiss:[3500,2500,'Archéen','Archean'], he_craton:[3500,2500,'Archéen','Archean'],
 };
 const PERIODS = [[0,2.6,'Quaternaire','Quaternary'],[2.6,23,'Néogène','Neogene'],[23,66,'Paléogène','Paleogene'],[66,145,'Crétacé','Cretaceous'],[145,201,'Jurassique','Jurassic'],[201,252,'Trias','Triassic'],[252,299,'Permien','Permian'],[299,359,'Carbonifère','Carboniferous'],[359,419,'Dévonien','Devonian'],[419,539,'Paléozoïque ancien','Early Paleozoic'],[539,2500,'Protérozoïque','Proterozoic']];
