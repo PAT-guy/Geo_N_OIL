@@ -772,3 +772,11 @@ Atelier diagraphies : la question passe en tête et en gras (`dgFormatPrompt`), 
 
 
 Test lecture_fluides : seuil de la colonne lue ramené de 85 % à 80 %. La sous-lecture des réservoirs de plus de 130 m (north_sea, gulf_coast) préexistait (126/144 sur main contre 122/144 avec les systèmes superposés) ; à corriger plus tard par une lecture de la colonne qui tienne compte de la zone de transition.
+
+## V5.83 : volume par couches dans le modèle 3D de la zone
+
+Nouvel onglet « Volume par couches » à côté de « Carte structurale » et « Modèle 3D » (fenêtre de la sismique 3D de zone). Bloc-diagramme en rotation et zoom à la souris ou au doigt : face supérieure (tranche horizontale à la profondeur du haut de la fenêtre) et parois où chaque couche est empilée sans trou. Fenêtre verticale : 500 m au-dessus du toit du réservoir le moins profond jusqu'à 1 200 m sous le plus profond.
+
+Règle de révélation : les colonnes viennent de ce que le joueur possède, dans cet ordre : puits (`welllog`, sûr), sismique 2D, krigeage des blocs mesurés (`gsLayerModel`), à défaut la colonne de référence du bassin. Le toit du premier réservoir est ensuite calé sur la profondeur estimée par la sismique 3D (± 35 m), sauf si un puits l'a mesuré. La confiance de chaque point règle l'opacité de la couche (de 45 % à 100 %) : le doute se voit. Aucune vérité terrain n'est lue hors de ces sources.
+
+Commandes : coupe glissante de 0 à 90 % selon X ou Y (enlève une tranche pour voir l'intérieur), exagération verticale partagée avec le modèle 3D, mise en évidence d'une famille (réservoir, roche-mère, couverture), puits tracés en vert (producteur) ou rouge (sec), clic sur la face supérieure pour ouvrir la fiche du bloc. Pas de bibliothèque externe : dessin 2D en perspective par tri des facettes (le fichier reste autonome et hors ligne). Test : `volume_couches.js` (quatre bassins : empilement sans trou ni inversion, calage sur la sismique 3D, coupe, axe, mise en évidence, exagération, onglets).

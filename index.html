@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.82</title>
+<title>GeoExplorer V5.83</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -14031,6 +14031,8 @@ function _doStartGame(){
 #z3dMap,#z3dCv{width:100%;display:block;background:var(--panel);border:1px solid var(--line);border-radius:8px;touch-action:none;}
 #z3dCv{cursor:grab;height:min(62vh,520px);}
 #z3dCv:active{cursor:grabbing;}
+.z3d-hl{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 2px;} .z3d-hl .z3d-btn.on{background:var(--amber);color:#fff;border-color:var(--amber);}
+.z3d-lay{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px;} .z3d-lay span{display:inline-flex;align-items:center;gap:5px;} .z3d-lay i{width:12px;height:12px;border-radius:3px;border:1px solid rgba(0,0,0,.35);display:inline-block;}
 .z3d-ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px;font-size:12.5px;color:var(--muted);}
 .z3d-info{font-size:13px;line-height:1.55;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:10px 12px;}
 .z3d-info h4{margin:0 0 6px;font-size:14px;}
@@ -14135,9 +14137,10 @@ details.fold > summary::-webkit-details-marker{ display:none; }
   <div id="z3dView" style="display:none;">
     <div class="z3d-body">
       <div class="z3d-main">
-        <div class="z3d-tabs"><button class="z3d-btn on" id="z3dTabMap"></button><button class="z3d-btn" id="z3dTab3d"></button></div>
+        <div class="z3d-tabs"><button class="z3d-btn on" id="z3dTabMap"></button><button class="z3d-btn" id="z3dTab3d"></button><button class="z3d-btn" id="z3dTabVol"></button></div>
         <div id="z3dMapWrap"><svg id="z3dMap" role="img"></svg></div>
         <div id="z3dCvWrap" style="display:none;"><canvas id="z3dCv"></canvas>
+          <div class="z3d-ctl" id="z3dVolCtl" style="display:none;"><button class="z3d-btn" id="z3dAxis"></button><label><span id="z3dCutLbl"></span> <input type="range" id="z3dCut" min="0" max="90" step="5" value="0"></label><span id="z3dCutV"></span></div>
           <div class="z3d-ctl"><button class="z3d-btn" id="z3dTop"></button><button class="z3d-btn" id="z3dReset"></button><label><span id="z3dExLbl"></span> <input type="range" id="z3dEx" min="1" max="10" step="0.5" value="4"></label><span id="z3dExV"></span></div>
         </div>
         <div class="z3d-leg" id="z3dLeg"></div>
@@ -14317,6 +14320,100 @@ details.fold > summary::-webkit-details-marker{ display:none; }
     M.closures.forEach(c=>{ const p = project(M, c.crest.x, c.crest.y, zOf(M, c.crest.depth), W, H); g.fillStyle = '#1f7a46'; g.strokeStyle = '#fff'; g.lineWidth = 1.2; g.beginPath(); g.arc(p.sx, p.sy-6, 5, 0, 7); g.fill(); g.stroke(); });
     M._P = P; M._W = W; M._H = H;
   }
+
+  // ── V5.83 : VOLUME PAR COUCHES. Bloc-diagramme de la zone : face supérieure (tranche horizontale à la profondeur du haut de la fenêtre) et parois verticales où chaque couche est empilée.
+  // Règle de révélation : les couches viennent de ce que le joueur possède (puits : sûr ; sismique 2D ; krigeage des blocs mesurés ; à défaut la colonne de référence du bassin), puis le toit du réservoir est calé sur la profondeur de la sismique 3D (± 35 m).
+  // La confiance de chaque point rend la couche plus ou moins opaque : le doute se voit. Une coupe glissante (axe X ou Y) enlève une tranche pour voir l'intérieur.
+  function volModel(M){
+    if(M.vol) return M.vol; const r = M.rect, list = [];
+    for(let y=r.y0;y<=r.y1;y++) for(let x=r.x0;x<=r.x1;x++){ const b = byXY(x,y); list.push({ b, x, y }); }
+    const real = list.filter(o=>o.b); if(!real.length) return null;
+    const LM = (typeof gsLayerModel==='function') ? gsLayerModel(real.map(o=>({ b:o.b }))) : real.map(()=>null);
+    const ref = []; { let t = 0; (STRAT||[]).forEach(l=>{ ref.push({ top:t, thickness:l.thickness||50, col:l.col||'#777', role:l.role||'neutral', name:l.name||'', confidence:0.2 }); t += l.thickness||50; }); }
+    const per = real.map((o,i)=>{ const b = o.b; let L = getBlockLayerData(b), src = L ? (b.studies.some(q=>q.type==='welllog') ? 'puits' : 'sismique 2D') : null;
+      if(!L && LM[i]){ L = LM[i]; src = 'extrapolation'; } if(!L){ L = ref.map(l=>({ ...l })); src = 'colonne de référence'; }
+      L = L.map(l=>({ ...l }));
+      // calage sur la sismique 3D : le toit du premier réservoir prend la profondeur estimée du bloc (sauf si un puits l'a mesurée)
+      const e = b.estimate, ri = L.findIndex(l=>l.role==='reservoir');
+      if(src!=='puits' && e && e.depth!==undefined && ri>=0 && b.studies.some(q=>q.type==='seismic3d')){ const sh = e.depth - L[ri].top; L.forEach(l=>{ l.top += sh; l.confidence = Math.max(l.confidence||0.2, 0.65); }); if(src==='colonne de référence') src = 'sismique 3D'; }
+      return { o, L, src }; });
+    const nL = Math.max(...per.map(p=>p.L.length));
+    per.forEach(p=>{ while(p.L.length < nL){ const k = p.L.length, last = p.L[k-1], rl = ref[k] || ref[ref.length-1] || { thickness:80, col:'#777', role:'neutral', name:'' }; p.L.push({ top:last.top+last.thickness, thickness:rl.thickness, col:rl.col, role:rl.role, name:rl.name, confidence:Math.min(0.3, last.confidence||0.3) }); }
+      for(let k=1;k<nL;k++){ const prev = p.L[k-1]; p.L[k].top = prev.top + Math.max(0, prev.thickness); } });
+    const T = [], C = [], COL = []; for(let k=0;k<nL;k++){ T.push([]); C.push([]); COL.push([]); for(let y=0;y<r.h;y++){ T[k].push(new Float64Array(r.w)); C[k].push(new Float64Array(r.w)); COL[k].push(new Array(r.w).fill('#777')); } }
+    // trous (case sans bloc) : la moyenne de la zone
+    per.forEach(p=>{ const i = p.o.x - r.x0, j = p.o.y - r.y0; p.L.forEach((l,k)=>{ T[k][j][i] = l.top; C[k][j][i] = l.confidence ?? 0.3; COL[k][j][i] = l.col; }); });
+    for(let k=0;k<nL;k++){ const vals = []; for(let j=0;j<r.h;j++) for(let i=0;i<r.w;i++) if(T[k][j][i]) vals.push(T[k][j][i]); const mean = vals.length ? vals.reduce((a,c)=>a+c,0)/vals.length : 0;
+      for(let j=0;j<r.h;j++) for(let i=0;i<r.w;i++) if(!T[k][j][i]){ T[k][j][i] = mean; C[k][j][i] = 0.1; } }
+    const lastTh = Math.max(...per.map(p=>p.L[nL-1].thickness)), names = per[0].L.map(l=>({ name:l.name, col:l.col, role:l.role })), srcs = {}; per.forEach(p=>{ srcs[p.src] = (srcs[p.src]||0)+1; });
+    const rts = per.map(p=>{ const q = p.L.find(l=>l.role==='reservoir'); return q ? q.top : null; }).filter(v=>v!==null), rtMin = rts.length ? Math.min(...rts) : 0, rtMax = rts.length ? Math.max(...rts) : 1500;
+    const deepest = Math.max(...per.map(p=>p.L[nL-1].top + p.L[nL-1].thickness));
+    const dTop = Math.max(0, Math.round((rtMin-500)/50)*50), dBot = Math.min(deepest, Math.max(dTop+600, rtMax + 1200));
+    M.vol = { nL, T, C, COL, names, srcs, dTop, dBot, last:lastTh, src:per.map(p=>({ id:p.o.b.id, src:p.src })) };
+    return M.vol;
+  }
+  // toit de la couche k au point (x,y) en coordonnées de blocs : bilinéaire entre centres de blocs ; confiance et couleur du bloc le plus proche
+  function volAt(M, V, k, x, y){
+    const r = M.rect, u = Math.max(0, Math.min(r.w-1, x-r.x0)), v = Math.max(0, Math.min(r.h-1, y-r.y0)), i = Math.min(Math.max(0,r.w-2), Math.floor(u)), j = Math.min(Math.max(0,r.h-2), Math.floor(v)), fu = r.w>1 ? u-i : 0, fv = r.h>1 ? v-j : 0, i1 = Math.min(r.w-1,i+1), j1 = Math.min(r.h-1,j+1);
+    const t = V.T[k], c = V.C[k], top = t[j][i]*(1-fu)*(1-fv) + t[j][i1]*fu*(1-fv) + t[j1][i]*(1-fu)*fv + t[j1][i1]*fu*fv, conf = c[j][i]*(1-fu)*(1-fv) + c[j][i1]*fu*(1-fv) + c[j1][i]*(1-fu)*fv + c[j1][i1]*fu*fv;
+    return { top, conf, col:V.COL[k][Math.round(v)][Math.round(u)] };
+  }
+  const volBase = (M, V, k, x, y) => k+1 < V.nL ? volAt(M, V, k+1, x, y).top : volAt(M, V, k, x, y).top + V.last;
+  function volGeom(M, V){
+    const ex = Zs.ex/4, Hn = Math.max(M.w,M.h)*0.6*ex, span = Math.max(1, V.dBot-V.dTop), zD = d => Hn/2 - (Math.max(V.dTop, Math.min(V.dBot, d))-V.dTop)/span*Hn;
+    const r = M.rect, X0 = r.x0-0.5, X1 = r.x1+0.5, Y0 = r.y0-0.5, Y1 = r.y1+0.5, c = Zs.cut || 0, ax = Zs.cutAxis || 'x';
+    const kx0 = ax==='x' ? X0 + c*(X1-X0) : X0, ky0 = ax==='y' ? Y0 + c*(Y1-Y0) : Y0;
+    return { Hn, zD, X0:kx0, X1, Y0:ky0, Y1, ztop:Hn/2 };
+  }
+  function drawVol(M){
+    const V = volModel(M); const cv = $('z3dCv'), dpr = window.devicePixelRatio||1, W = cv.clientWidth, H = cv.clientHeight; if(!V || !W || !H) return; cv.width = W*dpr; cv.height = H*dpr; const g = cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0);
+    g.fillStyle = getComputedStyle(document.body).getPropertyValue('--panel') || '#fff'; g.fillRect(0,0,W,H);
+    const G3 = volGeom(M, V), a = Zs.az*Math.PI/180, hl = Zs.hl || null, faces = [], pr = (x,y,z)=>project(M, x, y, z, W, H), STEP = 1/R;
+    const alphaOf = (role, conf) => { const base = 0.45 + 0.55*Math.max(0, Math.min(1, conf)); return hl && role!==hl ? base*0.22 : base; };
+    const nx = Math.max(1, Math.round((G3.X1-G3.X0)*R)), ny = Math.max(1, Math.round((G3.Y1-G3.Y0)*R));
+    // face supérieure : la couche rencontrée à la profondeur du haut de la fenêtre
+    for(let j=0;j<ny;j++) for(let i=0;i<nx;i++){ const x = G3.X0 + (i+0.5)*STEP, y = G3.Y0 + (j+0.5)*STEP; let kk = 0; for(let k=0;k<V.nL;k++){ if(volAt(M,V,k,x,y).top <= V.dTop) kk = k; else break; }
+      const at = volAt(M,V,kk,x,y), role = V.names[kk] ? V.names[kk].role : null, q = [pr(G3.X0+i*STEP,G3.Y0+j*STEP,G3.ztop), pr(G3.X0+(i+1)*STEP,G3.Y0+j*STEP,G3.ztop), pr(G3.X0+(i+1)*STEP,G3.Y0+(j+1)*STEP,G3.ztop), pr(G3.X0+i*STEP,G3.Y0+(j+1)*STEP,G3.ztop)];
+      faces.push({ q, col:at.col, al:alphaOf(role, at.conf), top:true, d:1e9 }); }
+    // parois : normale sortante (nxn, nyn) ; visible si elle regarde le spectateur
+    const walls = [ { n:[0,-1], a:'x', fix:G3.Y0, from:G3.X0, to:G3.X1 }, { n:[0,1], a:'x', fix:G3.Y1, from:G3.X0, to:G3.X1 }, { n:[-1,0], a:'y', fix:G3.X0, from:G3.Y0, to:G3.Y1 }, { n:[1,0], a:'y', fix:G3.X1, from:G3.Y0, to:G3.Y1 } ];
+    walls.forEach(w=>{ const yn = w.n[0]*Math.sin(a) + w.n[1]*Math.cos(a); if(yn >= -0.001) return;
+      const len = w.to - w.from, n = Math.max(1, Math.round(len*R)), pt = t => w.a==='x' ? [t, w.fix] : [w.fix, t];
+      for(let s0=0;s0<n;s0++){ const t0 = w.from + s0*len/n, t1 = w.from + (s0+1)*len/n, p0 = pt(t0), p1 = pt(t1), pm = pt((t0+t1)/2);
+        for(let k=0;k<V.nL;k++){ const A0 = volAt(M,V,k,p0[0],p0[1]).top, A1 = volAt(M,V,k,p1[0],p1[1]).top, B0 = volBase(M,V,k,p0[0],p0[1]), B1 = volBase(M,V,k,p1[0],p1[1]);
+          if(Math.max(B0,B1) <= V.dTop || Math.min(A0,A1) >= V.dBot) continue; const at = volAt(M,V,k,pm[0],pm[1]), role = V.names[k] ? V.names[k].role : null;
+          faces.push({ q:[pr(p0[0],p0[1],G3.zD(A0)), pr(p1[0],p1[1],G3.zD(A1)), pr(p1[0],p1[1],G3.zD(B1)), pr(p0[0],p0[1],G3.zD(B0))], col:at.col, al:alphaOf(role, at.conf), wall:true, d:0, k }); } } });
+    // la face supérieure d'abord (elle est derrière les parois vues de côté), puis les parois ; les parois sont dessinées de l'arrière vers l'avant
+    const tops = faces.filter(f=>f.top), wl = faces.filter(f=>f.wall); wl.forEach(f=>{ f.d = (f.q[0].d+f.q[1].d+f.q[2].d+f.q[3].d)/4; }); wl.sort((u,v)=>v.d-u.d);
+    const fillQ = f => { g.globalAlpha = f.al; g.fillStyle = f.col; g.strokeStyle = f.col; g.lineWidth = 0.6; g.beginPath(); g.moveTo(f.q[0].sx,f.q[0].sy); for(let k=1;k<4;k++) g.lineTo(f.q[k].sx,f.q[k].sy); g.closePath(); g.fill(); g.stroke(); };
+    tops.forEach(fillQ); wl.forEach(fillQ); g.globalAlpha = 1;
+    // limites des couches sur les parois (trait fin), limites de blocs sur la face supérieure, contour du volume
+    g.strokeStyle = 'rgba(20,20,20,0.35)'; g.lineWidth = 0.7;
+    wl.forEach(f=>{ g.beginPath(); g.moveTo(f.q[0].sx,f.q[0].sy); g.lineTo(f.q[1].sx,f.q[1].sy); g.stroke(); });
+    g.strokeStyle = 'rgba(20,20,20,0.5)'; g.lineWidth = 0.9;
+    for(let xx=Math.ceil(G3.X0+0.5)-0.5; xx<=G3.X1+1e-6; xx+=1){ g.beginPath(); const p0 = pr(xx,G3.Y0,G3.ztop), p1 = pr(xx,G3.Y1,G3.ztop); g.moveTo(p0.sx,p0.sy); g.lineTo(p1.sx,p1.sy); g.stroke(); }
+    for(let yy=Math.ceil(G3.Y0+0.5)-0.5; yy<=G3.Y1+1e-6; yy+=1){ g.beginPath(); const p0 = pr(G3.X0,yy,G3.ztop), p1 = pr(G3.X1,yy,G3.ztop); g.moveTo(p0.sx,p0.sy); g.lineTo(p1.sx,p1.sy); g.stroke(); }
+    g.strokeStyle = '#111'; g.lineWidth = 1.6; g.beginPath(); [[G3.X0,G3.Y0],[G3.X1,G3.Y0],[G3.X1,G3.Y1],[G3.X0,G3.Y1]].forEach(([x,y],i)=>{ const p = pr(x,y,G3.ztop); i?g.lineTo(p.sx,p.sy):g.moveTo(p.sx,p.sy); }); g.closePath(); g.stroke();
+    // puits : trait vertical depuis la face supérieure jusqu'à la profondeur finale
+    for(let yy=M.rect.y0; yy<=M.rect.y1; yy++) for(let xx=M.rect.x0; xx<=M.rect.x1; xx++){ const b = byXY(xx,yy); if(!b || !(b.well||b.dryHole) || xx<G3.X0 || yy<G3.Y0) continue; const td = b.td ?? (b.horizons.length ? b.horizons[b.horizons.length-1].top : V.dBot), p0 = pr(xx,yy,G3.ztop), p1 = pr(xx,yy,G3.zD(td));
+      g.strokeStyle = b.well ? '#1f7a46' : '#b3261e'; g.lineWidth = 3; g.beginPath(); g.moveTo(p0.sx,p0.sy); g.lineTo(p1.sx,p1.sy); g.stroke(); g.fillStyle = g.strokeStyle; g.beginPath(); g.arc(p0.sx,p0.sy,3.5,0,7); g.fill(); }
+    if(Zs.sel!==null){ const b = blocks[Zs.sel]; if(b && b.x>=M.rect.x0 && b.x<=M.rect.x1 && b.y>=M.rect.y0 && b.y<=M.rect.y1 && b.x+0.5>G3.X0 && b.y+0.5>G3.Y0){ g.strokeStyle = '#111'; g.lineWidth = 2.6; g.beginPath(); [[b.x-0.5,b.y-0.5],[b.x+0.5,b.y-0.5],[b.x+0.5,b.y+0.5],[b.x-0.5,b.y+0.5]].forEach(([x,y],i)=>{ const p = pr(Math.max(x,G3.X0),Math.max(y,G3.Y0),G3.ztop); i?g.lineTo(p.sx,p.sy):g.moveTo(p.sx,p.sy); }); g.closePath(); g.stroke(); } }
+    M._W = W; M._H = H; M._vol = { ztop:G3.ztop, faces:faces.length };
+  }
+  function pickVol(M, ev){
+    const V = volModel(M); if(!V || !M._vol) return null; const cv = $('z3dCv'), r = cv.getBoundingClientRect(), x = ev.clientX-r.left, y = ev.clientY-r.top; let best = null;
+    for(let yy=M.rect.y0; yy<=M.rect.y1; yy++) for(let xx=M.rect.x0; xx<=M.rect.x1; xx++){ const b = byXY(xx,yy); if(!b) continue; const p = project(M, xx, yy, M._vol.ztop, M._W, M._H), dd = Math.hypot(p.sx-x, p.sy-y); if(!best || dd < best.d) best = { d:dd, id:b.id, S:p.S }; }
+    return best && best.d < best.S*0.75 ? best.id : null;
+  }
+  function volLegend(M){
+    const V = volModel(M); if(!V){ $('z3dLeg').textContent = ''; return; }
+    const seen = new Set(), items = V.names.filter(n=>{ const k = n.name+'|'+n.col; if(seen.has(k)) return false; seen.add(k); return !!n.name; }), srcTxt = Object.entries(V.srcs).map(([k,v])=>`${v} ${TR({ 'puits':'puits', 'sismique 2D':'sismique 2D', 'extrapolation':'extrapolés', 'colonne de référence':'colonne de référence', 'sismique 3D':'sismique 3D' }[k] || k, { 'puits':'wells', 'sismique 2D':'2D seismic', 'extrapolation':'extrapolated', 'colonne de référence':'reference column', 'sismique 3D':'3D seismic' }[k] || k)}`).join(', ');
+    const role = (id, fr, en) => `<button class="z3d-btn${(Zs.hl||'')===id ? ' on' : ''}" data-hl="${id}">${TR(fr,en)}</button>`;
+    $('z3dLeg').innerHTML = `<div>${TR(`Volume de la zone entre ${f0(V.dTop)} et ${f0(V.dBot)} m. Face supérieure : tranche horizontale à ${f0(V.dTop)} m. Parois : couches empilées ; plus une couche est <b>opaque</b>, mieux vous la connaissez (puits : sûr ; extrapolation : pâle). Origine des colonnes : ${srcTxt}. Le toit du réservoir est calé sur votre sismique 3D (± 35 m). Trait vert : puits producteur, rouge : puits sec.`,`Volume of the zone between ${f0(V.dTop)} and ${f0(V.dBot)} m. Top face: horizontal slice at ${f0(V.dTop)} m. Walls: stacked layers; the more <b>opaque</b> a layer, the better you know it (well: certain; extrapolation: pale). Column sources: ${srcTxt}. The reservoir top is tied to your 3D seismic (± 35 m). Green line: producing well, red: dry hole.`)}</div>`
+      + `<div class="z3d-hl">${role('', 'Toutes les couches', 'All layers')}${role('reservoir','Réservoir','Reservoir')}${role('source','Roche-mère','Source rock')}${role('seal','Couverture','Seal')}</div><div class="z3d-lay">${items.map(n=>`<span><i style="background:${n.col}"></i>${n.name}</span>`).join('')}</div>`;
+    $('z3dLeg').querySelectorAll('[data-hl]').forEach(bt=>bt.onclick = () => { Zs.hl = bt.dataset.hl || null; volLegend(M); drawVol(M); });
+  }
+  const redraw = () => { const M = Zs.model; if(!M) return; if(Zs.tab==='vol') drawVol(M); else draw3d(M); };
   function pick3d(M, ev){
     const cv = $('z3dCv'), r = cv.getBoundingClientRect(), x = ev.clientX-r.left, y = ev.clientY-r.top; let best = null;
     for(let yy=M.rect.y0; yy<=M.rect.y1; yy++) for(let xx=M.rect.x0; xx<=M.rect.x1; xx++){ const b = byXY(xx,yy); if(!b) continue; const z = zOf(M, M.samp(xx,yy)), p = project(M, xx, yy, z, M._W, M._H), dd = Math.hypot(p.sx-x, p.sy-y); if(!best || dd < best.d) best = { d:dd, id:b.id, S:p.S }; }
@@ -14343,7 +14440,7 @@ details.fold > summary::-webkit-details-marker{ display:none; }
   function select(id){
     Zs.sel = id; const M = Zs.model; if(!M) return; $('z3dInfo').innerHTML = infoHtml(M, blocks[id]);
     const bt = $('z3dPickBlk'); if(bt) bt.onclick = () => { $('z3dModal').classList.remove('open'); selectedBlock = id; rerenderAllBlocks(); renderGeoPanel(blocks[id]); renderStudiesPanel(blocks[id]); if(typeof renderGuide==='function') renderGuide(); if(isMobileLayout()) renderMobileSheet(); else showMobileScreen('geo'); };
-    if(Zs.tab==='map') drawMap(M); else draw3d(M);
+    if(Zs.tab==='map') drawMap(M); else redraw();
   }
   function legend(M){
     const n = M.closures.length;
@@ -14352,14 +14449,15 @@ details.fold > summary::-webkit-details-marker{ display:none; }
         : TR('<b>Aucune fermeture</b> n\'est repérée dans cette zone : la structure s\'ouvre sur le bord de la zone ou son relief est inférieur à 20 m. Élargissez la zone autour du sommet.','<b>No closure</b> is found in this zone: the structure opens onto the zone edge or its relief is under 20 m. Widen the zone around the crest.'));
   }
   function setTab(t){
-    Zs.tab = t; $('z3dTabMap').classList.toggle('on', t==='map'); $('z3dTab3d').classList.toggle('on', t==='3d'); $('z3dMapWrap').style.display = t==='map' ? '' : 'none'; $('z3dCvWrap').style.display = t==='3d' ? '' : 'none';
-    if(Zs.model){ if(t==='map') drawMap(Zs.model); else draw3d(Zs.model); }
+    if(t==='vol' && !Zs._volSeen){ Zs._volSeen = 1; Zs.zoom = 0.9; }
+    Zs.tab = t; $('z3dTabMap').classList.toggle('on', t==='map'); $('z3dTab3d').classList.toggle('on', t==='3d'); $('z3dTabVol').classList.toggle('on', t==='vol'); $('z3dMapWrap').style.display = t==='map' ? '' : 'none'; $('z3dCvWrap').style.display = t==='map' ? 'none' : ''; $('z3dVolCtl').style.display = t==='vol' ? '' : 'none';
+    if(Zs.model){ if(t==='vol') volLegend(Zs.model); else legend(Zs.model); if(t==='map') drawMap(Zs.model); else redraw(); }
   }
   function openModel(rect){
     const M = buildModel(rect); if(!M){ toast(TR('Pas assez de blocs mesurés pour tracer un modèle.','Not enough measured blocks to draw a model.')); return; }
-    Zs.model = M; Zs.sel = null; Zs.az = 35; Zs.el = 48; Zs.zoom = 1.3;
+    Zs.model = M; Zs.sel = null; Zs._volSeen = 0; Zs.az = 35; Zs.el = 48; Zs.zoom = 1.3;
     $('z3dTitle').textContent = TR(`🗺 Modèle 3D de la zone (${rect.x0},${rect.y0}) à (${rect.x1},${rect.y1})`,`🗺 3D model of the zone (${rect.x0},${rect.y0}) to (${rect.x1},${rect.y1})`); $('z3dPlan').style.display = 'none'; $('z3dView').style.display = '';
-    $('z3dTabMap').textContent = TR('Carte structurale','Structural map'); $('z3dTab3d').textContent = TR('Modèle 3D','3D model'); $('z3dTop').textContent = TR('Vue de dessus','Top view'); $('z3dReset').textContent = TR('Réinitialiser','Reset'); $('z3dExLbl').textContent = TR('Exagération verticale','Vertical exaggeration');
+    $('z3dTabMap').textContent = TR('Carte structurale','Structural map'); $('z3dTab3d').textContent = TR('Modèle 3D','3D model'); $('z3dTabVol').textContent = TR('Volume par couches','Layered volume'); $('z3dAxis').textContent = TR('Coupe selon X','Cut along X'); $('z3dCutLbl').textContent = TR('Coupe','Cut'); $('z3dCutV').textContent = '0 %'; Zs.cut = 0; Zs.cutAxis = 'x'; Zs.hl = null; $('z3dCut').value = 0; $('z3dTop').textContent = TR('Vue de dessus','Top view'); $('z3dReset').textContent = TR('Réinitialiser','Reset'); $('z3dExLbl').textContent = TR('Exagération verticale','Vertical exaggeration');
     $('z3dEx').value = Zs.ex; $('z3dExV').textContent = '×' + Zs.ex; $('z3dModal').classList.add('open'); legend(M); $('z3dInfo').innerHTML = infoHtml(M, null); setTab('map');
   }
   // zones déjà acquises : reconstruites depuis les études des blocs (elles survivent aux sauvegardes)
@@ -14371,19 +14469,21 @@ details.fold > summary::-webkit-details-marker{ display:none; }
   window.z3dClick = z3dClick; window.z3dZones = zonesAcquired; window.z3dOpenZone = i => { const z = zonesAcquired()[i]; if(z) openModel(z); };
   window.z3dRefreshTool = () => { const bt = $('toolZone'); if(bt) bt.style.display = (G.simple ? 'none' : ''); };
   $('z3dClose').addEventListener('click', () => { markZone(null); Zs.corner = null; $('z3dModal').classList.remove('open'); });
-  $('z3dTabMap').addEventListener('click', () => setTab('map')); $('z3dTab3d').addEventListener('click', () => setTab('3d'));
-  $('z3dEx').addEventListener('input', () => { Zs.ex = +$('z3dEx').value; $('z3dExV').textContent = '×' + Zs.ex; if(Zs.model && Zs.tab==='3d') draw3d(Zs.model); });
-  $('z3dTop').addEventListener('click', () => { Zs.el = 89; Zs.az = 0; if(Zs.model) draw3d(Zs.model); });
-  $('z3dReset').addEventListener('click', () => { Zs.az = 35; Zs.el = 48; Zs.zoom = 1.3; if(Zs.model) draw3d(Zs.model); });
+  $('z3dTabMap').addEventListener('click', () => setTab('map')); $('z3dTab3d').addEventListener('click', () => setTab('3d')); $('z3dTabVol').addEventListener('click', () => setTab('vol'));
+  $('z3dCut').addEventListener('input', () => { Zs.cut = +$('z3dCut').value/100; $('z3dCutV').textContent = $('z3dCut').value + ' %'; if(Zs.model && Zs.tab==='vol') drawVol(Zs.model); });
+  $('z3dAxis').addEventListener('click', () => { Zs.cutAxis = Zs.cutAxis==='x' ? 'y' : 'x'; $('z3dAxis').textContent = Zs.cutAxis==='x' ? TR('Coupe selon X','Cut along X') : TR('Coupe selon Y','Cut along Y'); if(Zs.model && Zs.tab==='vol') drawVol(Zs.model); });
+  $('z3dEx').addEventListener('input', () => { Zs.ex = +$('z3dEx').value; $('z3dExV').textContent = '×' + Zs.ex; if(Zs.model && Zs.tab!=='map') redraw(); });
+  $('z3dTop').addEventListener('click', () => { Zs.el = 89; Zs.az = 0; redraw(); });
+  $('z3dReset').addEventListener('click', () => { Zs.az = 35; Zs.el = 48; Zs.zoom = 1.3; redraw(); });
   { const cv = $('z3dCv');
     cv.addEventListener('pointerdown', e => { Zs.drag = { x:e.clientX, y:e.clientY, az:Zs.az, el:Zs.el, moved:false }; cv.setPointerCapture && cv.setPointerCapture(e.pointerId); });
-    cv.addEventListener('pointermove', e => { const d = Zs.drag; if(!d || !Zs.model) return; const dx = e.clientX-d.x, dy = e.clientY-d.y; if(Math.abs(dx)+Math.abs(dy) > 4) d.moved = true; if(d.moved){ Zs.az = d.az + dx*0.5; Zs.el = Math.max(12, Math.min(89, d.el + dy*0.4)); draw3d(Zs.model); } });
-    cv.addEventListener('pointerup', e => { const d = Zs.drag; Zs.drag = null; if(d && !d.moved && Zs.model){ const id = pick3d(Zs.model, e); if(id!==null) select(id); } });
-    cv.addEventListener('wheel', e => { e.preventDefault(); Zs.zoom = Math.max(0.5, Math.min(3, Zs.zoom*(e.deltaY<0 ? 1.1 : 0.9))); if(Zs.model) draw3d(Zs.model); }, { passive:false });
+    cv.addEventListener('pointermove', e => { const d = Zs.drag; if(!d || !Zs.model) return; const dx = e.clientX-d.x, dy = e.clientY-d.y; if(Math.abs(dx)+Math.abs(dy) > 4) d.moved = true; if(d.moved){ Zs.az = d.az + dx*0.5; Zs.el = Math.max(12, Math.min(89, d.el + dy*0.4)); redraw(); } });
+    cv.addEventListener('pointerup', e => { const d = Zs.drag; Zs.drag = null; if(d && !d.moved && Zs.model){ const id = Zs.tab==='vol' ? pickVol(Zs.model, e) : pick3d(Zs.model, e); if(id!==null) select(id); } });
+    cv.addEventListener('wheel', e => { e.preventDefault(); Zs.zoom = Math.max(0.5, Math.min(3, Zs.zoom*(e.deltaY<0 ? 1.1 : 0.9))); redraw(); }, { passive:false });
   }
-  window.addEventListener('resize', () => { if($('z3dModal').classList.contains('open') && Zs.model && Zs.tab==='3d') draw3d(Zs.model); });
+  window.addEventListener('resize', () => { if($('z3dModal').classList.contains('open') && Zs.model && Zs.tab!=='map') redraw(); });
   window.z3dIsSel = id => !!(Zs.rect && Zs.rect.ids.includes(id)) || Zs.corner===id;
-  window.__z3d = { rectFrom, price, buildModel, openModel, launch, closureAt, closProbs, zonesAcquired, falseRate, get Z(){ return Zs; }, draw3d, pick3d, project };   // pour les tests
+  window.__z3d = { rectFrom, price, buildModel, openModel, launch, closureAt, closProbs, zonesAcquired, falseRate, get Z(){ return Zs; }, draw3d, drawVol, volModel, pick3d, project };   // pour les tests
 })();
 </script>
 <style>
