@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.88</title>
+<title>GeoExplorer V5.89</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -14396,6 +14396,17 @@ details.fold > summary::-webkit-details-marker{ display:none; }
   // ── V5.83 : VOLUME PAR COUCHES. Bloc-diagramme de la zone : face supérieure (tranche horizontale à la profondeur du haut de la fenêtre) et parois verticales où chaque couche est empilée.
   // Règle de révélation : les couches viennent de ce que le joueur possède (puits : sûr ; sismique 2D ; krigeage des blocs mesurés ; à défaut la colonne de référence du bassin), puis le toit du réservoir est calé sur la profondeur de la sismique 3D (± 35 m).
   // La confiance de chaque point rend la couche plus ou moins opaque : le doute se voit. Une coupe glissante (axe X ou Y) enlève une tranche pour voir l'intérieur.
+  // V5.89 : les couches très claires (sel, craie, évaporites, couleurs « light ») ressortaient blanches sur le fond du volume. On les assombrit en gardant la teinte ;
+  // une couleur presque grise ou blanche reprend la teinte de son rôle (réservoir ambre, roche-mère brun foncé, couverture bleu-gris, évaporite violet, neutre beige).
+  const VOL_ROLE_COL = { reservoir:[224,176,64], source:[84,72,52], seal:[96,120,140], neutral:[176,160,128], overburden:[150,170,120] };
+  const volColCache = {};
+  function volCol(col, role){
+    const key = col+'|'+role; if(volColCache[key]) return volColCache[key];
+    let m = /^#?([0-9a-f]{6})$/i.exec((col||'').trim()), rgb = m ? [0,2,4].map(i=>parseInt(m[1].substr(i,2),16)) : [136,136,136];
+    const mx = Math.max(...rgb), mn = Math.min(...rgb), sat = mx ? (mx-mn)/mx : 0, lum = (0.299*rgb[0]+0.587*rgb[1]+0.114*rgb[2])/255;
+    if(lum > 0.6){ const base = (sat < 0.12 && VOL_ROLE_COL[role]) ? VOL_ROLE_COL[role] : rgb, k = Math.min(1, 0.58/lum); rgb = base.map(v=>Math.round(v*(sat < 0.12 && VOL_ROLE_COL[role] ? 1 : k))); }
+    return volColCache[key] = '#' + rgb.map(v=>v.toString(16).padStart(2,'0')).join('');
+  }
   function volModel(M){
     if(M.vol) return M.vol; const r = M.rect, list = [];
     for(let y=r.y0;y<=r.y1;y++) for(let x=r.x0;x<=r.x1;x++){ const b = byXY(x,y); list.push({ b, x, y }); }
@@ -14441,12 +14452,12 @@ details.fold > summary::-webkit-details-marker{ display:none; }
     const V = volModel(M); const cv = $('z3dCv'), dpr = window.devicePixelRatio||1, W = cv.clientWidth, H = cv.clientHeight; if(!V || !W || !H) return; cv.width = W*dpr; cv.height = H*dpr; const g = cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0);
     g.fillStyle = getComputedStyle(document.body).getPropertyValue('--panel') || '#fff'; g.fillRect(0,0,W,H);
     const G3 = volGeom(M, V), a = Zs.az*Math.PI/180, hl = Zs.hl || null, faces = [], pr = (x,y,z)=>project(M, x, y, z, W, H), STEP = 1/R;
-    const alphaOf = (role, conf) => { const base = 0.45 + 0.55*Math.max(0, Math.min(1, conf)); return hl && role!==hl ? base*0.22 : base; };
+    const alphaOf = (role, conf) => { const base = 0.62 + 0.38*Math.max(0, Math.min(1, conf)); return hl && role!==hl ? base*0.22 : base; };
     const nx = Math.max(1, Math.round((G3.X1-G3.X0)*R)), ny = Math.max(1, Math.round((G3.Y1-G3.Y0)*R));
     // face supérieure : la couche rencontrée à la profondeur du haut de la fenêtre
     for(let j=0;j<ny;j++) for(let i=0;i<nx;i++){ const x = G3.X0 + (i+0.5)*STEP, y = G3.Y0 + (j+0.5)*STEP; let kk = 0; for(let k=0;k<V.nL;k++){ if(volAt(M,V,k,x,y).top <= V.dTop) kk = k; else break; }
       const at = volAt(M,V,kk,x,y), role = V.names[kk] ? V.names[kk].role : null, q = [pr(G3.X0+i*STEP,G3.Y0+j*STEP,G3.ztop), pr(G3.X0+(i+1)*STEP,G3.Y0+j*STEP,G3.ztop), pr(G3.X0+(i+1)*STEP,G3.Y0+(j+1)*STEP,G3.ztop), pr(G3.X0+i*STEP,G3.Y0+(j+1)*STEP,G3.ztop)];
-      faces.push({ q, col:at.col, al:alphaOf(role, at.conf), top:true, d:1e9 }); }
+      faces.push({ q, col:volCol(at.col, role), al:alphaOf(role, at.conf), top:true, d:1e9 }); }
     // parois : normale sortante (nxn, nyn) ; visible si elle regarde le spectateur
     const walls = [ { n:[0,-1], a:'x', fix:G3.Y0, from:G3.X0, to:G3.X1 }, { n:[0,1], a:'x', fix:G3.Y1, from:G3.X0, to:G3.X1 }, { n:[-1,0], a:'y', fix:G3.X0, from:G3.Y0, to:G3.Y1 }, { n:[1,0], a:'y', fix:G3.X1, from:G3.Y0, to:G3.Y1 } ];
     walls.forEach(w=>{ const yn = w.n[0]*Math.sin(a) + w.n[1]*Math.cos(a); if(yn >= -0.001) return;
@@ -14454,7 +14465,7 @@ details.fold > summary::-webkit-details-marker{ display:none; }
       for(let s0=0;s0<n;s0++){ const t0 = w.from + s0*len/n, t1 = w.from + (s0+1)*len/n, p0 = pt(t0), p1 = pt(t1), pm = pt((t0+t1)/2);
         for(let k=0;k<V.nL;k++){ const A0 = volAt(M,V,k,p0[0],p0[1]).top, A1 = volAt(M,V,k,p1[0],p1[1]).top, B0 = volBase(M,V,k,p0[0],p0[1]), B1 = volBase(M,V,k,p1[0],p1[1]);
           if(Math.max(B0,B1) <= V.dTop || Math.min(A0,A1) >= V.dBot) continue; const at = volAt(M,V,k,pm[0],pm[1]), role = V.names[k] ? V.names[k].role : null;
-          faces.push({ q:[pr(p0[0],p0[1],G3.zD(A0)), pr(p1[0],p1[1],G3.zD(A1)), pr(p1[0],p1[1],G3.zD(B1)), pr(p0[0],p0[1],G3.zD(B0))], col:at.col, al:alphaOf(role, at.conf), wall:true, d:0, k }); } } });
+          faces.push({ q:[pr(p0[0],p0[1],G3.zD(A0)), pr(p1[0],p1[1],G3.zD(A1)), pr(p1[0],p1[1],G3.zD(B1)), pr(p0[0],p0[1],G3.zD(B0))], col:volCol(at.col, role), al:alphaOf(role, at.conf), wall:true, d:0, k }); } } });
     // la face supérieure d'abord (elle est derrière les parois vues de côté), puis les parois ; les parois sont dessinées de l'arrière vers l'avant
     const tops = faces.filter(f=>f.top), wl = faces.filter(f=>f.wall); wl.forEach(f=>{ f.d = (f.q[0].d+f.q[1].d+f.q[2].d+f.q[3].d)/4; }); wl.sort((u,v)=>v.d-u.d);
     const fillQ = f => { g.globalAlpha = f.al; g.fillStyle = f.col; g.strokeStyle = f.col; g.lineWidth = 0.6; g.beginPath(); g.moveTo(f.q[0].sx,f.q[0].sy); for(let k=1;k<4;k++) g.lineTo(f.q[k].sx,f.q[k].sy); g.closePath(); g.fill(); g.stroke(); };
@@ -14482,7 +14493,7 @@ details.fold > summary::-webkit-details-marker{ display:none; }
     const seen = new Set(), items = V.names.filter(n=>{ const k = n.name+'|'+n.col; if(seen.has(k)) return false; seen.add(k); return !!n.name; }), srcTxt = Object.entries(V.srcs).map(([k,v])=>`${v} ${TR({ 'puits':'puits', 'sismique 2D':'sismique 2D', 'extrapolation':'extrapolés', 'colonne de référence':'colonne de référence', 'sismique 3D':'sismique 3D' }[k] || k, { 'puits':'wells', 'sismique 2D':'2D seismic', 'extrapolation':'extrapolated', 'colonne de référence':'reference column', 'sismique 3D':'3D seismic' }[k] || k)}`).join(', ');
     const role = (id, fr, en) => `<button class="z3d-btn${(Zs.hl||'')===id ? ' on' : ''}" data-hl="${id}">${TR(fr,en)}</button>`;
     $('z3dLeg').innerHTML = `<div>${TR(`Volume de la zone entre ${f0(V.dTop)} et ${f0(V.dBot)} m. Face supérieure : tranche horizontale à ${f0(V.dTop)} m. Parois : couches empilées ; plus une couche est <b>opaque</b>, mieux vous la connaissez (puits : sûr ; extrapolation : pâle). Origine des colonnes : ${srcTxt}. Le toit du réservoir est calé sur votre sismique 3D (± 35 m). Trait vert : puits producteur, rouge : puits sec.`,`Volume of the zone between ${f0(V.dTop)} and ${f0(V.dBot)} m. Top face: horizontal slice at ${f0(V.dTop)} m. Walls: stacked layers; the more <b>opaque</b> a layer, the better you know it (well: certain; extrapolation: pale). Column sources: ${srcTxt}. The reservoir top is tied to your 3D seismic (± 35 m). Green line: producing well, red: dry hole.`)}</div>`
-      + `<div class="z3d-hl">${role('', 'Toutes les couches', 'All layers')}${role('reservoir','Réservoir','Reservoir')}${role('source','Roche-mère','Source rock')}${role('seal','Couverture','Seal')}</div><div class="z3d-lay">${items.map(n=>`<span><i style="background:${n.col}"></i>${n.name}</span>`).join('')}</div>`;
+      + `<div class="z3d-hl">${role('', 'Toutes les couches', 'All layers')}${role('reservoir','Réservoir','Reservoir')}${role('source','Roche-mère','Source rock')}${role('seal','Couverture','Seal')}</div><div class="z3d-lay">${items.map(n=>`<span><i style="background:${volCol(n.col, n.role)}"></i>${n.name}</span>`).join('')}</div>`;
     $('z3dLeg').querySelectorAll('[data-hl]').forEach(bt=>bt.onclick = () => { Zs.hl = bt.dataset.hl || null; volLegend(M); drawVol(M); });
   }
   const redraw = () => { const M = Zs.model; if(!M) return; if(Zs.tab==='vol') drawVol(M); else draw3d(M); };
@@ -14555,7 +14566,7 @@ details.fold > summary::-webkit-details-marker{ display:none; }
   }
   window.addEventListener('resize', () => { if($('z3dModal').classList.contains('open') && Zs.model && Zs.tab!=='map') redraw(); });
   window.z3dIsSel = id => !!(Zs.rect && Zs.rect.ids.includes(id)) || Zs.corner===id;
-  window.__z3d = { rectFrom, price, buildModel, openModel, launch, closureAt, closProbs, zonesAcquired, falseRate, get Z(){ return Zs; }, draw3d, drawVol, volModel, pick3d, project };   // pour les tests
+  window.__z3d = { rectFrom, price, buildModel, openModel, launch, closureAt, closProbs, zonesAcquired, falseRate, get Z(){ return Zs; }, draw3d, drawVol, volModel, volCol, pick3d, project };   // pour les tests
 })();
 </script>
 <style>

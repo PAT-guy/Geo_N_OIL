@@ -20,6 +20,7 @@ const { chromium } = require('playwright'); const path = require('path');
       document.getElementById('z3dEx').value=(Z.Z.ex===8?3:8); document.getElementById('z3dEx').dispatchEvent(new Event('input')); o.exOk=px().h!==c0.h;
       document.getElementById('z3dTab3d').click(); o.back3d=document.getElementById('z3dVolCtl').style.display==='none'; document.getElementById('z3dTabMap').click(); o.mapOk=document.getElementById('z3dMapWrap').style.display!=='none';
       document.getElementById('z3dTabVol').click(); o.legend=/Volume de la zone/.test(document.getElementById('z3dLeg').textContent) && document.querySelectorAll('#z3dLeg .z3d-lay span').length>=3;
+      { const lum=h=>{ const c=Z.volCol(h.col,h.role), r=[1,3,5].map(i=>parseInt(c.substr(i,2),16)); return (0.299*r[0]+0.587*r[1]+0.114*r[2])/255; }; o.maxLum=Math.max(...V.names.map(lum)); }
       return o; }, bt);
     console.log(bt, JSON.stringify(R));
     ok(R.nL>=6 && R.dBot>R.dTop+500, bt+' : volume construit ('+R.nL+' couches, '+R.dTop+' à '+R.dBot+' m)');
@@ -27,5 +28,6 @@ const { chromium } = require('playwright'); const path = require('path');
     ok(R.worst<=80, bt+' : toit du réservoir calé sur la sismique 3D (écart max '+R.worst+' m)');
     ok(R.drawn>200 && R.faces>300, bt+' : le volume se dessine ('+R.faces+' facettes)');
     ok(R.cutChange && R.axisChange && R.hlChange && R.exOk, bt+' : coupe, axe, mise en évidence et exagération changent l\'image');
+    ok(R.maxLum<=0.72, bt+' : aucune couche blanche ou presque blanche (luminance maximale '+Math.round(R.maxLum*100)+' %)');
     ok(R.back3d && R.mapOk && R.legend, bt+' : onglets et légende cohérents'); }
   ok(errs.length===0,'aucune erreur JS '+errs.join('|')); await br.close(); console.log(ko?'ECHECS: '+ko:'TOUT OK'); process.exit(ko?1:0); })();
