@@ -1,6 +1,7 @@
 // Systèmes pétroliers superposés (V5.80) : système inférieur ajouté sous les couches (flux à part), système principal strictement inchangé, évaluation de chaque réservoir secondaire (roche-mère propre, maturité et fluide propres), log et fiche, side-track sur un système confirmé avec conversion de fluide, sauvegarde, anglais.
 const { chromium } = require('playwright'); const path = require('path');
-const PRIM = {"paris":3037422371,"aquitaine":3088573476,"north_sea":2240737995,"permian":2335994141,"gulf_coast":436704099,"rift":1052845321,"foreland":79384084,"random":1007575928,"fluvial":2602712976,"reef":529778354,"passive":1754447265};   // empreintes (probabilité, qualité, piège, profondeur, facteurs de charge, de réservoir et de couverture) mesurées en V5.79, graines 41 à 43, carte 14 × 14 en mer
+const PRIM = {"paris":2379296854,"aquitaine":2299621944,"north_sea":2256233413,"permian":1406237885,"gulf_coast":377710012,"rift":2002961186,"foreland":3827709371,"random":1185644060,"fluvial":3743604953,"reef":1810741386,"passive":1517613828};   // V5.86 : empreintes redéfinies (carte 14 × 14, plus grande que 12 : le nombre de structures, le pendage régional et la charge suivent désormais la surface, volontairement). Mesurées en V5.86, graines 41 à 43.
+// ancien libellé V5.79 :   // empreintes (probabilité, qualité, piège, profondeur, facteurs de charge, de réservoir et de couverture) mesurées en V5.79, graines 41 à 43, carte 14 × 14 en mer
 (async()=>{ let ko=0; const ok=(c,m)=>{ if(!c){ko++; console.log('ECHEC',m);} else console.log('ok',m); };
   const br=await chromium.launch(); const errs=[];
   const run=async(lang)=>{ const pg=await br.newPage({viewport:{width:1300,height:900}}); pg.on('pageerror',e=>errs.push(e.message));

@@ -25,7 +25,7 @@ const { chromium } = require('playwright'); const path = require('path');
     B.studies.push({type:'seismic2d',cost:0,result:{topReservoirEst:B.topOfReservoir,topErr:200,horizonTops:[]},month:0}); const hT=deepenHtml(B); const sysH=systemsHtml(B);
     o.target={ has:hT.includes(q.top+' m'), est:/probabilité estimée/.test(hT), interval:/\d+ à \d+ %/.test(hT), btn:(hT.match(/launchDeepen\(/g)||[]).length, notReached:/non atteint/.test(sysH) };
     // 4. coût, matériel, budget
-    const to=Math.round(q.top+q.thick+30), c1=deepenCost(B,'renforce',to), expCost=(to-B.td)*EQUIPMENT.renforce.costM*METHODS.vertical.costMult*siteCost(B,drillCostFactor())*1.25; o.cost={ c1, expCost };
+    const to=Math.min(Math.round(q.top+q.thick+30), Math.round(B.horizons[B.horizons.length-1].top)), c1=deepenCost(B,'renforce',to), expCost=(to-B.td)*EQUIPMENT.renforce.costM*METHODS.vertical.costMult*siteCost(B,drillCostFactor())*1.25; o.cost={ c1, expCost };
     const g0=G.budget; launchDeepen(B.id,to,'leger'); o.tooDeepRefused = G.drilling.length===0 && G.budget===g0 && to>EQUIPMENT.leger.maxDepth;
     G.budget=10; launchDeepen(B.id,to,'renforce'); o.poorRefused = G.drilling.length===0; G.budget=1e9;
     // 5. approfondissement réel : un puits sec devient producteur

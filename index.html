@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.85</title>
+<title>GeoExplorer V5.86</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -2443,7 +2443,8 @@ function generateGeology(gridSize, basinType, offshore, seed){
   // sur une portée proportionnelle à la carte, devenaient immenses. Facteur de densité ajouté
   // (1 jusqu'à 25×25, donc cartes inchangées en dessous).
   const bigExtra = gridSize > 25 ? Math.pow(gridSize/25, 0.8) : 1;
-  const structScale = sizeScale * bigExtra;
+  // V5.86 : même richesse au km² sur toutes les cartes (décision de Guy). Le nombre de structures suivait le côté (côté/12) puis, après 25, un peu plus vite : une carte de 30 avait 2,9 fois plus de structures qu'une carte de 12 pour 6,25 fois la surface, donc plus vide. Il suit désormais la surface ((côté/12)²) ; les cartes de 12 et moins sont strictement inchangées.
+  const structScale = gridSize > 12 ? Math.pow(gridSize/12, 2) : sizeScale * bigExtra;
 
   // Structures anticlinales
   const nAnticlines = Math.round((bp.aMin + Math.floor(rng()*(bp.aMax-bp.aMin+1))) * structScale);
@@ -2490,7 +2491,8 @@ function generateGeology(gridSize, basinType, offshore, seed){
   const pinchOrg = 0.2 + rng()*0.6;
 
   // Pendage régional
-  const dipX = (rng()-.5)*120, dipY = (rng()-.5)*120;
+  const dipK = gridSize > 12 ? 12/gridSize : 1;   // V5.86 : la dénivelée totale du pendage régional reste celle de la carte de 12 (± 360 m) : à 60 m par km, une carte de 30 couvrait ± 900 m et sortait en grande partie de la fenêtre de maturation, donc plus pauvre. Même tirage, pente plus douce (de 60 à 24 m par km au plus).
+  const dipX = (rng()-.5)*120*dipK, dipY = (rng()-.5)*120*dipK;
   const baseDepth = bp.dBase + rng()*bp.dRange;
 
   // Gradient géothermique et exhumation
@@ -2809,7 +2811,8 @@ function generateGeology(gridSize, basinType, offshore, seed){
   // en proportion de leur capacité (fermeture × épaisseur de réservoir) et de leur accessibilité (distance, failles). Le remplissage d'un piège est donc
   // le volume reçu de TOUTES les cuisines à portée divisé par sa capacité ; il sature à 1 (piège rempli jusqu'au point de débordement). Une cuisine
   // lointaine, une roche-mère mince ou immature, ou un réservoir loin au-dessus de la roche-mère (migration verticale) donnent un piège peu chargé.
-  const ETA = 0.16;
+  // V5.86 : sur une petite carte, une cuisine partage son huile entre peu de pièges (effet de bord) : ils se remplissent mieux. Sans compensation, la charge par bloc piégé tombait de moitié entre la carte de 12 et celle de 30 (0,50 puis 0,26 à Paris). L'efficacité croît donc avec la taille ((côté/12)^0,8, soit ×2,1 à 30) : la carte de 12 est strictement inchangée, et la médiane des sept bassins mesurés retrouve la richesse de la carte de 12 (0,94 de part de blocs à probabilité supérieure à 0,4).
+  const ETA = 0.16 * Math.pow(Math.max(1, gridSize/GEO_REF), 0.8);
   const srcThick = o => { const h = o.horizons.find(z=>z.role==='source'); return h ? (h.thicknessLocal ?? h.thickness) : 60; };
   const capOf = o => Math.max(0.05, o.trapFactor) * clamp((o.resThicknessLocal||30)/30, .3, 2);
   const rawById = new Map(raw.map(o=>[o.id, o]));

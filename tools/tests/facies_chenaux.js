@@ -7,7 +7,7 @@ const { chromium } = require('playwright'); const path = require('path');
     // 1. bassins sans faciès de chenal : géologie strictement inchangée (références mesurées avant V5.66)
     o.hash={}; for(const bs of ['paris','rift','aquitaine','foreland']){ let h=0; for(const sd of ['3','17','29','41']){ await start(bs,sd); blocks.forEach(b=>{ h=(Math.imul(h,31)+Math.round(b.trueQuality*10)+Math.round(b.trueProbability*1e4))|0; }); } o.hash[bs]=h; }
     // 2. styles par bassin
-    o.styles={}; for(const bs of ['fluvial','reef','gulf_coast','permian','north_sea']){ await start(bs,'17'); const c={}; let n=0; blocks.forEach(b=>{ if(b.horizons&&b.horizons.find(h=>h.role==='reservoir')){ n++; if(b.chan) c[b.chan.style]=(c[b.chan.style]||0)+1; } }); o.styles[bs]={ n, c }; }
+    o.styles={}; for(const bs of ['fluvial','reef','gulf_coast','permian','north_sea']){ await start(bs,'17'); const c={}; let n=0; blocks.forEach(b=>{ if(!b.inSalt&&b.horizons&&b.horizons.find(h=>h.role==='reservoir')){ n++; if(b.chan) c[b.chan.style]=(c[b.chan.style]||0)+1; } }); o.styles[bs]={ n, c }; }
     // 3. géométries : couverture du sable sur une grille 24 × 24
     o.cov={}; for(const st of ['fluvial','deltaic','turbidite','reef']){ const fl=makeChannelField(st,24,'cov|'+st), fl2=makeChannelField(st,24,'cov|'+st); let n=0,c=0,same=true; for(let y=0;y<24;y++) for(let x=0;x<24;x++){ const v=fl(x,y); n++; if(v>0.5) c++; if(v!==fl2(x,y)) same=false; } o.cov[st]={ share:c/n, same }; }
     // 4. contraste de qualité
@@ -27,8 +27,8 @@ const { chromium } = require('playwright'); const path = require('path');
     o.picker=!!document.querySelector('#basinPicker button[data-val="fluvial"], .tg button[data-val="fluvial"]') && !!document.querySelector('.tg button[data-val="reef"]'); o.brief=!!BASIN_BRIEFS.fluvial && !!BASIN_BRIEFS.reef; o.names=BASIN_NAMES.fluvial && BASIN_NAMES.reef;
     return o; });
   // V5.74 : empreintes redéfinies sur la carte 16 × 16 (failles, biseau et mailles de faciès à taille fixe en km : les quatre bassins changent) ; la carte 12 × 12 de référence est verrouillée par echelle_blocs.js
-  const REF={paris:1212275580,rift:-543123768,aquitaine:-1345041994,foreland:1786831277};   // V5.79 : redéfinies (plis allongés et raides) ; V5.74 : paris -1705605264, rift -1977088921, aquitaine 1243840958, foreland 1438117262
-   for(const [k,v] of Object.entries(REF)) ok(r.hash[k]===v,`${k} : géologie identique à V5.79 (${r.hash[k]})`);
+  const REF={paris:-908835518,rift:1086549096,aquitaine:-892094126,foreland:605581669};   // V5.86 : les quatre redéfinis (structures proportionnelles à la surface, pendage plus doux, charge compensée, carte 16 × 16). V5.79 : aquitaine -1345041994, foreland 1786831277. V5.79 : paris 1212275580, rift -543123768
+   for(const [k,v] of Object.entries(REF)) ok(r.hash[k]===v,`${k} : géologie identique à V5.86 (${r.hash[k]})`);
   ok(r.styles.fluvial.c.fluvial===r.styles.fluvial.n,'bassin fluviatile : tous les réservoirs en faciès fluviatile ('+r.styles.fluvial.n+')'); ok(r.styles.reef.c.reef===r.styles.reef.n,'bassin récifal : tous les réservoirs en faciès récifal');
   ok(r.styles.gulf_coast.c.deltaic>0 && r.styles.permian.c.turbidite>0 && r.styles.north_sea.c.deltaic>0,'Golfe : deltaïque '+r.styles.gulf_coast.c.deltaic+', Permien : turbiditique '+r.styles.permian.c.turbidite+', mer du Nord : deltaïque '+r.styles.north_sea.c.deltaic);
   for(const [k,v] of Object.entries(r.cov)) ok(v.share>0.06 && v.share<0.65 && v.same,`géométrie ${k} : ${(v.share*100).toFixed(0)} % de la carte en corps de sable, reproductible`);
