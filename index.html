@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.86</title>
+<title>GeoExplorer V5.87</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -2169,10 +2169,13 @@ function buildStratigraphy(basinType, rng, nVariants=1){
   // `minAge` (Ma) : une formation dont l'âge est connu ne peut pas reposer sur une plus récente (la craie du
   // Crétacé ne se trouve pas sous un niveau ligniteux du Cénozoïque, le charbon houiller du Carbonifère ne se
   // trouve pas au-dessus de la craie). Seules les formations dont l'âge est sans ambiguïté portent un `age`.
-  const pick = (poolName, minAge=0) => {
+  // V5.87 : l'âge d'une formation vient de `age`, sinon de la table STRAT_AGE_BY_ID (borne ancienne). `maxAge` est le plafond
+  // laissé par les couches plus profondes : une roche-mère du Carbonifère ne peut pas être posée au-dessus d'un sel du Permien.
+  const ageOfItem = (it) => { if(it.age!==undefined) return it.age; const a = typeof layerAge==='function' ? layerAge(it) : null; return a ? Math.max(a.from, a.to) : undefined; };
+  const pick = (poolName, minAge=0, okFn=null) => {
     const base = baseOf(poolName);
     const full = bc?.pools?.[poolName] || pools[base];
-    const okAge = full.filter(it=>it.age===undefined || it.age>=minAge);
+    const okAge = full.filter(it=>{ const a = ageOfItem(it); return a===undefined || (a>=minAge && (!okFn || okFn(a))); });
     const p = okAge.length ? okAge : full;
     const item = p[Math.floor(rng()*p.length)];
     return { ...item, role: base.startsWith('neutral') ? 'neutral' :
@@ -2229,10 +2232,20 @@ function buildStratigraphy(basinType, rng, nVariants=1){
   let ageFloor = 0; // âge de la formation datée la plus ancienne déjà posée au-dessus (Ma)
   const buildColumn = () => seq.map((roleKey, idx, arr) => {
     // pas deux fois la même lithologie de suite : un contact entre deux couches identiques ne se voit pas sur la coupe
-    let item = pick(roleKey, ageFloor);
-    for(let t=0; t<4 && idx>0 && item.id===buildColumn._last?.id; t++) item = pick(roleKey, ageFloor);
+    // faisabilité : une formation n'est posée que si les couches plus profondes peuvent encore suivre un ordre chronologique
+    const memo = buildColumn._memo || (buildColumn._memo = new Map());
+    const feasible = (j, floor) => {
+      if(j >= arr.length) return true;
+      const key = j+'|'+floor; if(memo.has(key)) return memo.get(key);
+      const pl = bc?.pools?.[arr[j]] || pools[baseOf(arr[j])] || [];
+      const r = !pl.length || pl.some(it=>{ const a = ageOfItem(it); return a===undefined ? feasible(j+1, floor) : (a>=floor && feasible(j+1, a)); });
+      memo.set(key, r); return r;
+    };
+    const okFn = (a)=>feasible(idx+1, a);
+    let item = pick(roleKey, ageFloor, okFn);
+    for(let t=0; t<4 && idx>0 && item.id===buildColumn._last?.id; t++) item = pick(roleKey, ageFloor, okFn);
     buildColumn._last = item;
-    if(item.age!==undefined) ageFloor = Math.max(ageFloor, item.age);
+    { const a = ageOfItem(item); if(a!==undefined) ageFloor = Math.max(ageFloor, a); }
     const [tMin, tMax] = roleKey.includes('#x') ? [25,110] : (bc?.thick?.[roleKey] || thickRanges[baseOf(roleKey)] || [50,150]); // intercalaires : bancs minces
     const thickness = R(tMin, tMax);
     const isRes  = item.role==='reservoir';
