@@ -7317,6 +7317,8 @@ const WL_LITH = {
   basement: {rhoMa:2.7, dtMa:52,  gr:130,nOff:0.02,   rt:1000, fixed:true},
   basalt:   {rhoMa:2.9, dtMa:50,  gr:35, nOff:0.03,   rt:800,  fixed:true},
 };
+const BIT_IN = 8.5;   // V5.84 : diamètre du trépan (pouces), repère du caliper
+const WL_PEF = { sandstone:1.81, limestone:5.08, dolomite:3.14, halite:4.65, anhydrite:5.05, gypsum:4.0, potash:8.5, coal:0.17, basement:3.0, basalt:5.0, shale:3.4, source:3.3, uncons:3.0 };   // facteur photoélectrique de la matrice (b/e)
 let wlZoom = false; // vue zoomée sur le réservoir principal
 // V5.78 : RHOB. Trois affichages de la piste densité-neutron (hors fiche, le mini-jeu garde le croisement habituel) : « cross » RHOB + NPHI avec croisement (défaut), « rho » RHOB seul, « phi » RHOB + NPHI + porosité densité PHID = (ρma − RHOB) / (ρma − ρf) avec la matrice choisie (le joueur cherche celle qui superpose PHID à NPHI dans un niveau aquifère propre : c'est ainsi qu'on lit la lithologie). Curseur de lecture : toutes les courbes à la profondeur survolée ou touchée.
 let WL_RHO = 'cross', WL_MAT = 'sandstone', WLC = null;
@@ -7332,7 +7334,7 @@ function wlCursor(e){
   const th = h => h.thicknessLocal ?? h.thickness, lay = g.H.find(h=>zi >= h.top && zi < h.top + th(h)) || g.H[g.H.length-1], f = (v,d)=>v.toFixed(d).replace('.',DEC), mat = WL_LITH[WL_MAT] || WL_LITH.sandstone;
   const phid = clamp((mat.rhoMa - g.rho[i])/(mat.rhoMa - 1.0), -0.15, 0.45), porous = c => c==='sandstone' || c==='limestone' || c==='dolomite';
   const gas = i>0 && i<g.n-1 && porous(g.cls[i]) && g.cls[i-1]===g.cls[i] && g.cls[i+1]===g.cls[i] && (2.71 - g.rho[i])/1.71 - g.nphi[i] > 0.07;
-  if(box) box.innerHTML = `<b>${Math.round(zi)} m</b> · ${lay.name}${layerAgeText(lay) ? ' (' + layerAgeText(lay) + ')' : ''}<br>GR ${Math.round(g.gr[i])} API · Rt ${f(g.rt[i], g.rt[i]<10?1:0)} Ω·m · <b>RHOB ${f(g.rho[i],2)} g/cc</b> · NPHI ${f(g.nphi[i]*100,1)} % · PHID ${f(phid*100,1)} % (${TR('matrice','matrix')} ${f(mat.rhoMa,2)}) · DT ${Math.round(g.dt[i])} µs/ft${gas ? '<br><span style="color:#b8860b;">' + TR('Le neutron lit moins que la densité : signature possible de gaz.','The neutron reads lower than the density: possible gas signature.') + '</span>' : ''}`;
+  if(box) box.innerHTML = `<b>${Math.round(zi)} m</b> · ${lay.name}${layerAgeText(lay) ? ' (' + layerAgeText(lay) + ')' : ''}<br>GR ${Math.round(g.gr[i])} API · Rt ${f(g.rt[i], g.rt[i]<10?1:0)} Ω·m · <b>RHOB ${f(g.rho[i],2)} g/cc</b> · NPHI ${f(g.nphi[i]*100,1)} % · PHID ${f(phid*100,1)} % (${TR('matrice','matrix')} ${f(mat.rhoMa,2)}) · DT ${Math.round(g.dt[i])} µs/ft · ${TR('Caliper','Caliper')} ${f(g.cal[i],1)} ${TR('po','in')} · PEF ${f(g.pef[i],1)} b/e${g.cal[i] > BIT_IN + 1 ? '<br><span style="color:#b3261e;">⚠ ' + TR('Trou éboulé : densité et neutron faussés, porosité non fiable ici.','Washed-out hole: density and neutron are biased, porosity unreliable here.') + '</span>' : ''}${gas ? '<br><span style="color:#b8860b;">' + TR('Le neutron lit moins que la densité : signature possible de gaz.','The neutron reads lower than the density: possible gas signature.') + '</span>' : ''}`;
 }
 function wlToggleZoom(){ wlZoom = !wlZoom; if(selectedBlock!==null) renderGeoPanel(blocks[selectedBlock]); if(bigView.open) bvRender(); }
 
@@ -7467,7 +7469,7 @@ function wlGrid(b, zoom){
   const hcFrac = clamp(0.35+0.6*b.trapFactor, 0.35, 0.95); // part du réservoir au-dessus du contact
   const HI_HC = b.isGas ? 0.25 : 1.0;          // indice d'hydrogène du fluide
   const RHO_HC = b.isGas ? 0.25 : 0.8;
-  const out = {z0, z1, dz, n, z:[], cls:[], gr:[], rt:[], rxo:[], rho:[], nphi:[], dt:[], H, hcPresent, firstRes, hcTop:null, hcBase:null};
+  const out = {z0, z1, dz, n, z:[], cls:[], gr:[], rt:[], rxo:[], rho:[], nphi:[], dt:[], pef:[], cal:[], washouts:[], H, hcPresent, firstRes, hcTop:null, hcBase:null};
   let layer = 0;
   for(let i=0;i<=n;i++){
     const z = z0 + i*dz;
@@ -7526,6 +7528,7 @@ function wlGrid(b, zoom){
       rt = 1/((1-vsh)/rtClean + vsh/5);
       rxo = 1/((1-vsh)/rxoClean + vsh/2);
     }
+    { const vP = (!L || L.fixed || cls==='shale' || cls==='source' || cls==='uncons') ? 0 : clamp((h.vshale ?? 20)/100, 0, 1), pm = WL_PEF[cls] ?? 3.4; out.pef.push(pm*(1-vP) + 3.4*vP + 0.05*Math.sin(i*2.9)); }   // V5.84 : facteur photoélectrique (b/e), propre à la lithologie
     out.z.push(z);
     out.cls.push(cls);
     out.gr.push(gr);
@@ -7540,8 +7543,15 @@ function wlGrid(b, zoom){
   // de sel à 3000 Ω·m contaminerait les échantillons voisins d'un réservoir à
   // quelques Ω·m.
   const smooth = a => a.map((v,i)=> i===0||i===a.length-1 ? v : (a[i-1]+2*v+a[i+1])/4);
-  ['gr','rho','nphi','dt'].forEach(k=>{ out[k]=smooth(out[k]); });
+  ['gr','rho','nphi','dt','pef'].forEach(k=>{ out[k]=smooth(out[k]); });
   ['rt','rxo'].forEach(k=>{ out[k]=smooth(out[k].map(v=>Math.log10(Math.max(v,1e-3)))).map(v=>Math.pow(10,v)); });
+  // V5.84 : CALIPER ET ÉBOULEMENTS. Le diamètre du trou vaut celui du trépan (BIT_IN) en roche compétente ; il s'agrandit dans les roches fragiles (argile, sel qui se dissout, charbon, gypse, terrains meubles). Jamais dans le réservoir,
+  // dont les valeurs restent celles de V5.83. Dans un éboulement l'outil densité n'est plus collé à la paroi : RHOB lit trop bas et NPHI trop haut, la porosité calculée est fausse. Tirage sur un flux propre (id du bloc), sans toucher au flux des courbes.
+  { const r2 = makeRng(((b.id+1)*104729) ^ 0x2545F491), WEAK = { shale:0.55, source:0.4, halite:0.85, coal:0.8, uncons:0.6, gypsum:0.7, potash:0.8 };
+    out.cal = out.z.map((z,i)=>BIT_IN + 0.04*Math.sin(i*1.7) + 0.03*Math.sin(i*0.37));
+    H.forEach(h=>{ const cls = wlLithClass(h), pr = WEAK[cls]; const a0 = Math.max(z0, h.top), b0 = Math.min(z1, h.top + (h.thicknessLocal ?? h.thickness)), th = b0 - a0; const u = [r2(), r2(), r2(), r2()];
+      if(!pr || h.role==='reservoir' || th < 14 || u[0] > pr) return; const len = clamp(th*(0.15 + 0.25*u[1]), Math.max(6, 3*dz), 40), a = a0 + u[2]*(th - len), mag = (cls==='halite' || cls==='gypsum' ? 2.5 : 1.8) + 2.2*u[3];
+      out.washouts.push({ a, b:a+len, mag, name:h.name }); out.z.forEach((z,i)=>{ if(z<a || z>a+len) return; const t = (z-a)/len, bump = Math.pow(Math.sin(Math.PI*t), 0.45); out.cal[i] += mag*bump; out.rho[i] -= 0.17*bump*(mag/3); out.nphi[i] += 0.05*bump*(mag/3); }); }); }
   return out;
 }
 
@@ -7575,7 +7585,7 @@ function wellLogHtml(b, opts = {}){
   const pts = (arr,f) => arr.map((v,i)=>`${f(v).toFixed(1)},${ys(g.z[i]).toFixed(1)}`).join(' ');
   let s = `<svg class="wl-svg" viewBox="0 0 ${VBW} ${H}" role="img" aria-label="${TR('Diagraphies du puits','Well logs')} (${b.x},${b.y})" xmlns="http://www.w3.org/2000/svg" font-family="IBM Plex Mono, ui-monospace, monospace">`;
   // fond des pistes et grilles
-  const titles = [['GR','0 — 150 API'],[TR('Résistivité','Resistivity'),'0,2 — 2000 Ω·m'],[rm==='rho' ? 'RHOB' : rm==='phi' ? 'RHOB·NPHI·PHID' : 'RHOB / NPHI', rm==='rho' ? '1,95–2,95 g/cc' : TR('1,95–2,95 g/cc · 45 à −15 %','1.95–2.95 g/cc · 45 to −15 %')],[TR('Sonique DT','Sonic DT'),'140 — 40 µs/ft']];
+  const titles = [['GR',TR('0 — 150 API · Cal 6–16 po','0 — 150 API · Cal 6–16 in')],[TR('Résistivité','Resistivity'),'0,2 — 2000 Ω·m'],[rm==='rho' ? 'RHOB' : rm==='phi' ? 'RHOB·NPHI·PHID' : 'RHOB / NPHI', rm==='rho' ? '1,95–2,95 g/cc' : TR('1,95–2,95 g/cc · 45 à −15 %','1.95–2.95 g/cc · 45 to −15 %')],[TR('Sonique DT','Sonic DT'),'140 — 40 µs/ft']];
   for(let k=0;k<4;k++){
     s += `<rect x="${tx(k)}" y="${top}" width="${tw}" height="${plotH}" fill="none" stroke="var(--line)" stroke-width="0.8"/>`;
     for(let j=1;j<4;j++){ const x=tx(k)+tw*j/4; s += `<line x1="${x}" y1="${top}" x2="${x}" y2="${top+plotH}" stroke="var(--line)" stroke-width="0.3" opacity="0.7"/>`; }
@@ -7611,6 +7621,8 @@ function wellLogHtml(b, opts = {}){
     const porous = isPorous(g.cls[i]) && g.cls[i-1]===g.cls[i] && g.cls[i+1]===g.cls[i];
     if(i>0 && porous && (2.71-g.rho[i])/1.71 - g.nphi[i] > 0.07 && xn > xd) s += `<rect x="${xd.toFixed(1)}" y="${ys(g.z[i]).toFixed(1)}" width="${(xn-xd).toFixed(1)}" height="${(dz+0.3).toFixed(1)}" fill="#f2c200" opacity="0.65"/>`;
   }
+  // V5.84 : bandes d'éboulement (caliper au-dessus du trépan de plus de 1 po), derrière les courbes
+  g.washouts.forEach(w=>{ const y1 = ys(w.a), y2 = ys(w.b); s += `<rect x="${tx(0)}" y="${y1.toFixed(1)}" width="${(tx(3)+tw-tx(0)).toFixed(1)}" height="${Math.max(1,y2-y1).toFixed(1)}" fill="#b3261e" opacity="0.09" pointer-events="none"><title>${TR('Trou éboulé','Washout')}${TR(' : ',': ')}${Math.round(w.a)}${TR(' à ',' to ')}${Math.round(w.b)} m</title></rect>`; });
   // courbes
   // GR : au-delà de 150 API la courbe se replie à gauche, en pointillé (convention des logs). Avant, elle restait
   // collée au bord droit de la piste, ce qui ressemblait à une saturation ou à une erreur (sel potassique : ~230 API).
@@ -7619,6 +7631,8 @@ function wellLogHtml(b, opts = {}){
       if(!run || run.w!==w){ run = {w, p:[]}; runs.push(run); }
       run.p.push(`${x.toFixed(1)},${y.toFixed(1)}`); });
     runs.forEach(r=>{ if(r.p.length>1) s += `<polyline fill="none" stroke="#2e8b57" stroke-width="0.9"${r.w?' stroke-dasharray="2,1.5"':''} points="${r.p.join(' ')}"/>`; }); }
+  s += `<polyline fill="none" stroke="#7a6a5a" stroke-width="0.8" stroke-dasharray="1.2,1.2" points="${pts(g.cal, v=>lin(v,6,16,0))}"/>`;   // caliper 6 à 16 po
+  s += `<line x1="${lin(BIT_IN,6,16,0).toFixed(1)}" y1="${top}" x2="${lin(BIT_IN,6,16,0).toFixed(1)}" y2="${top+plotH}" stroke="#7a6a5a" stroke-width="0.4" opacity="0.6"/>`;
   s += `<polyline fill="none" stroke="#2c6fbb" stroke-width="0.8" stroke-dasharray="2,1.5" points="${pts(g.rxo, v=>lg(v,0.2,2000,1))}"/>`;
   s += `<polyline fill="none" stroke="#c0392b" stroke-width="0.9" points="${pts(g.rt, v=>lg(v,0.2,2000,1))}"/>`;
   s += `<polyline fill="none" stroke="#c0392b" stroke-width="${rm==='rho' ? 1.4 : 0.9}" points="${pts(g.rho, v=>lin(v,1.95,2.95,2))}"/>`;
@@ -7627,7 +7641,7 @@ function wellLogHtml(b, opts = {}){
   s += `<polyline fill="none" stroke="#8e44ad" stroke-width="0.9" points="${pts(g.dt, v=>lin(v,140,40,3))}"/>`;
   if(ui) s += `<line class="wl-cur" x1="${left+strip+gap}" x2="${tx(3)+tw}" y1="${top}" y2="${top}" stroke="var(--amber)" stroke-width="0.8" stroke-dasharray="3,2" style="display:none" pointer-events="none"/><rect class="wl-hit" x="${tx(0)}" y="${top}" width="${tx(3)+tw-tx(0)}" height="${plotH}" fill="transparent" style="cursor:crosshair" onpointermove="wlCursor(event)" onpointerdown="wlCursor(event)"/>`;
   s += `</svg>`;
-  const legend = `<div class="wl-note"><span style="color:#2e8b57;">━ GR</span> · <span style="color:#c0392b;">${TR(`━ résistivité profonde`,`━ deep resistivity`)}</span> · <span style="color:#2c6fbb;">${TR(`┅ résistivité peu profonde`,`┅ shallow resistivity`)}</span> · <span style="color:#c0392b;">${TR(`━ RHOB (densité)`,`━ RHOB (bulk density)`)}</span> · <span style="color:#2c6fbb;">${rm==='rho' ? '' : TR('┅ NPHI (neutron)','┅ NPHI (neutron)')}</span>${rm==='phi' ? ` · <span style="color:#d35400;">${TR('··· PHID (porosité densité)','··· PHID (density porosity)')}</span>` : ''} · <span style="color:#8e44ad;">${TR(`━ sonique`,`━ sonic`)}</span> · <span style="color:#d4a800;">${TR(`▮ croisement densité-neutron`,`▮ density-neutron crossover`)}</span></div>
+  const legend = `<div class="wl-note"><span style="color:#2e8b57;">━ GR</span> · <span style="color:#c0392b;">${TR(`━ résistivité profonde`,`━ deep resistivity`)}</span> · <span style="color:#2c6fbb;">${TR(`┅ résistivité peu profonde`,`┅ shallow resistivity`)}</span> · <span style="color:#c0392b;">${TR(`━ RHOB (densité)`,`━ RHOB (bulk density)`)}</span> · <span style="color:#2c6fbb;">${rm==='rho' ? '' : TR('┅ NPHI (neutron)','┅ NPHI (neutron)')}</span>${rm==='phi' ? ` · <span style="color:#d35400;">${TR('··· PHID (porosité densité)','··· PHID (density porosity)')}</span>` : ''} · <span style="color:#8e44ad;">${TR(`━ sonique`,`━ sonic`)}</span> · <span style="color:#7a6a5a;">${TR(`┅ caliper (trait fin : diamètre du trépan)`,`┅ caliper (thin line: bit size)`)}</span> · <span style="color:#b3261e;">${TR(`▮ trou éboulé`,`▮ washout`)}</span> · <span style="color:#d4a800;">${TR(`▮ croisement densité-neutron`,`▮ density-neutron crossover`)}</span></div>
     ${g.gr.some(v=>v>150)?TR('<div class="wl-note wl-gr-note">GR supérieur à 150 API : la courbe se replie à gauche, en pointillé. C\'est le cas du sel potassique, riche en potassium 40, le seul sel radioactif ; le sel gemme (halite) a au contraire un GR très bas.</div>','<div class="wl-note wl-gr-note">GR above 150 API: the curve wraps back to the left, dotted. This is the case for potassium salt (sylvite), rich in potassium 40, the only radioactive salt; rock salt (halite), by contrast, has a very low GR.</div>'):''}
     <div class="wl-note">${TR(`Colonne de gauche : couches traversées (survol pour le nom). À vous d'interpréter : lithologie, porosité, nature du fluide.`,`Left column: layers crossed (hover for the name). It is up to you to interpret: lithology, porosity, fluid type.`)}</div>`;
   const hasRes = g.firstRes >= 0;
