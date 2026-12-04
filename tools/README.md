@@ -788,3 +788,18 @@ Le log du puits réel (`wlGrid`, `wellLogHtml`) gagne deux courbes. Le caliper v
 Tracé : courbe de caliper en pointillé gris sur la piste GR (échelle 6 à 16 po, trait fin au diamètre du trépan), bande rouge pâle sur tout le log à chaque éboulement (survol : profondeurs). Curseur : Caliper et PEF, avec l'avertissement « Trou éboulé : densité et neutron faussés, porosité non fiable ici » quand le caliper dépasse le trépan de plus d'un pouce.
 
 Invariance : les éboulements se tirent sur un flux propre (identifiant du bloc), le PEF n'utilise aucun tirage. Vérifié sur 99 puits de quatre bassins (41 679 échantillons) : seul un échantillon, à la frontière d'un éboulement, diffère de V5.83 hors des intervalles éboulés. Test : `caliper_log.js` (cinq bassins, 136 puits : tirage reproductible, jamais dans le réservoir, caliper au trépan hors éboulement et au moins 1 po au-dessus au centre, densité plus basse dans l'éboulement, PEF par lithologie, curseur et tracé).
+
+## V5.85 : noms de formations plus justes (sans changer les cartes)
+
+Six formations changent de nom et de lithologie affichée, les identifiants restent les mêmes, donc aucune carte générée ne bouge : `ns_cret_marl` (Marnes du Crétacé supérieur), `ns_lias_sh` (Argilites organiques profondes, kérogène de type II), `aq_marne_org` (Marnes organiques du Toarcien), `aq_marne_neo` (Marnes du Dogger), `gc_olig_shale` (Argiles du Miocène inférieur, âge Aquitanien 23 à 20 Ma) et `fl_silt` (Siltites continentales, sans âge imposé). Les inversions chronologiques passent de 18 à 10 paires connues (`KNOWN_PAIRS` de `age_couches.js`). Les 10 restantes viennent de tirages de variantes indépendants (par exemple houiller au-dessus du Zechstein en mer du Nord) : les corriger oblige à choisir les variantes de façon cohérente avec l'âge, ce qui change les cartes de ces bassins. Décision réservée à Guy.
+
+## V5.86 : grandes cartes, même richesse au km²
+
+Avant, une carte de 30 × 30 contenait à peu près le même nombre de structures qu'une carte de 12 × 12, donc elle était plus pauvre par km². Trois corrections dans `generateGeology`, actives seulement au-dessus de 12 × 12 (les cartes 12 × 12 sont inchangées, verrouillées par `echelle_blocs`) :
+- nombre d'anticlinaux, de failles et de dômes de sel proportionnel à la surface (`structScale = (N/12)^2`) ;
+- amplitude du pendage régional réduite en `12/N`, sinon les flancs d'une grande carte cumulaient des profondeurs irréalistes ;
+- rendement de charge `ETA = 0,16 × (N/12)^0,8` : l'effet de bord de la dilution de la charge pèse moins sur une grande carte, mais un exposant 1 sur-alimentait certains bassins. 0,8 est un compromis mesuré, pas une loi.
+
+Aucun exposant unique n'égalise tous les bassins. Honnêtement : à 30 × 30, Paris et le récif restent plus pauvres que leur version 12 × 12, les autres bassins sont proches. À revoir si Guy veut une égalité plus stricte (réglage par bassin).
+
+Tests dont les empreintes sont redéfinies parce que leurs cartes ont plus de 12 de côté (changement voulu) : `plis_realistes` (carte 20), `systemes_superposes` (carte 14), `facies_chenaux` (carte 16, et les blocs de dôme de sel ne comptent plus comme réservoirs de style). `approfondissement` : la profondeur cible est plafonnée à la base de la colonne, comme le fait `launchDeepen`.

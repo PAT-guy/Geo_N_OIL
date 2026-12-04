@@ -1,6 +1,8 @@
 // Plis réalistes (V5.79) : amplitude propre à chaque bassin, plis allongés, axes alignés perpendiculairement à la contrainte horizontale maximale ; l'aire de fermeture, les centres et le nombre de plis ne changent pas (le tirage principal n'est pas décalé), donc la probabilité de succès reste calibrée ; flancs plus raides dans l'avant-pays, Paris reste plat.
 const { chromium } = require('playwright'); const path = require('path');
-const REF = { foreland:1757261296, paris:3546720887, rift:1427862616 };   // empreinte (x, y, force, portée) des anticlinaux, graine 123, carte 20 × 20, mesurée avant V5.79
+const REF = { foreland:4077265829, paris:33958914, rift:1595404422 };   // V5.86 : empreintes redéfinies (carte 20 × 20 : le nombre d'anticlinaux suit désormais la surface, volontairement) ;
+// anciennes valeurs V5.79 : foreland 1757261296, paris 3546720887, rift 1427862616.
+// ancien libellé :   // empreinte (x, y, force, portée) des anticlinaux, graine 123, carte 20 × 20, mesurée avant V5.79
 (async()=>{ let ko=0; const ok=(c,m)=>{ if(!c){ko++; console.log('ECHEC',m);} else console.log('ok',m); };
   const br=await chromium.launch(); const pg=await br.newPage(); const errs=[]; pg.on('pageerror',e=>errs.push(e.message));
   await pg.addInitScript(()=>{try{localStorage.setItem('geoexplorer_tutorialSeen','1');localStorage.setItem('geoexplorer_played','1')}catch(e){}});
@@ -18,7 +20,7 @@ const REF = { foreland:1757261296, paris:3546720887, rift:1427862616 };   // emp
     let n=0, hi=0; for(const sd of ['1','2','3','4','5']){ document.getElementById('geoSeed').value=sd; menuConfig.basinType='paris'; menuConfig.gridSize=12; menuConfig.offshore=false; labOptLaunch(); await new Promise(r=>setTimeout(r,120)); setSpeed(0); blocks.forEach(b=>{ if(b.inSalt||b.isOffshore) return; n++; if(b.trueProbability>0.4) hi++; }); } o.share=hi/n;
     return o; });
   console.log(JSON.stringify({dip:r.dip, share:r.share}));
-  for(const bs of Object.keys(REF)) ok(r.same[bs]===REF[bs], bs+' : centres, forces et portées des anticlinaux identiques à V5.78 (le tirage principal n\'est pas décalé)');
+  for(const bs of Object.keys(REF)) ok(r.same[bs]===REF[bs], bs+' : centres, forces et portées des anticlinaux identiques à V5.86 (le tirage principal n\'est pas décalé)');
   for(const bs of Object.keys(REF)) ok(r.geom[bs].prod && r.geom[bs].ar && r.geom[bs].amp && r.geom[bs].axe, bs+' : aire de fermeture conservée (a × b = portée²), allongement et amplitude dans les bornes du bassin, axes à ±'+FOLDJIT(bs)+' rad de la perpendiculaire à la contrainte ('+r.geom[bs].n+' plis)');
   ok(r.dip.foreland.med>=3.5 && r.dip.foreland.p90>=9 && r.dip.foreland.max<45, 'avant-pays : flancs raides, pendage médian '+r.dip.foreland.med.toFixed(1)+'°, p90 '+r.dip.foreland.p90.toFixed(1)+'°, maximum '+r.dip.foreland.max.toFixed(0)+'° (avant V5.79, mêmes graines : 2,5°, 5,8° et 21,5°)');
   ok(r.dip.paris.p90<=6.5, 'Paris reste plat : p90 '+r.dip.paris.p90.toFixed(1)+'°');

@@ -19,7 +19,7 @@ const { chromium } = require('playwright'); const path = require('path');
       else if(/Résistivité|Resistivity/.test(chip)){ clickZ(t.hcBase); btn('dgOk').click(); }
       else if(/Densité-neutron|Density-neutron/.test(chip)){ choose(b=> t.fluid==='gaz' ? /^(Oui|Yes)/.test(b.textContent) : /^(Non|No)/.test(b.textContent)); }
       else if(/Sonique|Sonic/.test(chip)){ const k=Math.round((t.top+t.thr/2-S.W.g.z0)/S.W.g.dz), dtMa={sandstone:55.5,limestone:47.5,dolomite:43.5}[t.lith], phi=Math.max(0,Math.min(0.4,(S.W.g.dt[k]-dtMa)/(189-dtMa))); const sl=btn('dgS_phi'); sl.value=phi; sl.dispatchEvent(new Event('input')); btn('dgOk').click(); }
-      else if(/Caliper/.test(chip)){ const gg=st.logs[0].g, c=gg.cal; let a=-1,b=-1; gg.z.forEach((z,i)=>{ if(c && c[i]>BIT_TEST){ if(a<0) a=z; b=z; } }); clickZ((a+b)/2); btn('dgOk').click(); }
+      else if(/Caliper/.test(chip)){ const gg=st.logs[0].g, c=gg.cal; let a=-1,b=-1,ba=-1,bb=-1; gg.z.forEach((z,i)=>{ if(c && c[i]>BIT_TEST){ if(a<0) a=z; b=z; if(b-a>=bb-ba){ ba=a; bb=b; } } else { a=-1; b=-1; } }); clickZ((ba+bb)/2); /* V5.86 : milieu du plus long éboulement continu (avec deux éboulements, le milieu de l'ensemble tombait entre eux) */ btn('dgOk').click(); }
       else if(/Étape 1|Step 1/.test(chip)){ choose(b=>b.textContent===({sandstone:'Grès',limestone:'Calcaire',dolomite:'Dolomie'})[t.lith]); }
       else if(/Étape 2|Step 2/.test(chip)){ clickZ(t.top); clickZ(t.base); btn('dgOk').click(); }
       else if(/Étape 3|Step 3/.test(chip)){ const set=(k,v)=>{ const e=btn('dgS_'+k); e.value=v; e.dispatchEvent(new Event('input')); }; set('vsh',0.4); set('phi',0.08); set('sw',0.6); btn('dgOk').click(); }

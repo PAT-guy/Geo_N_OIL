@@ -1,25 +1,17 @@
 // Âge des couches (V5.73) : étage et fourchette en Ma sur le log de la fiche, l'info-bulle et la légende de la coupe ; chronologie des colonnes ; couches génériques sans étage = pas d'âge inventé.
 const { chromium } = require('playwright'); const path = require('path');
 const KNOWN_PAIRS = [
-  "north_sea ns_statfjord au-dessus de ns_lias_sh",
-  "north_sea ns_cret_marl au-dessus de ns_cret_inf2",
   "north_sea ns_westph_coal au-dessus de ns_zech_halite",
   "north_sea ns_westph_coal au-dessus de ns_zech_potash",
-  "north_sea ns_cret_marl au-dessus de ns_cret_inf",
-  "aquitaine aq_mud_jur au-dessus de aq_marne_org",
-  "aquitaine aq_calc_frac au-dessus de aq_marne_neo",
-  "fluvial fl_rotliegend au-dessus de fl_silt",
   "fluvial fl_carb au-dessus de fl_zech",
-  "fluvial fl_silt au-dessus de fl_toarc",
+  "fluvial fl_statfjord au-dessus de fl_toarc",
   "fluvial fl_carb au-dessus de fl_keuper",
   "reef rf_shale_ireton au-dessus de rf_jur",
   "reef rf_dolo_t au-dessus de rf_marne_jur",
   "reef rf_marne_sup au-dessus de rf_capitan",
   "reef rf_shale_ireton au-dessus de rf_capitan",
-  "reef rf_lagon au-dessus de rf_marne_jur",
-  "gulf_coast gc_olig_shale au-dessus de gc_turb",
-  "gulf_coast gc_olig_shale au-dessus de gc_mio_sand"
-];   // inversions d'ordre déjà présentes dans les colonnes avant l'affichage des âges : toute nouvelle inversion fait échouer le test
+  "reef rf_lagon au-dessus de rf_marne_jur"
+];   // V5.85 : 18 inversions avant, 10 maintenant. Les 10 restantes viennent du tirage indépendant des couches dans chaque famille (ex. charbon du Westphalien au-dessus du sel du Zechstein) : seul un tirage cohérent en âge les supprime, ce qui change les cartes. Toute NOUVELLE inversion fait échouer le test
 (async()=>{ let ko=0; const ok=(c,m)=>{ if(!c){ko++; console.log('ECHEC',m);} else console.log('ok',m); };
   const br=await chromium.launch(); const pg=await br.newPage({viewport:{width:1300,height:900}}); const errs=[]; pg.on('pageerror',e=>errs.push(e.message));
   await pg.addInitScript(()=>{try{localStorage.setItem('geoexplorer_tutorialSeen','1');localStorage.setItem('geoexplorer_played','1')}catch(e){}}); await pg.goto('file://'+path.resolve(__dirname,'../../index.html')); await pg.waitForTimeout(500);
