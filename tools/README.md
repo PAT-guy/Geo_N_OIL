@@ -860,3 +860,9 @@ Une première tentative avec des âges précis (165 Ma) a recréé des inversion
 Résultat : `age_couches` n'a plus aucune paire connue (KNOWN_PAIRS vide). Empreintes redéfinies, mesurées après le changement : `echelle_blocs` reef 1377138503 vers -1794061320, `systemes_superposes` reef 4040187228 vers 3532131561. Fluvial, Paris, rift et les autres : inchangés.
 
 Krigeage par couche : le bouton « Incertitude krigée » grise aussi les parois selon la confiance de chaque couche (confiance déduite de l'écart-type de krigeage de chaque toit dans `gsLayerModel`, ou 0,65 au moins après sismique 3D). Pas de krigeage supplémentaire : le volume montre ce que le modèle de couches sait déjà.
+
+## V5.96 : lecture de la colonne d'hydrocarbures dans les réservoirs peu poreux
+
+Cause de la sous-lecture des réservoirs épais (north_sea, gulf_coast), mesurée sur 144 puits : à 8 % de porosité, la saturation en eau d'Archie dans la zone à hydrocarbures vaut 65 à 76 %, tout près du seuil fixe de 0,7. Le contact en mange le bas et la colonne lue tombait à 24 à 41 m pour 54 m réels. Une première idée (colonne = toit jusqu'au dernier échantillon à hydrocarbures) a été essayée et rejetée : elle aggravait l'erreur (26 échecs au lieu de 22) parce que des échantillons de l'aquifère passent sous 0,7. Correction retenue : une fois le réservoir typé hydrocarbures, le seuil du contact est relevé à mi-chemin entre la saturation médiane lue dans les hydrocarbures et l'eau (0,95), borné entre 0,7 et 0,85, et seuls les échantillons situés au plus 3 pas sous le dernier échantillon à 0,7 sont comptés.
+
+Résultat : 135 colonnes justes sur 144 (22 échecs avant). Les 9 restantes sont des réservoirs serrés (porosité médiane sous 9 %) que le jeu lit « indéterminé » : c'est voulu, Archie ne tranche pas. Seuil du test `lecture_fluides` relevé de 80 % à 90 % (93,8 % mesuré). Aucun effet sur les cartes.
