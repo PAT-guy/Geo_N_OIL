@@ -1,6 +1,6 @@
 // Un bloc = 1 km × 1 km sur toutes les cartes (V5.74) : les tailles physiques (éventail deltaïque, barrière récifale, chenaux) ne grandissent plus avec la carte ; la carte 12 × 12 de référence est strictement inchangée.
 const { chromium } = require('playwright'); const path = require('path');
-const REF12 = { paris:1558443111, aquitaine:-128672933, north_sea:1108103834, fluvial:-161045792, reef:1377138503 };   // V5.87 : reef redéfini (couches choisies de façon cohérente en âge, seul bassin dont la carte 12 × 12 change ; ancienne valeur 1980578430)
+const REF12 = { paris:1558443111, aquitaine:-128672933, north_sea:1108103834, fluvial:-161045792, reef:-1794061320 };   // V5.87 : reef redéfini (couches choisies de façon cohérente en âge, seul bassin dont la carte 12 × 12 change ; ancienne valeur 1980578430) // V5.95 : reef redéfini (nouvelles lithologies datées, refonte des séquences) ; fluvial inchangé sur cette carte.
 // ancien libellé :   // empreintes de la carte 12 × 12 (graines 1 à 5, cases à terre) redéfinies en V5.79 (plis allongés, raides et à crête arrondie ; en V5.74 : paris -1732802110, aquitaine -564057136, north_sea 941208916, fluvial 594961089, reef -507077625)
 (async()=>{ let ko=0; const ok=(c,m)=>{ if(!c){ko++; console.log('ECHEC',m);} else console.log('ok',m); };
   const br=await chromium.launch(); const pg=await br.newPage(); const errs=[]; pg.on('pageerror',e=>errs.push(e.message));
