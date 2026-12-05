@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.97</title>
+<title>GeoExplorer V5.98</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -4344,7 +4344,9 @@ let OFFSHORE_COST_MULT = 6, OFFSHORE_OPEX = 80000;
 // Sans cela, un baril à 80 $ rendait n'importe quel puits rentable en moyenne (forer au hasard devenait gagnant).
 // DRILL_COST_LEVEL cale le niveau de base au prix de départ (80 $) ; l'élasticité au prix est de 0,6.
 let DRILL_COST_LEVEL = 1.4;
-const drillCostFactor = () => DRILL_COST_LEVEL * clamp(Math.pow((G.price || 80)/80, 0.6), 0.7, 1.5);
+// V5.98 : les prix des services suivent le brut avec un retard (moyenne mobile exponentielle sur SVC_LAG mois), comme le commentaire ci-dessus l'annoncait sans que le code le fasse.
+const SVC_LAG = 9;
+const drillCostFactor = () => DRILL_COST_LEVEL * clamp(Math.pow(((G.svcPrice ?? G.price) || 80)/80, 0.6), 0.7, 1.5);
 const siteCost = (b, cf) => (b && b.isOffshore ? OFFSHORE_COST_MULT : 1) * (cf ?? drillCostFactor());
 // À terre : ×1,2 depuis la V4.38 (environ 55 bbl/j médian au lieu de 46). Un puits conventionnel de bassin mature donne
 // plutôt de 30 à 150 bbl/j ; l'ancienne valeur était dans le bas de la fourchette.
@@ -5219,7 +5221,8 @@ const wellWaterRows = w => { if(!w.wp) return ''; const f = wellBsw(w), e = well
 // =====================================================================
 const FLUID = { gasPlantCapex:1.5e6, flareFee:0.25, gasShare:0.25, gasProc:0.6, sweeten:0.8, condPremium:1.05 };
 function gasState(){ if(!G.gas) G.gas = { mode:'flare', plant:false, spent:0, soldMcf:0, flaredMcf:0 }; return G.gas; }
-const gasNetPrice = () => Math.max(0, G.price*0.18*FLUID.gasShare - FLUID.gasProc);   // $/Mcf net de traitement
+const gasIdxNow = () => (G.financeMode ? (G.gasIdx ?? 1) : 1);
+const gasNetPrice = () => Math.max(0, G.price*0.18*gasIdxNow()*FLUID.gasShare - FLUID.gasProc);   // $/Mcf net de traitement
 const fluidPf = fp => fp && fp.kind==='oil' ? clamp(1 + 0.008*(fp.api-30) - 0.05*(fp.sulfur-0.7), 0.6, 1.12) : 1;   // référence du jeu : 30 °API, 0,7 % de soufre
 function fluidParams(b, isFrac){
   const r = SR('fluid', b.id), j = () => r()*2-1, temp = b.tempAtRes ?? 60, mat = clamp(b.maturity ?? 0.5, 0.05, 1);
@@ -5648,7 +5651,7 @@ function logFluidCardHtml(b){
 
 function wellEconomicsRaw(w){
   const eorB = eorBoost(w), prodEffective = w.production * (w.eorActive ? 1.35 : 1.0) * maintBoost(w) * co2Boost(w) * gasInjBoost(w) * eorB;
-  const priceWell = w.isGas ? (w.res ? resUnitPx(G.price, w.purity) : G.price*.18) : (G.financeMode && G.hedgeContract?.monthsLeft>0 ? G.hedgeContract.lockedPrice : G.price);
+  const priceWell = w.isGas ? (w.res ? resUnitPx(G.price, w.purity) : G.price*.18*gasIdxNow()) : (G.financeMode && G.hedgeContract?.monthsLeft>0 ? G.hedgeContract.lockedPrice : G.price);
   const fixedOp = (w.offshore ? OFFSHORE_OPEX : 8000) * (1 + DEV.fixedExtra*(w.devN||0));
   const varOp   = w.res ? RESOURCES[w.res].varOp : (w.offshore?14:4) + 6;
   const pf = fluidPf(w.fp), st = gasState();
@@ -5906,6 +5909,8 @@ function monthTick(){
     });
   }
 
+  // V5.98 (Finance) : garder du petrole en cuve coute de l'argent (cuves, assurance, perte de qualite)
+  if(G.financeMode && G.stock>0) opex += G.stock*STOCK_HOLD;
   G.totalRevenue = (G.totalRevenue||0) + revenue;
   const net = revenue - opex - loanPayments;
   G.budget += net;
@@ -6006,9 +6011,13 @@ function sellStock(){
   updateHud(); renderFinancePanel();
 }
 
+// V5.98 : la couverture n'est plus gratuite : le prix verrouille est inferieur au cours du jour d'une prime (assurance contre la baisse), plus forte pour une duree plus longue.
+const STOCK_HOLD = 0.4;   // $ par baril stocke et par mois (Finance)
+const HEDGE_PREM = { 6:0.03, 12:0.05, 24:0.08 };
+const hedgeLocked = (months, price) => price*(1 - (HEDGE_PREM[months] ?? 0.05));
 function activateHedge(months, price){
-  G.hedgeContract = { lockedPrice: price, monthsLeft: months };
-  addLog(TR(`📋 Contrat long terme : $${price.toFixed(1)}/bbl verrouillé pour ${months} mois.`,`📋 Long-term contract: $${price.toFixed(1)}/bbl locked for ${months} months.`), 'ev');
+  const locked = hedgeLocked(months, price), pm = Math.round((HEDGE_PREM[months] ?? 0.05)*100); G.hedgeContract = { lockedPrice: locked, monthsLeft: months };
+  addLog(TR(`📋 Contrat long terme : $${locked.toFixed(1)}/bbl verrouillé pour ${months} mois (cours $${price.toFixed(1)} moins une prime de ${pm} %).`,`📋 Long-term contract: $${locked.toFixed(1)}/bbl locked for ${months} months (spot $${price.toFixed(1)} minus a ${pm} % premium).`), 'ev');
   renderFinancePanel();
 }
 
@@ -6112,6 +6121,7 @@ function renderFinancePanel(){
     <div style="margin:6px 0; font-size:12.5px;">
       ${infoRow(TR(TR('Stock actuel','Current stock'),'Current stock'), Math.round(G.stock).toLocaleString()+' / '+G.stockMax.toLocaleString()+TR(TR(' barils (',' barrels ('),' barrels (')+stockPct+'%)')}
       ${infoRow(TR(TR('Valeur au cours','Value at market price'),'Value at market price'), formatM(G.stock*G.price))}
+      ${infoRow(TR('Coût de stockage','Storage cost'), TR(`${formatM(G.stock*STOCK_HOLD)} par mois (0,4 $ par baril)`,`${formatM(G.stock*STOCK_HOLD)} per month ($0.4 per barrel)`))}
     </div>
     <button class="study-btn" onclick="sellStock()" ${G.stock>0?'':'disabled'}>${TR(`${TR(`
       Vendre tout le stock : `,`
@@ -6128,7 +6138,7 @@ function renderFinancePanel(){
     html += `<div style="font-size:12.5px;color:var(--muted);margin-bottom:6px;">${TR(`${TR(`Verrouiller le prix de vente pour une durée fixe, indépendamment des fluctuations du marché.`,`Lock the selling price for a fixed period, regardless of market fluctuations.`)}`,`Lock the selling price for a fixed period, regardless of market fluctuations.`)}</div>`;
     const hedgePrices = [G.price*0.9, G.price, G.price*1.1].map(p=>p.toFixed(1));
     html += `<div style="display:flex;gap:4px;flex-wrap:wrap;">
-      ${[6,12,24].map(m=>`<button class="study-btn" style="flex:1;font-size:12.5px;padding:6px;" onclick="activateHedge(${m}, ${G.price.toFixed(2)})">$${G.price.toFixed(1)} × ${m}${TR(`${TR(` mois`,` months`)}`,` months`)}</button>`).join('')}
+      ${[6,12,24].map(m=>`<button class="study-btn" style="flex:1;font-size:12.5px;padding:6px;" onclick="activateHedge(${m}, ${G.price.toFixed(2)})">$${hedgeLocked(m, G.price).toFixed(1)} (−${Math.round(HEDGE_PREM[m]*100)} %) × ${m}${TR(`${TR(` mois`,` months`)}`,` months`)}</button>`).join('')}
     </div>`;
   }
 
@@ -6398,6 +6408,9 @@ function stepPrice(){
   const prevPrice = G.price;
   // Rappel léger vers 80 $ (V4.45) : évite les longues périodes sous 40 $ (5,3 % des parties de 25 ans, 1,4 % avec ce rappel) sans supprimer la volatilité.
   G.price = clamp(G.price+G.priceTrend+noise+shock+PRICE_REVERT*(80-G.price), 20, 140);
+  { const sp = G.svcPrice ?? prevPrice; G.svcPrice = sp + (G.price - sp)/SVC_LAG; }
+  // V5.98 (Finance) : le gaz a son propre bruit autour de 18 % du brut (indice rappele vers 1, flux aleatoire a part, aucun tirage ajoute aux flux existants)
+  if(G.financeMode){ const gi = G.gasIdx ?? 1; G.gasIdx = clamp(gi + 0.2*(1-gi) + (SR('gas', G.month)()-.5)*0.22, 0.7, 1.4); }
   priceAlertCheck(prevPrice, G.price);
   informantTick();
   G.priceHistory.push(G.price);
@@ -11256,7 +11269,7 @@ function _doStartGame(){
     uncertaintyLevel: menuConfig.uncertainty,
     budget:         m.budget,
     month:0, speed:1, paused:false, labPick:null, labCal:{}, labProc:{}, labSecPrev:null, labOpt:{ ...LABOPT },
-    price:80, priceHistory:[80], priceAlerts:[], labPickBonusProv:{}, anaDone:{}, predStats:null,
+    price:80, svcPrice:80, gasIdx:1, priceHistory:[80], priceAlerts:[], labPickBonusProv:{}, anaDone:{}, predStats:null,
     wells:[], drilling:[], sectionA:null, sectionB:null, sectionsHistory:[], marketEvents:[], informant:null, stormMonthsLeft:0, taxMonthsLeft:0, eventLog:[], calibLog:[],
     tool:'select', history:[], lastCF:0, lastRevenue:0, lastOpex:0, lastLoanPayment:0,
     priceTrend:0, priceTrendTarget:0, revealFieldsMode:false,
