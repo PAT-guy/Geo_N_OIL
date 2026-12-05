@@ -911,3 +911,7 @@ Demande de Guy : moins de texte, seulement le nécessaire, détails au toucher. 
 ## V5.103 : texte replié, troisième écran : panneau de bloc
 
 `tipifyBlock(html)` replie les lignes explicatives grises (`color:var(--muted)`, plus de 110 caractères) du panneau de bloc : première phrase visible, suite au toucher. Les avertissements en ambre (par exemple l'écart entre gravimétrie et krigeage) et les valeurs restent en clair, parce qu'ils servent à décider. `tipifyDescs` et `tipifyBlock` partagent `tipifyText`. Test : `texte_replie_bloc.js` (fonction sur HTML de contrôle, rien de perdu, avertissement conservé, plus de ligne grise longue en clair). Restent : finance, coupe.
+
+## V5.104 : texte replié, quatrième écran : Finance
+
+`tipifyMuted(html, prefix)` (généralisation de `tipifyBlock`) s'applique au panneau Finance. Seule une explication y dépassait le seuil (la ligne sur les emprunts : taux, durée, capacité) : elle est repliée ; boutons d'emprunt, de couverture, cours et chiffres restent en clair. Test : `texte_replie_finance.js`. Reste : la coupe (V5.105), où se pose aussi la question de la masse verte.
