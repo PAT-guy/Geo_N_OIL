@@ -1,5 +1,5 @@
 // Lecture des fluides au log (V4.99) : typage huile / gaz / eau, contact, colonne d'hydrocarbures et percée d'eau attendue, lus sur les courbes réelles (Archie, croisement densité-neutron),
-// comparés au vrai gisement (colonne : seuil 80 % depuis V5.82, la sous-lecture des réservoirs de plus de 130 m, north_sea et gulf_coast, existait déjà : 126/144 sur main, 122/144 avec les systèmes superposés) ; carte du puits ; absence en Découverte.
+// comparés au vrai gisement (colonne : seuil 90 % depuis V5.96 (135/144 mesurés ; les 9 restants sont des réservoirs serrés lus « indéterminés », voulu) ; il était de 80 % depuis V5.82, la sous-lecture des réservoirs de plus de 130 m, north_sea et gulf_coast, existait déjà : 126/144 sur main, 122/144 avec les systèmes superposés) ; carte du puits ; absence en Découverte.
 const { chromium } = require('playwright'); const path = require('path');
 (async()=>{ const br=await chromium.launch(); let ko=0; const ok=(c,m)=>{ if(!c){ko++; console.log('ECHEC',m);} else console.log('ok',m); };
   const pg=await br.newPage({viewport:{width:1280,height:900}}); const errs=[]; pg.on('pageerror',e=>errs.push(e.message));
@@ -23,7 +23,7 @@ const { chromium } = require('playwright'); const path = require('path');
   ok(S.n>100 && S.dec>=40 && S.decOk/S.dec>=0.95, 'typage décisif juste : '+S.decOk+'/'+S.dec+' puits (et '+S.amb+' laissés ambigus faute d’aquifère lu pour comparer)');
   ok(S.fluidOk/S.n>=0.95, 'aucune erreur de typage : '+S.fluidOk+'/'+S.n+' lus justes ou ambigus');
   ok(S.gas===0 || S.gasOk/S.gas>=0.9, 'gaz décisif reconnu au croisement : '+S.gasOk+'/'+S.gas);
-  ok(S.colOk/S.n>=0.80, 'colonne d\'hydrocarbures lue à 8 % de l\'épaisseur près : '+S.colOk+'/'+S.n);
+  ok(S.colOk/S.n>=0.90, 'colonne d\'hydrocarbures lue à 8 % de l\'épaisseur près : '+S.colOk+'/'+S.n);
   ok(S.tbOk/S.n>=0.85, 'percée d\'eau attendue à 30 % de la vraie percée du puits : '+S.tbOk+'/'+S.n);
   ok(S.eauN>=20 && S.eauOk===S.eauN, 'puits sec aquifère lu comme eau salée : '+S.eauOk+'/'+S.eauN);
   ok(R.card && R.dryCard, 'carte « Lecture des fluides au log » avec Archie, colonne, percée attendue et comparaison à la percée réelle ; eau salée pour un sec');

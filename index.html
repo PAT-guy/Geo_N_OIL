@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.95</title>
+<title>GeoExplorer V5.96</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -5614,12 +5614,14 @@ function wellPressureRows(w){
 function logFluidReading(b){
   const g = wlGrid(b, false); if(!g || g.firstRes<0) return null;
   const hr = g.H[g.firstRes], th = hr.thicknessLocal ?? hr.thickness, L = WL_LITH[wlLithClass(hr)]; if(!L || L.rhoMa==null) return null;
-  const grad = (b.tempAtRes-14)/Math.max(0.3, b.topOfReservoir/1000); let n = 0, hc = 0, swSum = 0, last = null, cnt = 0; const gaps = [], phis = [], wgaps = [], phiAll = [];
+  const grad = (b.tempAtRes-14)/Math.max(0.3, b.topOfReservoir/1000); let n = 0, hc = 0, swSum = 0, last = null, cnt = 0; const gaps = [], phis = [], wgaps = [], phiAll = []; const swArr = [], zArr = [];
   for(let k=0;k<=g.n;k++){ const z = g.z[k]; if(z < hr.top || z > hr.top+th) continue; cnt++;
     const phi = clamp((L.rhoMa - g.rho[k])/(L.rhoMa - 1.0), 0.01, 0.4), Rw = 0.12*(25+21.5)/((14 + z/1000*grad)+21.5), sw = clamp(Math.sqrt(Rw/(phi*phi*Math.max(0.1, g.rt[k]))), 0, 1);
-    phiAll.push(phi);
+    phiAll.push(phi); swArr.push(sw); zArr.push(z);
     if(sw < 0.7){ hc++; swSum += sw; phis.push(phi); gaps.push((2.71 - g.rho[k])/1.71 - g.nphi[k]); last = z; } else if(sw >= 0.9 && z > (last ?? Infinity)) wgaps.push((2.71 - g.rho[k])/1.71 - g.nphi[k]); n++; }   // écart densité-neutron en unités calcaire, seuil du jeu : 7 points
-  if(!n) return null; const dz = g.dz, column = hc*dz;
+  if(!n) return null; const dz = g.dz; let column = hc*dz;
+  // V5.96 : dans un réservoir peu poreux la saturation en eau de la zone à hydrocarbures s'approche du seuil de 0,7 (65 à 76 % à 8 % de porosité) et le contact en mange le bas : le seuil du contact se place à mi-chemin entre le plateau lu dans les hydrocarbures et l'eau (0,95), entre 0,7 et 0,85
+  if(hc >= 3){ const swHc = swArr.filter(v=>v<0.7).sort((x,y)=>x-y), swMed = swHc[Math.floor(swHc.length/2)], cut = clamp((swMed + 0.95)/2, 0.7, 0.85); if(cut > 0.7){ let c2 = 0, last2 = last; swArr.forEach((v,k)=>{ if(v < cut && zArr[k] <= (last ?? -Infinity) + 3*dz){ c2++; last2 = Math.max(last2 ?? -Infinity, zArr[k]); } }); column = Math.max(column, c2*dz); last = last2; } }
   if(hc < 3){ const pm = [...phiAll].sort((x,y)=>x-y)[Math.floor(phiAll.length/2)]; return pm < 0.09 ? { fluid:'incertain', phi:pm, column:0, th, hf:0, sw:1, owc:null, tb:null } : { fluid:'eau', column:0, th, hf:0, sw:1, owc:null, tb:null }; }
   const hf = clamp(column/th, 0.35, 0.95), med = a => { const c = [...a].sort((x,y)=>x-y); return c[Math.floor(c.length/2)]; }, mgap = med(gaps), mphi = med(phis), base = wgaps.length >= 3 ? med(wgaps) : null;   // médianes : les bords de couche mélangent les voisins
   // typage : l'écart densité-neutron de la zone à hydrocarbures est comparé à celui de l'aquifère sous le contact (le gaz l'élargit de 2 points ou plus) ; sans jambe aquifère lue, seuls les cas francs se tranchent
