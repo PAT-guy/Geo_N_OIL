@@ -907,3 +907,7 @@ Demande de Guy : moins de texte, seulement le nécessaire, détails au toucher. 
 ## V5.102 : texte replié, deuxième écran : cartes d'études
 
 `tipifyDescs(html)` replie les descriptions longues (`sc-desc`, plus de 110 caractères) du panneau d'études : la première phrase reste visible, le reste s'ouvre au toucher, identifiant par rang dans le panneau. Le coût, ce que l'étude révèle et le bouton de lancement restent toujours visibles. Zone tactile : 40 px de haut au minimum sur téléphone (`cartes_fluides_mobile` l'a exigé). `coupe_grande_options` cherchait « Sismique » dans tous les boutons : il exclut maintenant le bouton de dépliage. Test : `texte_replie_etudes.js`. Restent, dans l'ordre : panneau de bloc, finance, coupe.
+
+## V5.103 : texte replié, troisième écran : panneau de bloc
+
+`tipifyBlock(html)` replie les lignes explicatives grises (`color:var(--muted)`, plus de 110 caractères) du panneau de bloc : première phrase visible, suite au toucher. Les avertissements en ambre (par exemple l'écart entre gravimétrie et krigeage) et les valeurs restent en clair, parce qu'ils servent à décider. `tipifyDescs` et `tipifyBlock` partagent `tipifyText`. Test : `texte_replie_bloc.js` (fonction sur HTML de contrôle, rien de perdu, avertissement conservé, plus de ligne grise longue en clair). Restent : finance, coupe.
