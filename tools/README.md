@@ -841,3 +841,11 @@ Bouton « Avant / après la sismique 3D » dans l'onglet volume de la zone 3D. L
 Non fait volontairement : les failles en traits sur la face supérieure. La géométrie vraie des failles (`LAST_FAULTS`) n'est pas connue du joueur, et la dessiner ferait fuiter une information cachée. Elles ne pourront apparaître que lorsqu'une source légitime (azimut mesuré par la 3D, `failles_lisibles`) fournira un tracé fiable.
 
 Test : `incertitude_volume.js` (bouton inactif sans colonne calée, progression monotone, l'image change, image finale identique à un dessin normal, géologie intacte, arrêt à la sortie de l'onglet). Aucune empreinte de carte modifiée.
+
+## V5.93 : incertitude krigée dans le volume par couches
+
+Bouton « Incertitude krigée » : croise le volume 3D et la géostatistique existante. Il lit `gsSurface('z')` (krigeage du toit à partir des seules mesures du joueur, donc aucune fuite de la géométrie vraie) et mélange la face supérieure vers le gris selon l'écart a priori restant `u0` de chaque bloc (0 = mesuré, 1 = rien de mesuré, jusqu'à 80 % de gris). Un bandeau explique la couleur et, si le centre de la zone n'a pas de mesure propre, donne l'intervalle du toit en fréquence (« 9 fois sur 10 entre A et B m », `gsRangeText`). Aucun tirage aléatoire, aucune carte modifiée.
+
+Limite assumée : seule la face supérieure est teintée, pas les parois ; le krigeage est celui du toit du premier réservoir, pas couche par couche.
+
+Test : `incertitude_krigee_volume.js` (image différente avec le bouton, retour exact sans, face plus grise, géologie intacte, zéro appel à `Math.random`).
