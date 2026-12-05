@@ -878,3 +878,14 @@ Test : `calculatrice.js` (priorités, pourcentage, fonctions, erreurs, pas d'eva
 ### V5.97 (suite) : la calculatrice est une option des vraies parties
 
 Demande de Guy. Nouvelle case « Calculatrice » dans les options de partie (`LAB_DEFAULT_OPT.calc`, sauvegardée par mode comme les autres, suit la sauvegarde de partie, verrouillable). Active par défaut partout, désactivée par défaut en mode TP (devoir noté) : l'enseignant peut la rallumer avant la partie. Le bouton 🧮 apparaît en partie principale quand la case est cochée (`inGame()` : menu masqué, écran de fin absent, option vraie) et dans les mini-jeux quelle que soit l'option. Sur téléphone il est remonté au-dessus de la barre d'onglets. Council : aucune couche de preset ajoutée (trois existent déjà : modes, règles avancées, difficulté). Piste non lancée, à décider avec Guy : un code de partage versionné (mode, bassin, taille, graine, règles, aides) pour que tout un groupe ait la même carte ; il recoupe le rapport enseignant mis de côté.
+
+## V5.98 : économie de l'industrie, premier palier de correctifs
+
+Suite du Council sur l'état des lieux de l'industrie (Guy a choisi : coûts réels en mode Finance seulement, sauf le retard du coût de forage).
+- Coût des services retardé : `G.svcPrice` suit le brut par moyenne mobile exponentielle sur `SVC_LAG` = 9 mois, et `drillCostFactor` lit `G.svcPrice`. Le commentaire du code annonçait ce retard depuis longtemps sans que la formule le fasse. Tous les modes. Mesuré : brut de 80 à 120 $, facteur de 1,45 après un mois (1,79 en instantané), rattrapage complet après 40 mois.
+- Couverture (Finance) : prix verrouillé = cours moins une prime de 3 % (6 mois), 5 % (12 mois), 8 % (24 mois) (`HEDGE_PREM`, `hedgeLocked`). Les boutons affichent le prix après prime.
+- Stockage (Finance) : `STOCK_HOLD` = 0,4 $ par baril et par mois, ajouté aux frais du mois, affiché dans le panneau du stock.
+- Gaz (Finance) : indice `G.gasIdx` autour de 1 (rappel 0,2 par mois, bruit de plus ou moins 0,11, bornes 0,7 à 1,4), flux aléatoire à part `SR('gas', mois)` : aucun tirage ajouté aux flux existants, donc les séries de prix du brut ne bougent pas. Hors Finance l'indice vaut 1 et le prix du gaz est inchangé.
+- Aucune carte modifiée. Test : `economie_industrie.js`. Suite complète : 155 sur 155.
+
+Mesure d'équilibrage (`sim_lab.js`, 60 parties, junior, préréglages inter et complet) : le robot « sism60 » ne fore rien (0 forage) sur `main` comme sur cette version : le simulateur est cassé pour cette stratégie depuis un changement antérieur, donc il ne valide rien ici. C'est le chantier ouvert « équilibrage du robot ». Seul le robot « random » mesure quelque chose : 5 % de victoires avant, 3 % après ; 30,4 forages contre 27,7 ; 4,8 puits producteurs contre 4,2 ; sur 60 parties l'écart de victoires (3 parties) est dans le bruit. À reprendre quand le robot sismique sera réparé.
