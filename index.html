@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.98</title>
+<title>GeoExplorer V5.99</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -8058,6 +8058,8 @@ function srcMaturityNote(profileBlocks){
   return `<div style="margin-top:6px;color:var(--text);">🌡 <b>${TR('Roche-mère','Source rock')}</b> ${TR(`vers ${now} m aujourd'hui. `,`at about ${now} m today. `)}${upTxt}${TR(`Température maximale estimée ≈ ${tmax} °C (±10) : `,`Estimated maximum temperature ≈ ${tmax} °C (±10): `)}${win}. <span style="color:var(--muted);">${TR('À confirmer par Rock-Eval.','To be confirmed by Rock-Eval.')}</span></div>`;
 }
 // V5.52 : sommet intérieur d'un profil (profondeur minimale entre deux flancs) et sa fermeture sur ce profil = le plus bas des deux sommets de flanc moins le sommet. Partagé par l'interprétation et le tracé de la coupe.
+// V5.99 : horizon que le joueur regarde comme réservoir sur la coupe. Avec « Désigner la cible soi-même », le jeu ne dit pas lequel c'est : sans désignation il n'y en a pas (-1), avec une désignation c'est la sienne, bonne ou fausse.
+const secTargetIdx = () => LABOPT.pick ? (G.labPick!=null ? G.labPick : -1) : STRAT.findIndex(l=>l.role==='reservoir');
 let LAST_CREST = null;
 function secCrestInfo(tops){   // mêmes règles que interpretSection : relief de 80 m, sommet intérieur dont la fermeture (40 m au moins) l'emporte sur le creux intérieur éventuel
   if(!tops || tops.length<3) return null;
@@ -8083,7 +8085,7 @@ function interpretSection(blockData, profileBlocks){
   if(!panel) return;
 
   // Extraire les tops du réservoir le long du profil (blocs avec données)
-  const resIdx = STRAT.findIndex(l=>l.role==='reservoir');
+  const resIdx = secTargetIdx();
   const dataPoints = blockData
     .filter(d => d.layers && d.layers[resIdx] && d.layers[resIdx].top > 0)
     .map(d => ({ t: d.t, top: d.layers[resIdx].top, conf: d.layers[resIdx].confidence, b: d.b }));
@@ -9257,14 +9259,14 @@ function renderSection(){
   svg += selHits + selDots; // zones de frappe élargies d'abord (tactile), puis les points visibles par-dessus
   // V5.46 : bande d'incertitude du toit du réservoir (intervalle à 90 % : 1,645 écart-type de part et d'autre). Écart-type : celui du krigeage de la couche, sinon l'erreur de pointé de la sismique (demi-largeur / √3) ; rien là où le toit est mesuré par un forage.
   if(!G.simple && !LAB.truth){
-    const rIdx = G.labPick!=null ? G.labPick : STRAT.findIndex(l=>l.role==='reservoir'); let runs2 = [], cur2 = [];
+    const rIdx = secTargetIdx(); let runs2 = [], cur2 = [];
     dispData.forEach(bd=>{ const l = bd.layers && bd.layers[rIdx], b = bd.b; let sd = null;
       if(l && l.krigeage && l.sd>0) sd = l.sd; else if(l && b && !labDrilled(b) && b.estimate && b.estimate.depthErr>0) sd = b.estimate.depthErr/Math.sqrt(3);
       if(sd){ cur2.push({ x:xOf(bd.t), top:l.top, h:1.645*sd }); } else { if(cur2.length) runs2.push(cur2); cur2 = []; } }); if(cur2.length) runs2.push(cur2);
     const bands = runs2.filter(r=>r.length>=2).map(r=>{ const up = r.map(q=>`${q.x.toFixed(1)},${yOf(q.top-q.h).toFixed(1)}`), dn = r.slice().reverse().map(q=>`${q.x.toFixed(1)},${yOf(q.top+q.h).toFixed(1)}`); return `<polygon class="sec-band" points="${up.concat(dn).join(' ')}" fill="var(--amber)" fill-opacity="0.3" stroke="var(--sec-text-strong)" stroke-opacity="0.75" stroke-width="1.1" stroke-dasharray="4 3" pointer-events="none"><title>${TR('Toit du réservoir : 9 fois sur 10 dans cette bande (intervalle à 90 %)','Reservoir top: 9 times out of 10 inside this band (90 % interval)')}</title></polygon>`; });
     if(bands.length){ svg += `<g clip-path="url(#sectionPlotClip)">${bands.join('')}</g>`; }
     // V5.52 : zone fermée sur ce profil, d'après les profondeurs affichées : le toit sous le point de fuite (le plus bas des deux sommets de flanc), ombré, avec la ligne de fuite en pointillés
-    { const rI = STRAT.findIndex(l=>l.role==='reservoir'), pts2 = blockData.filter(d=>d.layers && d.layers[rI] && d.layers[rI].top>0).map(d=>({ x:xOf(d.t), top:d.layers[rI].top })), ci = secCrestInfo(pts2.map(q=>q.top));
+    { const rI = secTargetIdx(), pts2 = blockData.filter(d=>d.layers && d.layers[rI] && d.layers[rI].top>0).map(d=>({ x:xOf(d.t), top:d.layers[rI].top })), ci = secCrestInfo(pts2.map(q=>q.top));
       if(ci){ const seg = pts2.slice(ci.a, ci.b+1), up = seg.map(q=>`${q.x.toFixed(1)},${yOf(q.top).toFixed(1)}`), ys2 = yOf(ci.spill).toFixed(1);
         svg += `<g clip-path="url(#sectionPlotClip)"><polygon class="sec-closure" points="${up.join(' ')} ${seg[seg.length-1].x.toFixed(1)},${ys2} ${seg[0].x.toFixed(1)},${ys2}" fill="var(--green)" fill-opacity="0.28" stroke="none" pointer-events="none"><title>${TR(`Fermeture sur ce profil : ${Math.round(ci.closure)} m (sous le point de fuite à ${Math.round(ci.spill)} m). Non prouvée latéralement.`,`Closure on this profile: ${Math.round(ci.closure)} m (below the spill point at ${Math.round(ci.spill)} m). Not proven laterally.`)}</title></polygon><line x1="${(seg[0].x-14).toFixed(1)}" y1="${ys2}" x2="${(seg[seg.length-1].x+14).toFixed(1)}" y2="${ys2}" stroke="var(--green)" stroke-width="1.1" stroke-dasharray="5 3" pointer-events="none"/></g>`; } }
   }

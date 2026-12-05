@@ -85,7 +85,7 @@ const LABO = 'file://' + require('path').resolve(__dirname, '../../index.html');
           if(kind==='section'){ if(G.budget < 2.5e6) return false; return chooseProfile(); }
           if(kind==='seismic2d'){ if(G.budget < 1.5e6) return false; performStudy(G.sectionA,'seismic2d'); st.studySpend += b0-G.budget; return G.budget < b0; }
           if(kind==='seismic3d'){ if(G.budget < 1.5e6) return false; performStudy(+id,'seismic3d'); st.studySpend += b0-G.budget; return G.budget < b0; }
-          if(kind==='ext'){ if(G.budget < 1.5e6) return false; const a0=G.sectionA, b1=G.sectionB; G.sectionA=G.sectionB=+id; performStudy(+id,'seismic2d'); G.sectionA=a0; G.sectionB=b1; performStudy(+id,'seismic3d'); st.studySpend += b0-G.budget; return G.budget < b0; }
+          if(kind==='ext'){ if(G.budget < 1.5e6) return false; const a0=G.sectionA, b1=G.sectionB; G.sectionA=G.sectionB=+id; G._single=true; try { performStudy(+id,'seismic2d'); } finally { G._single=false; } G.sectionA=a0; G.sectionB=b1; performStudy(+id,'seismic3d'); st.studySpend += b0-G.budget; return G.budget < b0; }
           if(kind==='loan'){ const n0 = G.loans.length; takeLoan(+id); return G.loans.length > n0; }
           if(kind==='drill'){ const b = blocks[+id]; const depth = drillDepthEstimate(b); const equip = depth > EQUIPMENT.standard.maxDepth ? 'renforce' : 'standard'; return drillOne(b, {equip}); }
           return false; }
@@ -114,7 +114,7 @@ const LABO = 'file://' + require('path').resolve(__dirname, '../../index.html');
             const next = cand.filter(b=>b.estimate?.structPos!==undefined && !studied3d.has(b.id)).sort((a,z)=>z.estimate.structPos-a.estimate.structPos)[0];
             if(next){
               const c2 = STUDIES.seismic2d.cost*(next.isOffshore?STUDIES.seismic2d.offMult:1), c3 = STUDIES.seismic3d.cost*(next.isOffshore?STUDIES.seismic3d.offMult:1);
-              if(canAfford(c2+c3+1.5e6)){ const b0=G.budget; G.sectionA=G.sectionB=next.id; performStudy(next.id,'seismic2d'); performStudy(next.id,'seismic3d'); st.studySpend += b0-G.budget; studied3d.add(next.id); }
+              if(canAfford(c2+c3+1.5e6)){ const b0=G.budget; G.sectionA=G.sectionB=next.id; G._single=true; try { performStudy(next.id,'seismic2d'); } finally { G._single=false; } performStudy(next.id,'seismic3d'); st.studySpend += b0-G.budget; studied3d.add(next.id); }
               else studied3d.add(next.id);
             }
           }
