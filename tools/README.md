@@ -833,3 +833,19 @@ Bouton « ▶ Rejouer le forage » dans les commandes du volume (inactif, avec i
 ## V5.91 : histoire de la charge dans le volume par couches
 
 Bouton « 🎞 Histoire de la charge » (9 s, trois phases) : 1/3 la roche-mère chauffe et mûrit (elle vire à l'orange), 2/3 les hydrocarbures migrent de la cuisine vers le puits (points qui suivent le toit du réservoir, trait pointillé), 3/3 le piège se remplit (barre sur l'épaisseur du réservoir, « piège rempli » pour un puits producteur ; un puits sec reste vide, « piège trouvé vide », sans prétendre en donner la cause). Règle de révélation : l'origine de la charge (`chargeFrom`) n'est connue qu'après forage, donc seuls les blocs forés de la zone sont animés ; sans puits foré le bouton est inactif (info-bulle) et `playFilm` refuse. Cuisine hors de la zone : marqueur ramené au bord avec ses coordonnées. Même moteur que le forage rejoué (aucun tirage aléatoire, arrêt si on quitte l'onglet ou la fenêtre, `prefers-reduced-motion` respecté, lancer l'un coupe l'autre). Test `film_charge` : bouton inactif sans puits, progression croissante, l'image change d'une phase à l'autre, image finale identique à un dessin normal, géologie et origines de charge intactes, arrêt au changement d'onglet, cuisine hors zone, puits sec et producteur sans erreur. Aucune carte modifiée.
+
+## V5.92 : l'incertitude qui se précise (volume par couches)
+
+Bouton « Avant / après la sismique 3D » dans l'onglet volume de la zone 3D. L'animation (4 s, aucun tirage aléatoire, arrêtée au changement d'onglet ou de zone, image fixe si `prefers-reduced-motion`) interpole, colonne par colonne, entre l'état avant calage (toits non calés, confiance d'origine, couches pâles) et l'état après (toit du réservoir calé sur l'estimation, confiance relevée à 0,65 au minimum). Un bandeau indique la phase. `volModel` conserve `T0`, `C0` et `sharpN` ; `volAt` mélange selon `Zs.sharp`. Le bouton est inactif si aucune colonne de la zone n'est calée par la 3D.
+
+Non fait volontairement : les failles en traits sur la face supérieure. La géométrie vraie des failles (`LAST_FAULTS`) n'est pas connue du joueur, et la dessiner ferait fuiter une information cachée. Elles ne pourront apparaître que lorsqu'une source légitime (azimut mesuré par la 3D, `failles_lisibles`) fournira un tracé fiable.
+
+Test : `incertitude_volume.js` (bouton inactif sans colonne calée, progression monotone, l'image change, image finale identique à un dessin normal, géologie intacte, arrêt à la sortie de l'onglet). Aucune empreinte de carte modifiée.
+
+## V5.93 : incertitude krigée dans le volume par couches
+
+Bouton « Incertitude krigée » : croise le volume 3D et la géostatistique existante. Il lit `gsSurface('z')` (krigeage du toit à partir des seules mesures du joueur, donc aucune fuite de la géométrie vraie) et mélange la face supérieure vers le gris selon l'écart a priori restant `u0` de chaque bloc (0 = mesuré, 1 = rien de mesuré, jusqu'à 80 % de gris). Un bandeau explique la couleur et, si le centre de la zone n'a pas de mesure propre, donne l'intervalle du toit en fréquence (« 9 fois sur 10 entre A et B m », `gsRangeText`). Aucun tirage aléatoire, aucune carte modifiée.
+
+Limite assumée : seule la face supérieure est teintée, pas les parois ; le krigeage est celui du toit du premier réservoir, pas couche par couche.
+
+Test : `incertitude_krigee_volume.js` (image différente avec le bouton, retour exact sans, face plus grise, géologie intacte, zéro appel à `Math.random`).

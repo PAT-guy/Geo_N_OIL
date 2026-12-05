@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.91</title>
+<title>GeoExplorer V5.93</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -14212,7 +14212,7 @@ details.fold > summary::-webkit-details-marker{ display:none; }
         <div class="z3d-tabs"><button class="z3d-btn on" id="z3dTabMap"></button><button class="z3d-btn" id="z3dTab3d"></button><button class="z3d-btn" id="z3dTabVol"></button></div>
         <div id="z3dMapWrap"><svg id="z3dMap" role="img"></svg></div>
         <div id="z3dCvWrap" style="display:none;"><canvas id="z3dCv"></canvas>
-          <div class="z3d-ctl" id="z3dVolCtl" style="display:none;"><button class="z3d-btn" id="z3dAxis"></button><button class="z3d-btn" id="z3dDrill"></button><button class="z3d-btn" id="z3dFilm"></button><label><span id="z3dCutLbl"></span> <input type="range" id="z3dCut" min="0" max="90" step="5" value="0"></label><span id="z3dCutV"></span></div>
+          <div class="z3d-ctl" id="z3dVolCtl" style="display:none;"><button class="z3d-btn" id="z3dAxis"></button><button class="z3d-btn" id="z3dDrill"></button><button class="z3d-btn" id="z3dFilm"></button><button class="z3d-btn" id="z3dSharp"></button><button class="z3d-btn" id="z3dKrig"></button><label><span id="z3dCutLbl"></span> <input type="range" id="z3dCut" min="0" max="90" step="5" value="0"></label><span id="z3dCutV"></span></div>
           <div class="z3d-ctl"><button class="z3d-btn" id="z3dTop"></button><button class="z3d-btn" id="z3dReset"></button><label><span id="z3dExLbl"></span> <input type="range" id="z3dEx" min="1" max="10" step="0.5" value="4"></label><span id="z3dExV"></span></div>
         </div>
         <div class="z3d-leg" id="z3dLeg"></div>
@@ -14420,8 +14420,9 @@ details.fold > summary::-webkit-details-marker{ display:none; }
       L = L.map(l=>({ ...l }));
       // calage sur la sismique 3D : le toit du premier réservoir prend la profondeur estimée du bloc (sauf si un puits l'a mesurée)
       const e = b.estimate, ri = L.findIndex(l=>l.role==='reservoir');
-      if(src!=='puits' && e && e.depth!==undefined && ri>=0 && b.studies.some(q=>q.type==='seismic3d')){ const sh = e.depth - L[ri].top; L.forEach(l=>{ l.top += sh; l.confidence = Math.max(l.confidence||0.2, 0.65); }); if(src==='colonne de référence') src = 'sismique 3D'; }
-      return { o, L, src }; });
+      let sh0 = 0, c0 = null;
+      if(src!=='puits' && e && e.depth!==undefined && ri>=0 && b.studies.some(q=>q.type==='seismic3d')){ const sh = e.depth - L[ri].top; sh0 = sh; c0 = L.map(l=>l.confidence); L.forEach(l=>{ l.top += sh; l.confidence = Math.max(l.confidence||0.2, 0.65); }); if(src==='colonne de référence') src = 'sismique 3D'; }
+      return { o, L, src, sh:sh0, c0 }; });
     const nL = Math.max(...per.map(p=>p.L.length));
     per.forEach(p=>{ while(p.L.length < nL){ const k = p.L.length, last = p.L[k-1], rl = ref[k] || ref[ref.length-1] || { thickness:80, col:'#777', role:'neutral', name:'' }; p.L.push({ top:last.top+last.thickness, thickness:rl.thickness, col:rl.col, role:rl.role, name:rl.name, confidence:Math.min(0.3, last.confidence||0.3) }); }
       for(let k=1;k<nL;k++){ const prev = p.L[k-1]; p.L[k].top = prev.top + Math.max(0, prev.thickness); } });
@@ -14430,17 +14431,22 @@ details.fold > summary::-webkit-details-marker{ display:none; }
     per.forEach(p=>{ const i = p.o.x - r.x0, j = p.o.y - r.y0; p.L.forEach((l,k)=>{ T[k][j][i] = l.top; C[k][j][i] = l.confidence ?? 0.3; COL[k][j][i] = l.col; }); });
     for(let k=0;k<nL;k++){ const vals = []; for(let j=0;j<r.h;j++) for(let i=0;i<r.w;i++) if(T[k][j][i]) vals.push(T[k][j][i]); const mean = vals.length ? vals.reduce((a,c)=>a+c,0)/vals.length : 0;
       for(let j=0;j<r.h;j++) for(let i=0;i<r.w;i++) if(!T[k][j][i]){ T[k][j][i] = mean; C[k][j][i] = 0.1; } }
+    // V5.92 : état « avant la sismique 3D » (toits non calés, confiance d'origine) pour animer la précision gagnée
+    const T0 = T.map(a=>a.map(r=>Float64Array.from(r))), C0 = C.map(a=>a.map(r=>Float64Array.from(r))); let sharpN = 0;
+    per.forEach(p=>{ if(!p.c0) return; const i = p.o.x - r.x0, j = p.o.y - r.y0; sharpN++; p.L.forEach((l,k)=>{ T0[k][j][i] = l.top - p.sh; C0[k][j][i] = (p.c0[k] ?? l.confidence ?? 0.3) * (p.c0[k]===undefined ? 1 : 1); }); });
     const lastTh = Math.max(...per.map(p=>p.L[nL-1].thickness)), names = per[0].L.map(l=>({ name:l.name, col:l.col, role:l.role })), srcs = {}; per.forEach(p=>{ srcs[p.src] = (srcs[p.src]||0)+1; });
     const rts = per.map(p=>{ const q = p.L.find(l=>l.role==='reservoir'); return q ? q.top : null; }).filter(v=>v!==null), rtMin = rts.length ? Math.min(...rts) : 0, rtMax = rts.length ? Math.max(...rts) : 1500;
     const deepest = Math.max(...per.map(p=>p.L[nL-1].top + p.L[nL-1].thickness));
     const dTop = Math.max(0, Math.round((rtMin-500)/50)*50), dBot = Math.min(deepest, Math.max(dTop+600, rtMax + 1200));
-    M.vol = { nL, T, C, COL, names, srcs, dTop, dBot, last:lastTh, src:per.map(p=>({ id:p.o.b.id, src:p.src })) };
+    M.vol = { nL, T, C, T0, C0, sharpN, COL, names, srcs, dTop, dBot, last:lastTh, src:per.map(p=>({ id:p.o.b.id, src:p.src })) };
     return M.vol;
   }
   // toit de la couche k au point (x,y) en coordonnées de blocs : bilinéaire entre centres de blocs ; confiance et couleur du bloc le plus proche
   function volAt(M, V, k, x, y){
     const r = M.rect, u = Math.max(0, Math.min(r.w-1, x-r.x0)), v = Math.max(0, Math.min(r.h-1, y-r.y0)), i = Math.min(Math.max(0,r.w-2), Math.floor(u)), j = Math.min(Math.max(0,r.h-2), Math.floor(v)), fu = r.w>1 ? u-i : 0, fv = r.h>1 ? v-j : 0, i1 = Math.min(r.w-1,i+1), j1 = Math.min(r.h-1,j+1);
-    const t = V.T[k], c = V.C[k], top = t[j][i]*(1-fu)*(1-fv) + t[j][i1]*fu*(1-fv) + t[j1][i]*(1-fu)*fv + t[j1][i1]*fu*fv, conf = c[j][i]*(1-fu)*(1-fv) + c[j][i1]*fu*(1-fv) + c[j1][i]*(1-fu)*fv + c[j1][i1]*fu*fv;
+    const bil = (a) => a[j][i]*(1-fu)*(1-fv) + a[j][i1]*fu*(1-fv) + a[j1][i]*(1-fu)*fv + a[j1][i1]*fu*fv;
+    let top = bil(V.T[k]), conf = bil(V.C[k]); const sh = Zs.sharp;
+    if(sh !== undefined && sh !== null && sh < 1 && V.T0){ top = bil(V.T0[k]) + (top - bil(V.T0[k]))*sh; conf = bil(V.C0[k]) + (conf - bil(V.C0[k]))*sh; }
     return { top, conf, col:V.COL[k][Math.round(v)][Math.round(u)] };
   }
   const volBase = (M, V, k, x, y) => k+1 < V.nL ? volAt(M, V, k+1, x, y).top : volAt(M, V, k, x, y).top + V.last;
@@ -14456,10 +14462,13 @@ details.fold > summary::-webkit-details-marker{ display:none; }
     const G3 = volGeom(M, V), a = Zs.az*Math.PI/180, hl = Zs.hl || null, faces = [], pr = (x,y,z)=>project(M, x, y, z, W, H), STEP = 1/R;
     const alphaOf = (role, conf) => { const base = 0.62 + 0.38*Math.max(0, Math.min(1, conf)); return hl && role!==hl ? base*0.22 : base; };
     const nx = Math.max(1, Math.round((G3.X1-G3.X0)*R)), ny = Math.max(1, Math.round((G3.Y1-G3.Y0)*R));
+    // V5.93 : incertitude krigée (profondeur du toit, d'après les seules mesures du joueur) : la face supérieure grisonne là où rien n'est mesuré
+    const KU = (Zs.krig && typeof gsSurface==='function') ? gsSurface('z') : null;
     // face supérieure : la couche rencontrée à la profondeur du haut de la fenêtre
     for(let j=0;j<ny;j++) for(let i=0;i<nx;i++){ const x = G3.X0 + (i+0.5)*STEP, y = G3.Y0 + (j+0.5)*STEP; let kk = 0; for(let k=0;k<V.nL;k++){ if(volAt(M,V,k,x,y).top <= V.dTop) kk = k; else break; }
       const at = volAt(M,V,kk,x,y), role = V.names[kk] ? V.names[kk].role : null, q = [pr(G3.X0+i*STEP,G3.Y0+j*STEP,G3.ztop), pr(G3.X0+(i+1)*STEP,G3.Y0+j*STEP,G3.ztop), pr(G3.X0+(i+1)*STEP,G3.Y0+(j+1)*STEP,G3.ztop), pr(G3.X0+i*STEP,G3.Y0+(j+1)*STEP,G3.ztop)];
-      faces.push({ q, col:volCol(at.col, role), al:alphaOf(role, at.conf), top:true, d:1e9 }); }
+      let fc = volCol(at.col, role); if(KU){ const bb = byXY(Math.round(x), Math.round(y)), u = bb ? Math.min(1, KU.u0[bb.id]) : 1; fc = mixHex(fc, '#8a8f98', 0.8*u); }
+      faces.push({ q, col:fc, al:alphaOf(role, at.conf), top:true, d:1e9 }); }
     // parois : normale sortante (nxn, nyn) ; visible si elle regarde le spectateur
     const walls = [ { n:[0,-1], a:'x', fix:G3.Y0, from:G3.X0, to:G3.X1 }, { n:[0,1], a:'x', fix:G3.Y1, from:G3.X0, to:G3.X1 }, { n:[-1,0], a:'y', fix:G3.X0, from:G3.Y0, to:G3.Y1 }, { n:[1,0], a:'y', fix:G3.X1, from:G3.Y0, to:G3.Y1 } ];
     walls.forEach(w=>{ const yn = w.n[0]*Math.sin(a) + w.n[1]*Math.cos(a); if(yn >= -0.001) return;
@@ -14508,6 +14517,11 @@ details.fold > summary::-webkit-details-marker{ display:none; }
         if(phase === 3 && !b.well){ g.font = '12px sans-serif'; g.fillStyle = '#b3261e'; g.fillText(TR('piège trouvé vide','trap found empty'), pw.sx + 10, pw.sy + 4); } }
       const cap = phase===1 ? TR('1/3 · Enfouissement : la roche-mère chauffe et mûrit','1/3 · Burial: the source rock heats up and matures') : phase===2 ? TR('2/3 · Expulsion et migration vers le piège','2/3 · Expulsion and migration to the trap') : TR('3/3 · Remplissage du piège (puits producteur : plein, puits sec : vide)','3/3 · Trap filling (producing well: full, dry hole: empty)');
       g.font = 'bold 13px sans-serif'; const cw = g.measureText(cap).width + 16; g.fillStyle = 'rgba(255,255,255,0.92)'; g.fillRect(10, 10, cw, 26); g.strokeStyle = '#111'; g.lineWidth = 1; g.strokeRect(10, 10, cw, 26); g.fillStyle = '#111'; g.fillText(cap, 18, 28); }
+    if(Zs.sharpA){ const sa = Zs.sharpA, cap = sa.raw < 0.5 ? TR('Avant la sismique 3D : couches floues, toits non calés','Before the 3D seismic: blurred layers, uncalibrated tops') : TR('Après la sismique 3D : toit du réservoir calé (± 35 m), couches plus nettes','After the 3D seismic: reservoir top calibrated (± 35 m), sharper layers');
+      g.font = 'bold 13px sans-serif'; const cw = g.measureText(cap).width + 16; g.fillStyle = 'rgba(255,255,255,0.92)'; g.fillRect(10, 10, cw, 26); g.strokeStyle = '#111'; g.lineWidth = 1; g.strokeRect(10, 10, cw, 26); g.fillStyle = '#111'; g.fillText(cap, 18, 28); }
+    if(KU){ const cx = Math.round((M.rect.x0+M.rect.x1)/2), cy = Math.round((M.rect.y0+M.rect.y1)/2), bc = byXY(cx,cy); let t = TR('Gris = toit du réservoir peu connu (krigeage de vos mesures)','Grey = reservoir top poorly known (kriging of your measures)');
+      if(bc && !KU.own[bc.id]) t += ' · ' + TR('centre de la zone : ','zone centre: ') + gsRangeText(KU.m[bc.id], KU.sd[bc.id], { unit:' m' });
+      g.font = 'bold 13px sans-serif'; const cw = g.measureText(t).width + 16, cy0 = Zs.sharpA ? 42 : 10; g.fillStyle = 'rgba(255,255,255,0.92)'; g.fillRect(10, cy0, cw, 26); g.strokeStyle = '#111'; g.lineWidth = 1; g.strokeRect(10, cy0, cw, 26); g.fillStyle = '#111'; g.fillText(t, 18, cy0+18); }
     M._W = W; M._H = H; M._vol = { ztop:G3.ztop, faces:faces.length };
   }
   function pickVol(M, ev){
@@ -14519,7 +14533,7 @@ details.fold > summary::-webkit-details-marker{ display:none; }
     const V = volModel(M); if(!V){ $('z3dLeg').textContent = ''; return; }
     const seen = new Set(), items = V.names.filter(n=>{ const k = n.name+'|'+n.col; if(seen.has(k)) return false; seen.add(k); return !!n.name; }), srcTxt = Object.entries(V.srcs).map(([k,v])=>`${v} ${TR({ 'puits':'puits', 'sismique 2D':'sismique 2D', 'extrapolation':'extrapolés', 'colonne de référence':'colonne de référence', 'sismique 3D':'sismique 3D' }[k] || k, { 'puits':'wells', 'sismique 2D':'2D seismic', 'extrapolation':'extrapolated', 'colonne de référence':'reference column', 'sismique 3D':'3D seismic' }[k] || k)}`).join(', ');
     const role = (id, fr, en) => `<button class="z3d-btn${(Zs.hl||'')===id ? ' on' : ''}" data-hl="${id}">${TR(fr,en)}</button>`;
-    { let nw = 0; for(let yy=M.rect.y0; yy<=M.rect.y1; yy++) for(let xx=M.rect.x0; xx<=M.rect.x1; xx++){ const b = byXY(xx,yy); if(b && (b.well||b.dryHole)) nw++; } $('z3dDrill').disabled = !nw; $('z3dDrill').title = nw ? '' : TR('Aucun puits dans cette zone','No well in this zone'); const nf = filmWells(M); $('z3dFilm').disabled = !nf; $('z3dFilm').title = nf ? '' : TR('Il faut au moins un puits foré dans la zone : l\'origine de la charge ne se connaît qu\'après forage','At least one drilled well is needed in the zone: the charge origin is only known after drilling'); }
+    { let nw = 0; for(let yy=M.rect.y0; yy<=M.rect.y1; yy++) for(let xx=M.rect.x0; xx<=M.rect.x1; xx++){ const b = byXY(xx,yy); if(b && (b.well||b.dryHole)) nw++; } $('z3dDrill').disabled = !nw; $('z3dDrill').title = nw ? '' : TR('Aucun puits dans cette zone','No well in this zone'); { const V0 = volModel(M), ns = V0 ? V0.sharpN : 0; $('z3dSharp').disabled = !ns; $('z3dSharp').title = ns ? '' : TR('Les colonnes de cette zone viennent toutes de puits : rien ne change avec la sismique 3D','All columns in this zone come from wells: nothing changes with the 3D seismic'); } const nf = filmWells(M); $('z3dFilm').disabled = !nf; $('z3dFilm').title = nf ? '' : TR('Il faut au moins un puits foré dans la zone : l\'origine de la charge ne se connaît qu\'après forage','At least one drilled well is needed in the zone: the charge origin is only known after drilling'); }
     $('z3dLeg').innerHTML = `<div>${TR(`Volume de la zone entre ${f0(V.dTop)} et ${f0(V.dBot)} m. Face supérieure : tranche horizontale à ${f0(V.dTop)} m. Parois : couches empilées ; plus une couche est <b>opaque</b>, mieux vous la connaissez (puits : sûr ; extrapolation : pâle). Origine des colonnes : ${srcTxt}. Le toit du réservoir est calé sur votre sismique 3D (± 35 m). Trait vert : puits producteur, rouge : puits sec.`,`Volume of the zone between ${f0(V.dTop)} and ${f0(V.dBot)} m. Top face: horizontal slice at ${f0(V.dTop)} m. Walls: stacked layers; the more <b>opaque</b> a layer, the better you know it (well: certain; extrapolation: pale). Column sources: ${srcTxt}. The reservoir top is tied to your 3D seismic (± 35 m). Green line: producing well, red: dry hole.`)}</div>`
       + `<div class="z3d-hl">${role('', 'Toutes les couches', 'All layers')}${role('reservoir','Réservoir','Reservoir')}${role('source','Roche-mère','Source rock')}${role('seal','Couverture','Seal')}</div><div class="z3d-lay">${items.map(n=>`<span><i style="background:${volCol(n.col, n.role)}"></i>${n.name}</span>`).join('')}</div>`;
     $('z3dLeg').querySelectorAll('[data-hl]').forEach(bt=>bt.onclick = () => { Zs.hl = bt.dataset.hl || null; volLegend(M); drawVol(M); });
@@ -14568,7 +14582,7 @@ details.fold > summary::-webkit-details-marker{ display:none; }
     const M = buildModel(rect); if(!M){ toast(TR('Pas assez de blocs mesurés pour tracer un modèle.','Not enough measured blocks to draw a model.')); return; }
     Zs.model = M; Zs.sel = null; Zs._volSeen = 0; Zs.az = 35; Zs.el = 48; Zs.zoom = 1.3;
     $('z3dTitle').textContent = TR(`🗺 Modèle 3D de la zone (${rect.x0},${rect.y0}) à (${rect.x1},${rect.y1})`,`🗺 3D model of the zone (${rect.x0},${rect.y0}) to (${rect.x1},${rect.y1})`); $('z3dPlan').style.display = 'none'; $('z3dView').style.display = '';
-    $('z3dTabMap').textContent = TR('Carte structurale','Structural map'); $('z3dTab3d').textContent = TR('Modèle 3D','3D model'); $('z3dTabVol').textContent = TR('Volume par couches','Layered volume'); $('z3dAxis').textContent = TR('Coupe selon X','Cut along X'); $('z3dDrill').textContent = TR('▶ Rejouer le forage','▶ Replay the drilling'); $('z3dFilm').textContent = TR('🎞 Histoire de la charge','🎞 Charge history'); $('z3dCutLbl').textContent = TR('Coupe','Cut'); $('z3dCutV').textContent = '0 %'; Zs.cut = 0; Zs.cutAxis = 'x'; Zs.hl = null; $('z3dCut').value = 0; $('z3dTop').textContent = TR('Vue de dessus','Top view'); $('z3dReset').textContent = TR('Réinitialiser','Reset'); $('z3dExLbl').textContent = TR('Exagération verticale','Vertical exaggeration');
+    $('z3dTabMap').textContent = TR('Carte structurale','Structural map'); $('z3dTab3d').textContent = TR('Modèle 3D','3D model'); $('z3dTabVol').textContent = TR('Volume par couches','Layered volume'); $('z3dAxis').textContent = TR('Coupe selon X','Cut along X'); $('z3dDrill').textContent = TR('▶ Rejouer le forage','▶ Replay the drilling'); $('z3dFilm').textContent = TR('🎞 Histoire de la charge','🎞 Charge history'); $('z3dSharp').textContent = TR('🎚 Avant / après la sismique 3D','🎚 Before / after the 3D seismic'); $('z3dKrig').textContent = TR('🌫 Incertitude krigée','🌫 Kriged uncertainty'); Zs.krig = false; $('z3dCutLbl').textContent = TR('Coupe','Cut'); $('z3dCutV').textContent = '0 %'; Zs.cut = 0; Zs.cutAxis = 'x'; Zs.hl = null; $('z3dCut').value = 0; $('z3dTop').textContent = TR('Vue de dessus','Top view'); $('z3dReset').textContent = TR('Réinitialiser','Reset'); $('z3dExLbl').textContent = TR('Exagération verticale','Vertical exaggeration');
     $('z3dEx').value = Zs.ex; $('z3dExV').textContent = '×' + Zs.ex; $('z3dModal').classList.add('open'); legend(M); $('z3dInfo').innerHTML = infoHtml(M, null); setTab('map');
   }
   // zones déjà acquises : reconstruites depuis les études des blocs (elles survivent aux sauvegardes)
@@ -14587,7 +14601,7 @@ details.fold > summary::-webkit-details-marker{ display:none; }
     const M = Zs.model; if(!M || Zs.tab!=='vol') return false; const V = volModel(M); if(!V) return false;
     let n = 0; for(let yy=M.rect.y0; yy<=M.rect.y1; yy++) for(let xx=M.rect.x0; xx<=M.rect.x1; xx++){ const b = byXY(xx,yy); if(b && (b.well||b.dryHole)) n++; } if(!n) return false;
     if(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches){ drawVol(M); return true; }
-    const t0 = performance.now(), D = dur || 4500; Zs.film = null; Zs.anim = { f:0, raw:0 };
+    const t0 = performance.now(), D = dur || 4500; Zs.film = null; Zs.sharpA = null; Zs.sharp = undefined; Zs.anim = { f:0, raw:0 };
     const step = t => { const a = Zs.anim; if(!a) return; a.raw = Math.min(1, (t-t0)/D); a.f = 1 - Math.pow(1-a.raw, 1.5); const live = $('z3dModal').classList.contains('open') && Zs.tab==='vol' && Zs.model===M;
       if(live) drawVol(M); if(a.raw < 1 && live) requestAnimationFrame(step); else { Zs.anim = null; if(live) drawVol(M); } };
     requestAnimationFrame(step); return true;
@@ -14598,12 +14612,24 @@ details.fold > summary::-webkit-details-marker{ display:none; }
   function playFilm(dur){
     const M = Zs.model; if(!M || Zs.tab!=='vol' || !volModel(M) || !filmWells(M)) return false;
     if(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches){ drawVol(M); return true; }
-    const t0 = performance.now(), D = dur || 9000; Zs.anim = null; Zs.film = { raw:0 };
+    const t0 = performance.now(), D = dur || 9000; Zs.anim = null; Zs.sharpA = null; Zs.sharp = undefined; Zs.film = { raw:0 };
     const step = t => { const a = Zs.film; if(!a) return; a.raw = Math.min(1, (t-t0)/D); const live = $('z3dModal').classList.contains('open') && Zs.tab==='vol' && Zs.model===M;
       if(live) drawVol(M); if(a.raw < 1 && live) requestAnimationFrame(step); else { Zs.film = null; if(live) drawVol(M); } };
     requestAnimationFrame(step); return true;
   }
   $('z3dFilm').addEventListener('click', () => { playFilm(); });
+  // V5.92 : avant / après la sismique 3D. La confiance monte et les toits se calent sous les yeux du joueur (aucun tirage aléatoire).
+  function playSharp(dur){
+    const M = Zs.model; if(!M || Zs.tab!=='vol') return false; const V = volModel(M); if(!V || !V.sharpN) return false;
+    if(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches){ drawVol(M); return true; }
+    const t0 = performance.now(), D = dur || 4000; Zs.anim = null; Zs.film = null; Zs.sharpA = { raw:0 }; Zs.sharp = 0;
+    const step = t => { const a = Zs.sharpA; if(!a) return; a.raw = Math.min(1, (t-t0)/D); Zs.sharp = a.raw < 0.15 ? 0 : a.raw > 0.85 ? 1 : (a.raw-0.15)/0.7; const live = $('z3dModal').classList.contains('open') && Zs.tab==='vol' && Zs.model===M;
+      if(live) drawVol(M); if(a.raw < 1 && live) requestAnimationFrame(step); else { Zs.sharpA = null; Zs.sharp = undefined; if(live) drawVol(M); } };
+    requestAnimationFrame(step); return true;
+  }
+  $('z3dSharp').addEventListener('click', () => { playSharp(); });
+  $('z3dKrig').addEventListener('click', () => { Zs.krig = !Zs.krig; $('z3dKrig').classList.toggle('on', Zs.krig); if(Zs.model && Zs.tab==='vol') drawVol(Zs.model); });
+
 
   $('z3dAxis').addEventListener('click', () => { Zs.cutAxis = Zs.cutAxis==='x' ? 'y' : 'x'; $('z3dAxis').textContent = Zs.cutAxis==='x' ? TR('Coupe selon X','Cut along X') : TR('Coupe selon Y','Cut along Y'); if(Zs.model && Zs.tab==='vol') drawVol(Zs.model); });
   $('z3dEx').addEventListener('input', () => { Zs.ex = +$('z3dEx').value; $('z3dExV').textContent = '×' + Zs.ex; if(Zs.model && Zs.tab!=='map') redraw(); });
@@ -14617,7 +14643,7 @@ details.fold > summary::-webkit-details-marker{ display:none; }
   }
   window.addEventListener('resize', () => { if($('z3dModal').classList.contains('open') && Zs.model && Zs.tab!=='map') redraw(); });
   window.z3dIsSel = id => !!(Zs.rect && Zs.rect.ids.includes(id)) || Zs.corner===id;
-  window.__z3d = { rectFrom, price, buildModel, openModel, launch, closureAt, closProbs, zonesAcquired, falseRate, get Z(){ return Zs; }, draw3d, drawVol, volModel, volCol, playDrill, playFilm, pick3d, project };   // pour les tests
+  window.__z3d = { rectFrom, price, buildModel, openModel, launch, closureAt, closProbs, zonesAcquired, falseRate, get Z(){ return Zs; }, draw3d, drawVol, volModel, volCol, playDrill, playFilm, playSharp, pick3d, project, gsSurfaceZ: () => gsSurface('z') };   // pour les tests
 })();
 </script>
 <style>
