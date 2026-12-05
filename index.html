@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.99</title>
+<title>GeoExplorer V5.100</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -3409,7 +3409,7 @@ function dataBuy(zoneId, pack){
 }
 function dataZoneCardHtml(z){
   const fm = c => G.mode==='sandbox' ? TR('Gratuit','Free') : formatM(c), nm = TR(DATA_EDGES[z.edge].fr, DATA_EDGES[z.edge].en), age = z.vint > 1.55 ? TR('très ancienne','very old') : z.vint > 1.4 ? TR('ancienne','old') : TR('assez récente','fairly recent');
-  const pack = (key, title, desc, price) => { const done = z.bought[key]; return `<div style="padding:6px 0;border-top:1px solid var(--line);"><b>${title}</b>${done ? TR(' <span class="done-badge">✓ Acheté</span>',' <span class="done-badge">✓ Bought</span>') : ''}<div class="lab-note" style="margin:2px 0 4px;">${desc}</div>${done ? '' : `<button class="study-btn study-btn-compact" ${(G.budget>=price||G.mode==='sandbox') && (price>0||G.mode==='sandbox') ? '' : 'disabled'} onclick="dataBuy('${z.id}','${key}')">${TR('Acheter : ','Buy: ')}${fm(price)}</button>`}</div>`; };
+  const pack = (key, title, desc, price) => { const done = z.bought[key]; return `<div style="padding:6px 0;border-top:1px solid var(--line);"><b>${title}</b>${done ? TR(' <span class="done-badge">✓ Acheté</span>',' <span class="done-badge">✓ Bought</span>') : ''}<div class="lab-note" style="margin:2px 0 4px;">${desc}</div>${done ? `<button class="study-btn study-btn-compact" onclick="dataView('${z.id}','${key}')">${TR('Consulter les données','View the data')}</button>` : `<button class="study-btn study-btn-compact" ${(G.budget>=price||G.mode==='sandbox') && (price>0||G.mode==='sandbox') ? '' : 'disabled'} onclick="dataBuy('${z.id}','${key}')">${TR('Acheter : ','Buy: ')}${fm(price)}</button>`}</div>`; };
   return `<div class="study-card"><div class="sc-name">${TR('Zone ','Zone ')}${nm} · ${z.ids.length} ${TR('blocs','blocks')} · ${TR('bande de','band of')} ${z.depth} km</div>
     ${pack('seis', TR('Sismique 2D retraitée','Reprocessed 2D seismic'), TR(`Lignes du voisin, données ${age} (erreur de pointé × ${z.vint.toFixed(2).replace('.',DEC)} par rapport à un levé neuf). Donne la profondeur du toit du réservoir et les failles sur toute la zone, et ouvre la sismique 3D sur ces blocs. Prix : ${Math.round(DATA_SEIS_FRAC*100)} % d'un levé 2D neuf.`,`Neighbour's lines, ${age} data (picking error × ${z.vint.toFixed(2)} compared with a new survey). Gives the reservoir top depth and faults over the whole zone, and unlocks 3D seismic on these blocks. Price: ${Math.round(DATA_SEIS_FRAC*100)} % of a new 2D survey.`), dataZonePrice(z,'seis'))}
     ${pack('ctx', TR('Rapports régionaux','Regional reports'), TR(`Carte géologique et rapports de puits voisins : profondeur grossière du réservoir (± ${Math.round(380*uncertaintyMult())} m), qualité du réservoir (± ${Math.round(22*uncertaintyMult())} points) et maturité de la roche-mère, sur toute la zone. Larges incertitudes, mais pour un coût très bas.`,`Geological map and neighbouring well reports: coarse reservoir depth (± ${Math.round(380*uncertaintyMult())} m), reservoir quality (± ${Math.round(22*uncertaintyMult())} points) and source rock maturity over the whole zone. Wide uncertainties at a very low cost.`), dataZonePrice(z,'ctx'))}</div>`;
@@ -3420,10 +3420,38 @@ function dataMapSvg(c){
   blocks.forEach(b=>{ const z = zoneOf.get(b.id), col = z ? ((z.bought.seis||z.bought.ctx) ? 'var(--green)' : 'var(--amber)') : 'var(--panel2)'; cells.push(`<rect x="${b.x*cs}" y="${b.y*cs}" width="${cs-1}" height="${cs-1}" fill="${col}" opacity="${z?0.9:0.55}"/>`); });
   return `<svg viewBox="0 0 ${g*cs} ${g*cs}" width="${Math.min(g*cs,300)}" role="img" aria-label="${TR('Carte des zones couvertes par les données des voisins','Map of the zones covered by neighbours\' data')}" style="display:block;margin:6px auto;border:1px solid var(--line);border-radius:6px;">${cells.join('')}</svg>`;
 }
+// V5.100 : consulter ce qu'on a acheté (tableau par bloc ; pour la sismique, bouton qui trace une coupe à travers la zone)
+let DATA_VIEW = null;
+function dataView(zid, pack){ DATA_VIEW = { zid, pack }; dataRenderModal(); }
+function dataViewBack(){ DATA_VIEW = null; dataRenderModal(); }
+function dataViewPick(id){ dataClose(); DATA_VIEW = null; selectBlockFromSection(id); if(typeof switchTabOrScreenStudies==='function') switchTabOrScreenStudies(); }
+function dataViewSection(zid){
+  const z = dataCatalog().zones.find(q=>q.id===zid); if(!z) return;
+  const vert = (z.edge==='N'||z.edge==='S'), ax = b => vert ? b.x : b.y, zb = z.ids.map(id=>blocks[id]).filter(b=>b.studies.some(s=>s.type==='seismic2d'));
+  if(zb.length<2){ toast(TR('Pas assez de blocs couverts pour tracer une coupe.','Not enough covered blocks to draw a section.')); return; }
+  zb.sort((u,v)=>ax(u)-ax(v)); const A = zb[0], B = zb[zb.length-1];
+  dataClose(); DATA_VIEW = null; secRemember(A.id, B.id); secReopen(A.id, B.id);
+}
+function dataViewHtml(){
+  const z = dataCatalog().zones.find(q=>q.id===DATA_VIEW.zid); if(!z) return '';
+  const nm = TR(DATA_EDGES[z.edge].fr, DATA_EDGES[z.edge].en), seis = DATA_VIEW.pack==='seis', pm = n => '±'+Math.round(n);
+  const rows = z.ids.map(id=>blocks[id]).map(b=>{
+    const st = b.studies.find(s=>s.type===(seis?'seismic2d':'geocontext') && s.purchased); if(!st) return '';
+    const r = st.result, tag = `<a href="#" onclick="dataViewPick(${b.id});return false;">(${b.x}, ${b.y})</a>`;
+    return seis ? `<tr><td>${tag}</td><td>${Math.round(r.topReservoirEst)} m <span class="lab-note">${pm(r.topErr)}</span></td><td>${r.faultPresent ? TR('oui','yes') : TR('non','no')}</td></tr>`
+                : `<tr><td>${tag}</td><td>${Math.round(r.depthEst)} m <span class="lab-note">${pm(r.depthErr)}</span></td><td>${Math.round(r.qualEst)} <span class="lab-note">${pm(r.qualErr)}</span></td><td>${r.maturityClass}</td></tr>`;
+  }).join('');
+  const head = seis ? `<th>${TR('Bloc','Block')}</th><th>${TR('Toit du réservoir','Reservoir top')}</th><th>${TR('Faille','Fault')}</th>` : `<th>${TR('Bloc','Block')}</th><th>${TR('Profondeur','Depth')}</th><th>${TR('Qualité (/100)','Quality (/100)')}</th><th>${TR('Roche-mère','Source rock')}</th>`;
+  const tip = seis ? TR(`Estimations tirées de la sismique 2D du voisin, ancienne (erreur × ${z.vint.toFixed(2).replace('.',DEC)}). Cliquez sur un bloc pour ouvrir sa fiche.`,`Estimates from the neighbour's old 2D seismic (error × ${z.vint.toFixed(2)}). Click a block to open its sheet.`)
+                    : TR(`Estimations tirées des rapports régionaux : larges incertitudes. Cliquez sur un bloc pour ouvrir sa fiche.`,`Estimates from the regional reports: wide uncertainties. Click a block to open its sheet.`);
+  return `<div class="lab-cal-box"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;"><b style="font-size:15px;">${seis ? TR('Sismique 2D retraitée','Reprocessed 2D seismic') : TR('Rapports régionaux','Regional reports')} · ${TR('zone','zone')} ${nm}</b><button class="study-btn study-btn-compact" onclick="dataViewBack()">${TR('Retour','Back')}</button></div>
+    <div class="lab-note" style="margin:6px 0;">${tip}</div>${seis ? `<button class="study-btn study-btn-compact" onclick="dataViewSection('${z.id}')">${TR('Voir en coupe sismique','See as a seismic section')}</button>` : ''}
+    <div style="max-height:55vh;overflow:auto;margin-top:8px;"><table style="width:100%;border-collapse:collapse;font-size:12px;text-align:left;"><tr>${head}</tr>${rows}</table></div></div>`;
+}
 function dataOpen(){ let el = document.getElementById('dataModal'); if(!el){ el = document.createElement('div'); el.id = 'dataModal'; document.body.appendChild(el); } el.classList.add('open'); dataRenderModal(); }
-function dataClose(){ document.getElementById('dataModal')?.classList.remove('open'); }
+function dataClose(){ DATA_VIEW = null; document.getElementById('dataModal')?.classList.remove('open'); }
 function dataRenderModal(){
-  const el = document.getElementById('dataModal'); if(!el || !el.classList.contains('open')) return; const c = dataCatalog();
+  const el = document.getElementById('dataModal'); if(!el || !el.classList.contains('open')) return; if(DATA_VIEW){ el.innerHTML = dataViewHtml(); return; } const c = dataCatalog();
   el.innerHTML = `<div class="lab-cal-box"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;"><b style="font-size:15px;">${TR('🗂️ Données des voisins','🗂️ Neighbours\' data')}</b><button class="study-btn study-btn-compact" onclick="dataClose()">${TR('Fermer','Close')}</button></div>
     <div class="lab-note" style="margin:6px 0;">${TR(`D'autres entreprises opèrent au-delà des bords de la carte et vendent des données acquises le long de leur frontière. Elles gardent leurs meilleurs blocs : ce qui est proposé penche vers le médiocre. Ici, `,`Other companies operate beyond the edges of the map and sell data acquired along their border. They keep their best blocks: what is offered leans towards the mediocre. Here, `)}${c.zones.length ? TR(`${c.zones.length} zone(s) à vendre (carte : ambre = disponible, vert = acheté).`,`${c.zones.length} zone(s) for sale (map: amber = available, green = bought).`) : TR(`personne n'a rien à vendre : il faut sonder soi-même.`,`nobody has anything to sell: you have to survey yourself.`)}</div>
     ${c.zones.length ? dataMapSvg(c) + c.zones.map(dataZoneCardHtml).join('') : ''}</div>`;
