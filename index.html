@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.102</title>
+<title>GeoExplorer V5.103</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -7348,7 +7348,7 @@ function renderGeoPanel(b){
   html += reentryHtml(b);
   html += devHtml(b);
   html += anaPanelHtml(b);
-  el.innerHTML=html;
+  el.innerHTML=tipifyBlock(html);
 }
 
 
@@ -7745,17 +7745,20 @@ function infoRow(label, val){
 // RENDU — ÉTUDES
 // =====================================================================
 // V5.102 : les descriptions longues des cartes d'études se replient : première phrase visible, le reste au toucher. Identifiant par rang dans le panneau.
-function tipifyDescs(html){
+function tipifyText(html, re, prefix, wrap){
   let n = 0;
-  return html.replace(/<div class="sc-desc">([^<]*)<\/div>/g, (m, t) => {
+  return html.replace(re, (m, a, t, z) => {
     const txt = t.trim(); n++;
     if(txt.length <= 110) return m;
     const k = txt.search(/[.;]\s/); let cut = (k >= 20 && k <= 190) ? k + 1 : -1;
     if(cut < 0){ cut = txt.lastIndexOf(' ', 110); if(cut < 20) cut = 110; }
     const short = txt.slice(0, cut).trim() + (/[.;]$/.test(txt.slice(0, cut).trim()) ? '' : '…'), long = txt.slice(cut).trim();
-    return long ? tip('sc'+n, short, long) : m;
+    return long ? wrap(tip(prefix+n, short, long), a) : m;
   });
 }
+const tipifyDescs = html => tipifyText(html, /(<div class="sc-desc">)([^<]*)(<\/div>)/g, 'sc', t => t);
+// panneau de bloc : lignes explicatives grises (les avertissements en ambre restent visibles)
+const tipifyBlock = html => tipifyText(html, /(<div style="(?:font-size:12\.5px;color:var\(--muted\)|color:var\(--muted\);font-size:12\.5px)[^"]*">)([^<]*)(<\/div>)/g, 'bp', t => '<div style="margin:2px 0 4px;">'+t+'</div>');
 function renderStudiesPanel(b){
   const el=document.getElementById('studiesContent');
   if(!b){el.innerHTML=TR('<div style="color:var(--muted);font-size:12.5px;padding:8px;">Sélectionnez un bloc.</div>','<div style="color:var(--muted);font-size:12.5px;padding:8px;">Select a block.</div>');return;}
