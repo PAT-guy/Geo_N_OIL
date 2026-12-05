@@ -16,7 +16,7 @@ const { chromium } = require('playwright'); const path = require('path');
     const dr=document.getElementById('bvDrawer'); o.drawer=getComputedStyle(dr).display!=='none'; o.inside=!!dr.querySelector('#studiesContent'); o.txt=dr.textContent.replace(/\s+/g,' ').slice(0,200);
     o.studies=/Carotte|Rock|Sismique|Forage|Forer/i.test(dr.textContent); const r=dr.getBoundingClientRect(); o.w=Math.round(r.width); o.rightOfStage = document.getElementById('bvBody').getBoundingClientRect().right <= r.left+2;
     // une étude lancée depuis le volet met la coupe à jour
-    const before=G.budget; const btn=[...dr.querySelectorAll('button')].find(x=>/Sismique|seismic|Sondage|Survey/i.test(x.textContent) && !x.disabled); o.coreBtn=!!btn; if(btn){ btn.click(); await new Promise(r=>setTimeout(r,300)); o.spent = G.budget<before; }
+    const before=G.budget; const btn=[...dr.querySelectorAll('button:not(.tip-b)')].find(x=>/Sismique|seismic|Sondage|Survey/i.test(x.textContent) && !x.disabled); o.coreBtn=!!btn; if(btn){ btn.click(); await new Promise(r=>setTimeout(r,300)); o.spent = G.budget<before; }
     bvCloseOptions(); o.home = document.getElementById('studiesContent').parentNode.id===home; o.drawerClosed = getComputedStyle(dr).display==='none';
     openBigView('section'); await new Promise(r=>setTimeout(r,100)); bvOpenOptions(); closeBigView(); o.homeAfterClose = document.getElementById('studiesContent').parentNode.id===home;
     return o; });
