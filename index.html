@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.96</title>
+<title>GeoExplorer V5.98</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -4344,7 +4344,9 @@ let OFFSHORE_COST_MULT = 6, OFFSHORE_OPEX = 80000;
 // Sans cela, un baril à 80 $ rendait n'importe quel puits rentable en moyenne (forer au hasard devenait gagnant).
 // DRILL_COST_LEVEL cale le niveau de base au prix de départ (80 $) ; l'élasticité au prix est de 0,6.
 let DRILL_COST_LEVEL = 1.4;
-const drillCostFactor = () => DRILL_COST_LEVEL * clamp(Math.pow((G.price || 80)/80, 0.6), 0.7, 1.5);
+// V5.98 : les prix des services suivent le brut avec un retard (moyenne mobile exponentielle sur SVC_LAG mois), comme le commentaire ci-dessus l'annoncait sans que le code le fasse.
+const SVC_LAG = 9;
+const drillCostFactor = () => DRILL_COST_LEVEL * clamp(Math.pow(((G.svcPrice ?? G.price) || 80)/80, 0.6), 0.7, 1.5);
 const siteCost = (b, cf) => (b && b.isOffshore ? OFFSHORE_COST_MULT : 1) * (cf ?? drillCostFactor());
 // À terre : ×1,2 depuis la V4.38 (environ 55 bbl/j médian au lieu de 46). Un puits conventionnel de bassin mature donne
 // plutôt de 30 à 150 bbl/j ; l'ancienne valeur était dans le bas de la fourchette.
@@ -5219,7 +5221,8 @@ const wellWaterRows = w => { if(!w.wp) return ''; const f = wellBsw(w), e = well
 // =====================================================================
 const FLUID = { gasPlantCapex:1.5e6, flareFee:0.25, gasShare:0.25, gasProc:0.6, sweeten:0.8, condPremium:1.05 };
 function gasState(){ if(!G.gas) G.gas = { mode:'flare', plant:false, spent:0, soldMcf:0, flaredMcf:0 }; return G.gas; }
-const gasNetPrice = () => Math.max(0, G.price*0.18*FLUID.gasShare - FLUID.gasProc);   // $/Mcf net de traitement
+const gasIdxNow = () => (G.financeMode ? (G.gasIdx ?? 1) : 1);
+const gasNetPrice = () => Math.max(0, G.price*0.18*gasIdxNow()*FLUID.gasShare - FLUID.gasProc);   // $/Mcf net de traitement
 const fluidPf = fp => fp && fp.kind==='oil' ? clamp(1 + 0.008*(fp.api-30) - 0.05*(fp.sulfur-0.7), 0.6, 1.12) : 1;   // référence du jeu : 30 °API, 0,7 % de soufre
 function fluidParams(b, isFrac){
   const r = SR('fluid', b.id), j = () => r()*2-1, temp = b.tempAtRes ?? 60, mat = clamp(b.maturity ?? 0.5, 0.05, 1);
@@ -5648,7 +5651,7 @@ function logFluidCardHtml(b){
 
 function wellEconomicsRaw(w){
   const eorB = eorBoost(w), prodEffective = w.production * (w.eorActive ? 1.35 : 1.0) * maintBoost(w) * co2Boost(w) * gasInjBoost(w) * eorB;
-  const priceWell = w.isGas ? (w.res ? resUnitPx(G.price, w.purity) : G.price*.18) : (G.financeMode && G.hedgeContract?.monthsLeft>0 ? G.hedgeContract.lockedPrice : G.price);
+  const priceWell = w.isGas ? (w.res ? resUnitPx(G.price, w.purity) : G.price*.18*gasIdxNow()) : (G.financeMode && G.hedgeContract?.monthsLeft>0 ? G.hedgeContract.lockedPrice : G.price);
   const fixedOp = (w.offshore ? OFFSHORE_OPEX : 8000) * (1 + DEV.fixedExtra*(w.devN||0));
   const varOp   = w.res ? RESOURCES[w.res].varOp : (w.offshore?14:4) + 6;
   const pf = fluidPf(w.fp), st = gasState();
@@ -5906,6 +5909,8 @@ function monthTick(){
     });
   }
 
+  // V5.98 (Finance) : garder du petrole en cuve coute de l'argent (cuves, assurance, perte de qualite)
+  if(G.financeMode && G.stock>0) opex += G.stock*STOCK_HOLD;
   G.totalRevenue = (G.totalRevenue||0) + revenue;
   const net = revenue - opex - loanPayments;
   G.budget += net;
@@ -6006,9 +6011,13 @@ function sellStock(){
   updateHud(); renderFinancePanel();
 }
 
+// V5.98 : la couverture n'est plus gratuite : le prix verrouille est inferieur au cours du jour d'une prime (assurance contre la baisse), plus forte pour une duree plus longue.
+const STOCK_HOLD = 0.4;   // $ par baril stocke et par mois (Finance)
+const HEDGE_PREM = { 6:0.03, 12:0.05, 24:0.08 };
+const hedgeLocked = (months, price) => price*(1 - (HEDGE_PREM[months] ?? 0.05));
 function activateHedge(months, price){
-  G.hedgeContract = { lockedPrice: price, monthsLeft: months };
-  addLog(TR(`📋 Contrat long terme : $${price.toFixed(1)}/bbl verrouillé pour ${months} mois.`,`📋 Long-term contract: $${price.toFixed(1)}/bbl locked for ${months} months.`), 'ev');
+  const locked = hedgeLocked(months, price), pm = Math.round((HEDGE_PREM[months] ?? 0.05)*100); G.hedgeContract = { lockedPrice: locked, monthsLeft: months };
+  addLog(TR(`📋 Contrat long terme : $${locked.toFixed(1)}/bbl verrouillé pour ${months} mois (cours $${price.toFixed(1)} moins une prime de ${pm} %).`,`📋 Long-term contract: $${locked.toFixed(1)}/bbl locked for ${months} months (spot $${price.toFixed(1)} minus a ${pm} % premium).`), 'ev');
   renderFinancePanel();
 }
 
@@ -6112,6 +6121,7 @@ function renderFinancePanel(){
     <div style="margin:6px 0; font-size:12.5px;">
       ${infoRow(TR(TR('Stock actuel','Current stock'),'Current stock'), Math.round(G.stock).toLocaleString()+' / '+G.stockMax.toLocaleString()+TR(TR(' barils (',' barrels ('),' barrels (')+stockPct+'%)')}
       ${infoRow(TR(TR('Valeur au cours','Value at market price'),'Value at market price'), formatM(G.stock*G.price))}
+      ${infoRow(TR('Coût de stockage','Storage cost'), TR(`${formatM(G.stock*STOCK_HOLD)} par mois (0,4 $ par baril)`,`${formatM(G.stock*STOCK_HOLD)} per month ($0.4 per barrel)`))}
     </div>
     <button class="study-btn" onclick="sellStock()" ${G.stock>0?'':'disabled'}>${TR(`${TR(`
       Vendre tout le stock : `,`
@@ -6128,7 +6138,7 @@ function renderFinancePanel(){
     html += `<div style="font-size:12.5px;color:var(--muted);margin-bottom:6px;">${TR(`${TR(`Verrouiller le prix de vente pour une durée fixe, indépendamment des fluctuations du marché.`,`Lock the selling price for a fixed period, regardless of market fluctuations.`)}`,`Lock the selling price for a fixed period, regardless of market fluctuations.`)}</div>`;
     const hedgePrices = [G.price*0.9, G.price, G.price*1.1].map(p=>p.toFixed(1));
     html += `<div style="display:flex;gap:4px;flex-wrap:wrap;">
-      ${[6,12,24].map(m=>`<button class="study-btn" style="flex:1;font-size:12.5px;padding:6px;" onclick="activateHedge(${m}, ${G.price.toFixed(2)})">$${G.price.toFixed(1)} × ${m}${TR(`${TR(` mois`,` months`)}`,` months`)}</button>`).join('')}
+      ${[6,12,24].map(m=>`<button class="study-btn" style="flex:1;font-size:12.5px;padding:6px;" onclick="activateHedge(${m}, ${G.price.toFixed(2)})">$${hedgeLocked(m, G.price).toFixed(1)} (−${Math.round(HEDGE_PREM[m]*100)} %) × ${m}${TR(`${TR(` mois`,` months`)}`,` months`)}</button>`).join('')}
     </div>`;
   }
 
@@ -6398,6 +6408,9 @@ function stepPrice(){
   const prevPrice = G.price;
   // Rappel léger vers 80 $ (V4.45) : évite les longues périodes sous 40 $ (5,3 % des parties de 25 ans, 1,4 % avec ce rappel) sans supprimer la volatilité.
   G.price = clamp(G.price+G.priceTrend+noise+shock+PRICE_REVERT*(80-G.price), 20, 140);
+  { const sp = G.svcPrice ?? prevPrice; G.svcPrice = sp + (G.price - sp)/SVC_LAG; }
+  // V5.98 (Finance) : le gaz a son propre bruit autour de 18 % du brut (indice rappele vers 1, flux aleatoire a part, aucun tirage ajoute aux flux existants)
+  if(G.financeMode){ const gi = G.gasIdx ?? 1; G.gasIdx = clamp(gi + 0.2*(1-gi) + (SR('gas', G.month)()-.5)*0.22, 0.7, 1.4); }
   priceAlertCheck(prevPrice, G.price);
   informantTick();
   G.priceHistory.push(G.price);
@@ -8257,7 +8270,7 @@ function labThickFactor(i, x, y, g, structureMap){
   const ang = h2*Math.PI*2, drift = ((x/g - .5)*Math.cos(ang) + (y/g - .5)*Math.sin(ang)) * 0.35 * (h3 - 0.25)*2;
   return clamp(1 + 0.12*Math.tanh(structureMap/400)*sens + drift, 0.6, 1.4);
 }
-const LAB_DEFAULT_OPT = { advfluids:false, rigprog:false, analyses:false, finance:true, thick:true, nolimit:false, mute:true, pick:true, cal:true, strati:true, dhi:true, real:true, cheat:true, locked:false };
+const LAB_DEFAULT_OPT = { calc:true, advfluids:false, rigprog:false, analyses:false, finance:true, thick:true, nolimit:false, mute:true, pick:true, cal:true, strati:true, dhi:true, real:true, cheat:true, locked:false };
 const LAB_PRESETS = {
   decouverte: { label:TR('Découverte','Discovery'), d:TR('Coupe lisible comme dans les règles d\'origine, aucune contrainte.','Section readable as in the original rules, no constraint.'), o:{ mute:false, pick:false, cal:false, strati:true, dhi:false, real:false, thick:false, cheat:true } },
   inter:      { label:TR('Intermédiaire','Intermediate'), d:TR('Sismique muette et cible à désigner, calage non exigé.','Silent seismic and target to be designated, tie not required.'), o:{ mute:true, pick:true, cal:false, strati:true, dhi:false, real:false, thick:true, cheat:true } },
@@ -8275,12 +8288,13 @@ function labApplyOpt(){
   if(tb) tb.style.display = (LABOPT.cheat && !LABOPT.locked && LABOPT.mute) ? '' : 'none'; // sans sismique muette, rien à révéler
   if(ob) ob.style.display = LABOPT.locked ? 'none' : '';
   if(!LABOPT.cheat || LABOPT.locked) LAB.truth = false;
+  if(window.__calc) window.__calc.sync();
 }
 let labOptDraft = null, labOptMode = 'start';
 function labOptOpen(mode){
   labOptMode = mode;
   if(mode==='start'){ let saved = null; try { saved = JSON.parse(localStorage.getItem('geoexplorer_labopt_' + menuConfig.mode) || 'null'); } catch(e){}
-    labOptDraft = { ...LAB_DEFAULT_OPT, ...LAB_PRESETS[LAB_MODE_PRESET[menuConfig.mode] || 'decouverte'].o, advfluids: !!LAB_MODE_ADV[menuConfig.mode] || menuConfig.basinType==='permian', ...(saved || {}), locked:false, finance: !!menuConfig.financeMode }; }
+    labOptDraft = { ...LAB_DEFAULT_OPT, ...LAB_PRESETS[LAB_MODE_PRESET[menuConfig.mode] || 'decouverte'].o, calc: menuConfig.mode!=='tp', advfluids: !!LAB_MODE_ADV[menuConfig.mode] || menuConfig.basinType==='permian', ...(saved || {}), locked:false, finance: !!menuConfig.financeMode }; }
   else labOptDraft = { ...LABOPT, locked:false, finance: !!G.financeMode };
   let el = document.getElementById('labOptModal');
   if(!el){ el = document.createElement('div'); el.id = 'labOptModal'; document.body.appendChild(el); }
@@ -8303,6 +8317,7 @@ function labOptRender(){
     ${row('real', TR('Imagerie sismique réaliste','Realistic seismic imaging'), TR('Bruit croissant avec la profondeur, multiples (faux réflecteurs), qualité de traitement variable selon la ligne (retraitement payant), axe de temps double en ms.','Noise increasing with depth, multiples (false reflectors), processing quality varying by line (paid reprocessing), two-way time axis in ms.'))}
     ${row('thick', TR('Épaisseurs variables des couches','Variable layer thicknesses'), TR('Une couche n\'a plus la même épaisseur partout : plus épaisse dans les bas structuraux, plus mince sur les hauts, avec une dérive latérale propre à chaque couche. Désactivée : épaisseur constante dans une province, comme dans les règles d\'origine. Attention : la carte générée pour une même graine n\'est pas la même selon ce réglage.','A layer no longer has the same thickness everywhere: thicker in structural lows, thinner on highs, with a lateral drift specific to each layer. Off: constant thickness within a province, as in the original rules. Note: the map generated for a given seed is not the same depending on this setting.'), labOptMode!=='start')}
     ${row('nolimit', TR('Aucune limite de temps','No time limit'), TR('La partie ne s\'arrête pas à la fin de la durée prévue du niveau (20, 25 ou 35 ans) : elle ne se termine que par la victoire ou la faillite. Modifiable en cours de partie tant que les options ne sont pas verrouillées.','The game does not stop at the end of the level\'s planned duration (20, 25 or 35 years): it ends only by victory or bankruptcy. Can be changed during the game as long as the options are not locked.'))}
+    ${row('calc', TR('Calculatrice','Calculator'), TR('Un bouton 🧮 donne une calculatrice et des formules de rendement à champs vides pendant la partie, comme dans les mini-jeux. Elle ne lit rien de la partie et ne remplit aucun champ. ','A 🧮 button gives a calculator and blank-field yield formulas during the game, as in the mini-games. It reads nothing from the game and fills no field. ') + (labOptMode==='start' ? TR('Désactivée par défaut en mode TP (devoir noté).','Off by default in Practice mode (graded work).') : ''))}
     ${row('advfluids', TR('Production avancée','Advanced production'), TR('Eau et BSW (percée d\'eau, camion, injection, recyclage), qualité du brut et du gaz (API, soufre, GOR, gaz associé), capacité de traitement et d\'export, pression de réservoir et mécanismes de drainage. Désactivée : économie simple, sans ces règles. ','Water and BSW (breakthrough, trucking, injection, recycling), oil and gas quality (API, sulphur, GOR, associated gas), processing and export capacity, reservoir pressure and drive mechanisms. Off: simple economics without these rules. ') + (labOptMode==='start' ? TR('Activée par défaut en Senior et en Grande exploration.','On by default in Senior and Grand Exploration.') : TR('Choisie au lancement : non modifiable en cours de partie.','Chosen at launch: cannot be changed during a game.')), labOptMode!=='start')}
     ${row('rigprog', TR('Dimensionner le forage','Size the drilling programme'), TR('Avant chaque forage, vous composez le programme : densité de boue par section, sabots de tubage, matériel, face à la fenêtre de pression du bloc (pores et fracturation). Une boue trop légère donne une venue d\'effluents, trop lourde des pertes ou un coincement ; un tubage de plus coûte et charge l\'appareil. Désactivé : le forage se lance directement, comme avant.','Before each well you compose the programme: mud density per section, casing shoes, equipment, against the block\'s pressure window (pore and fracture). Mud that is too light gives a kick, too heavy gives losses or sticking; one more casing costs money and loads the rig. Off: the well is launched directly, as before.'))}
     ${row('analyses', TR('Analyses du métier','Trade analyses'), TR('Sur un bloc foré, vous faites vous-même les calculs : volumes et réserves, déclin et prix d\'équilibre, perméabilité par l\'essai de puits, facteur limitant. Chaque analyse réussie rapporte une prime de 60 k$ (une fois par bloc), sans pénalité si vous vous trompez. Désactivé : le jeu ne vous demande aucun calcul.','On a drilled block you do the calculations yourself: volumes and reserves, decline and break-even price, permeability from the well test, limiting factor. Each analysis passed earns a $60k bonus (once per block), with no penalty if you are wrong. Off: the game asks for no calculation.'))}
@@ -11254,7 +11269,7 @@ function _doStartGame(){
     uncertaintyLevel: menuConfig.uncertainty,
     budget:         m.budget,
     month:0, speed:1, paused:false, labPick:null, labCal:{}, labProc:{}, labSecPrev:null, labOpt:{ ...LABOPT },
-    price:80, priceHistory:[80], priceAlerts:[], labPickBonusProv:{}, anaDone:{}, predStats:null,
+    price:80, svcPrice:80, gasIdx:1, priceHistory:[80], priceAlerts:[], labPickBonusProv:{}, anaDone:{}, predStats:null,
     wells:[], drilling:[], sectionA:null, sectionB:null, sectionsHistory:[], marketEvents:[], informant:null, stormMonthsLeft:0, taxMonthsLeft:0, eventLog:[], calibLog:[],
     tool:'select', history:[], lastCF:0, lastRevenue:0, lastOpex:0, lastLoanPayment:0,
     priceTrend:0, priceTrendTarget:0, revealFieldsMode:false,
@@ -15840,5 +15855,120 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
   window.__fb = { load, exportText, context };
 })();
 </script>
+<style>
+#calcFab{position:fixed;right:14px;bottom:14px;z-index:1600;display:none;min-width:48px;min-height:48px;border-radius:24px;border:1px solid var(--line);background:var(--panel);color:var(--text);font-size:20px;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.25);}
+#calcFab.show{display:block;}
+@media (max-width:700px){ #calcFab{bottom:76px;} #calcPanel{bottom:132px;max-height:calc(100vh - 150px);} }   /* au-dessus de la barre d'onglets du bas */
+#calcPanel{position:fixed;right:14px;bottom:70px;z-index:1601;width:min(360px,calc(100vw - 28px));max-height:calc(100vh - 90px);overflow-y:auto;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.35);padding:10px 12px;display:none;}
+#calcPanel.open{display:block;}
+#calcPanel h4{margin:0 0 6px;font-size:14px;display:flex;justify-content:space-between;align-items:center;}
+#calcPanel .cc-in{width:100%;box-sizing:border-box;font-size:18px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font-family:inherit;}
+#calcPanel .cc-res{min-height:26px;font-size:20px;font-weight:700;text-align:right;padding:4px 2px;}
+#calcPanel .cc-res.err{color:var(--red);font-size:13px;font-weight:400;}
+#calcPanel .cc-keys{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:6px 0;}
+#calcPanel .cc-keys button,#calcPanel .cc-xtra button,#calcPanel .cc-btn{min-height:42px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font-size:16px;cursor:pointer;}
+#calcPanel .cc-keys button.op{background:var(--panel2);}
+#calcPanel .cc-keys button.eq{background:var(--text);color:var(--bg);}
+#calcPanel .cc-xtra{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:6px;}
+#calcPanel .cc-xtra button{font-size:13px;min-height:36px;}
+#calcPanel .cc-hist{font-size:12.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:4px;margin-top:4px;}
+#calcPanel .cc-hist div{cursor:pointer;display:flex;justify-content:space-between;gap:8px;padding:1px 0;}
+#calcPanel details{border-top:1px solid var(--line);margin-top:6px;padding-top:4px;}
+#calcPanel summary{cursor:pointer;font-size:13px;font-weight:600;}
+#calcPanel .cc-f{margin:6px 0;padding:6px;border:1px solid var(--line);border-radius:8px;}
+#calcPanel .cc-f b{font-size:13px;}
+#calcPanel .cc-f .ff{font-size:12px;color:var(--muted);margin:2px 0 4px;}
+#calcPanel .cc-f label{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12.5px;margin:2px 0;}
+#calcPanel .cc-f input{width:90px;padding:4px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--text);font-size:14px;}
+#calcPanel .cc-f .out{font-weight:700;margin-top:4px;font-size:13.5px;}
+#calcPanel .cc-note{font-size:11.5px;color:var(--muted);margin-top:4px;}
+</style>
+<button id="calcFab" type="button" aria-label="Calculatrice">🧮</button>
+<div id="calcPanel" role="dialog" aria-label="Calculatrice"></div>
+<script>
+// V5.97 : calculatrice des mini-jeux. Autonome : elle ne lit rien de la partie et ne remplit aucun champ de jeu (elle ne donne donc jamais une réponse).
+// L'analyseur d'expressions est écrit à la main (aucun eval) ; virgule ou point décimal, + − × ÷ ^ % √ ln log exp, parenthèses, ANS, mémoire.
+(function(){
+  const $ = id => document.getElementById(id), tr = (fr,en)=> (typeof TR==='function' ? TR(fr,en) : fr);
+  function calcEval(src, ans){
+    const s = String(src||'').replace(/\s+/g,'').replace(/,/g,'.').replace(/×|·/g,'*').replace(/÷/g,'/').replace(/−|–/g,'-').replace(/π/g,'pi').replace(/√/g,'sqrt');
+    if(!s) throw new Error('vide');
+    let i = 0;
+    const peek = () => s[i], num = () => { const m = /^(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/i.exec(s.slice(i)); if(!m) return null; i += m[0].length; return parseFloat(m[0]); };
+    const FN = { sqrt:Math.sqrt, ln:Math.log, log:Math.log10, exp:Math.exp, abs:Math.abs };
+    function primary(){
+      let v;
+      if(peek()==='('){ i++; v = expr(); if(peek()!==')') throw new Error(')'); i++; }
+      else { const n = num(); if(n!==null) v = n; else { const m = /^[a-z]+/.exec(s.slice(i)); if(!m) throw new Error('?'); const w = m[0]; i += w.length;
+        if(w==='pi') v = Math.PI; else if(w==='ans'){ if(ans===null||ans===undefined) throw new Error('ans'); v = ans; }
+        else if(FN[w]){ if(peek()==='('){ i++; const a = expr(); if(peek()!==')') throw new Error(')'); i++; v = FN[w](a); } else v = FN[w](unary()); }
+        else throw new Error(w); } }
+      while(peek()==='%'){ i++; v = v/100; }
+      return v;
+    }
+    function power(){ const b = primary(); if(peek()==='^'){ i++; return Math.pow(b, unary()); } return b; }
+    function unary(){ if(peek()==='-'){ i++; return -unary(); } if(peek()==='+'){ i++; return unary(); } return power(); }
+    function term(){ let v = unary(); for(;;){ const c = peek(); if(c==='*'){ i++; v *= unary(); } else if(c==='/'){ i++; const d = unary(); if(d===0) throw new Error('div0'); v /= d; } else if(c==='(' || /[a-z]/i.test(c||'')){ v *= power(); } else return v; } }
+    function expr(){ let v = term(); for(;;){ const c = peek(); if(c==='+'){ i++; v += term(); } else if(c==='-'){ i++; v -= term(); } else return v; } }
+    const r = expr(); if(i < s.length) throw new Error('?'); if(!isFinite(r)) throw new Error('inf'); return r;
+  }
+  const fmt = v => { if(v===0) return '0'; const a = Math.abs(v); let t = (a>=1e9||a<1e-4) ? v.toExponential(6) : String(parseFloat(v.toPrecision(9))); return t.replace('.', (typeof DEC!=='undefined'?DEC:',')); };
+  const hist = []; let mem = 0, ans = null, built = false;
+  const FORMS = [
+    { id:'stoiip', t:()=>tr('Volume d\'huile en place (STOIIP)','Stock-tank oil initially in place (STOIIP)'), f:()=>tr('A × h × φ × (1 − Sw) / Bo','A × h × φ × (1 − Sw) / Bo'),
+      fields:[['A',()=>tr('Surface (km²)','Area (km²)')],['h',()=>tr('Épaisseur utile (m)','Net pay (m)')],['phi',()=>tr('Porosité φ (%)','Porosity φ (%)')],['sw',()=>tr('Saturation en eau Sw (%)','Water saturation Sw (%)')],['bo',()=>tr('Facteur volumétrique Bo (sans unité)','Formation volume factor Bo (unitless)')]],
+      run:v=>{ const m = v.A*v.h*(v.phi/100)*(1-v.sw/100)/v.bo; return tr(`${fmt(m)} millions de m³ (≈ ${fmt(m*6.2898)} millions de barils)`,`${fmt(m)} million m³ (≈ ${fmt(m*6.2898)} million barrels)`); } },
+    { id:'reserves', t:()=>tr('Réserves récupérables','Recoverable reserves'), f:()=>tr('Volume en place × facteur de récupération','Volume in place × recovery factor'),
+      fields:[['v',()=>tr('Volume en place (millions de barils)','Volume in place (million barrels)')],['rf',()=>tr('Facteur de récupération (%)','Recovery factor (%)')]],
+      run:v=>tr(`${fmt(v.v*v.rf/100)} millions de barils`,`${fmt(v.v*v.rf/100)} million barrels`) },
+    { id:'roi', t:()=>tr('Rendement de l\'investissement (ROI)','Return on investment (ROI)'), f:()=>tr('(revenus − coûts) / coûts','(revenue − costs) / costs'),
+      fields:[['rev',()=>tr('Revenus cumulés (M$)','Cumulative revenue (M$)')],['cost',()=>tr('Coûts cumulés (M$)','Cumulative costs (M$)')]],
+      run:v=>{ if(!v.cost) throw new Error('div0'); return tr(`ROI de ${fmt((v.rev-v.cost)/v.cost*100)} %`,`ROI of ${fmt((v.rev-v.cost)/v.cost*100)} %`); } },
+    { id:'payback', t:()=>tr('Délai de retour','Payback time'), f:()=>tr('investissement / flux de trésorerie mensuel','investment / monthly cash flow'),
+      fields:[['inv',()=>tr('Investissement (M$)','Investment (M$)')],['cf',()=>tr('Flux de trésorerie par mois (M$)','Cash flow per month (M$)')]],
+      run:v=>{ if(v.cf<=0) throw new Error('cf'); const m = v.inv/v.cf; return tr(`${fmt(m)} mois (${fmt(m/12)} ans)`,`${fmt(m)} months (${fmt(m/12)} years)`); } }
+  ];
+  function build(){
+    if(built) return; built = true; const P = $('calcPanel');
+    const keys = [['(','op'],[')','op'],['%','op'],['÷','op'],['7'],['8'],['9'],['×','op'],['4'],['5'],['6'],['−','op'],['1'],['2'],['3'],['+','op'],['0'],[',',''],['^','op'],['=','eq']];
+    P.innerHTML = `<h4><span>🧮 ${tr('Calculatrice','Calculator')}</span><button type="button" class="cc-btn" id="calcClose" style="min-height:30px;padding:0 10px;" aria-label="${tr('Fermer','Close')}">✕</button></h4>
+      <input class="cc-in" id="calcIn" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="${tr('ex. 7758 × 100 × 0,2 / 1,2','e.g. 7758 × 100 × 0.2 / 1.2')}" aria-label="${tr('Expression','Expression')}">
+      <div class="cc-res" id="calcRes" aria-live="polite"></div>
+      <div class="cc-xtra"><button type="button" data-k="C">C</button><button type="button" data-k="B">⌫</button><button type="button" data-k="√(">√</button><button type="button" data-k="ans">ANS</button><button type="button" data-k="π">π</button>
+        <button type="button" data-k="ln(">ln</button><button type="button" data-k="log(">log</button><button type="button" data-k="exp(">exp</button><button type="button" data-m="+">M+</button><button type="button" data-m="r">MR</button></div>
+      <div class="cc-keys">${keys.map(k=>`<button type="button" class="${k[1]||''}" data-k="${k[0]}">${k[0]}</button>`).join('')}</div>
+      <div class="cc-hist" id="calcHist"></div>
+      <details><summary>${tr('Formules de rendement (aide-mémoire, champs à remplir)','Yield formulas (memo aid, fields to fill in)')}</summary><div id="calcForms"></div>
+        <div class="cc-note">${tr('Ces formules ne lisent rien de la partie : vous saisissez vos propres valeurs.','These formulas read nothing from the game: you enter your own values.')}</div></details>`;
+    const inp = $('calcIn'), res = $('calcRes');
+    const doEval = () => { try { const v = calcEval(inp.value, ans); ans = v; res.className = 'cc-res'; res.textContent = '= ' + fmt(v); hist.unshift({ e:inp.value, v }); hist.length = Math.min(hist.length, 5); drawHist(); return v; }
+      catch(e){ res.className = 'cc-res err'; const m = { vide:'', div0:tr('Division par zéro','Division by zero'), ')':tr('Parenthèse non fermée','Unclosed parenthesis'), ans:tr('Pas encore de résultat','No result yet'), inf:tr('Résultat hors limites','Result out of range') }[e.message]; res.textContent = m===undefined ? tr('Expression non comprise','Expression not understood') : m; return null; } };
+    const drawHist = () => { $('calcHist').innerHTML = hist.map((h,k)=>`<div data-h="${k}" title="${tr('Reprendre ce résultat','Reuse this result')}"><span>${h.e.replace(/</g,'&lt;')}</span><b>${fmt(h.v)}</b></div>`).join(''); };
+    P.addEventListener('click', ev => { const b = ev.target.closest('[data-k],[data-m],[data-h]'); if(!b) return;
+      if(b.dataset.h!==undefined){ inp.value += fmt(hist[+b.dataset.h].v); inp.focus(); return; }
+      if(b.dataset.m){ if(b.dataset.m==='+'){ const v = doEval(); if(v!==null) mem += v; } else inp.value += fmt(mem); return; }
+      const k = b.dataset.k; if(k==='C'){ inp.value = ''; res.textContent = ''; } else if(k==='B') inp.value = inp.value.slice(0,-1); else if(k==='=') doEval(); else inp.value += k; inp.focus(); });
+    inp.addEventListener('keydown', ev => { ev.stopPropagation(); if(ev.key==='Enter'){ ev.preventDefault(); doEval(); } if(ev.key==='Escape') close(); });
+    $('calcClose').addEventListener('click', close);
+    const FM = $('calcForms');
+    FM.innerHTML = FORMS.map(f=>`<div class="cc-f" data-f="${f.id}"><b>${f.t()}</b><div class="ff">${f.f()}</div>${f.fields.map(x=>`<label>${x[1]()}<input type="text" inputmode="decimal" data-v="${x[0]}"></label>`).join('')}<div class="out"></div></div>`).join('');
+    FM.addEventListener('input', ev => { const card = ev.target.closest('.cc-f'); if(!card) return; const f = FORMS.find(x=>x.id===card.dataset.f), v = {}; let ok = true;
+      card.querySelectorAll('input').forEach(e=>{ const n = parseFloat(String(e.value).replace(',','.')); if(!isFinite(n)) ok = false; v[e.dataset.v] = n; });
+      const out = card.querySelector('.out'); if(!ok){ out.textContent = ''; return; }
+      try { out.textContent = '= ' + f.run(v); } catch(e){ out.textContent = e.message==='div0' ? tr('Division par zéro','Division by zero') : e.message==='cf' ? tr('Le flux mensuel doit être positif','Monthly cash flow must be positive') : tr('Valeurs non valides','Invalid values'); } });
+  }
+  function open(){ build(); $('calcPanel').classList.add('open'); setTimeout(()=>$('calcIn')?.focus(), 30); }
+  function close(){ $('calcPanel').classList.remove('open'); }
+  const WATCH = ['miniGamesModal','quizModal','logGameModal','dgModal','rigModal','cardGameModal','seiGameModal'];
+  const visible = id => { const e = $(id); if(!e) return false; return e.classList.contains('open') || (e.style && e.style.display && e.style.display!=='none'); };
+  const inGame = () => { const m = $('menu'), e = $('endScreen'); return !!(m && m.classList.contains('hidden') && !(e && e.style.display && e.style.display!=='none') && typeof LABOPT!=='undefined' && LABOPT.calc !== false && typeof G!=='undefined' && G && G.mode); };   // V5.97 : en partie, la calculatrice est une option (case « Calculatrice » des options de partie)
+  function sync(){ const on = WATCH.some(visible) || inGame(); $('calcFab').classList.toggle('show', on); if(!on) close(); }
+  $('calcFab').addEventListener('click', () => { $('calcPanel').classList.contains('open') ? close() : open(); });
+  const mo = new MutationObserver(sync); WATCH.concat(['menu','endScreen']).forEach(id => { const e = $(id); if(e) mo.observe(e, { attributes:true, attributeFilter:['class','style'] }); });
+  sync();
+  window.__calc = { evalExpr: calcEval, open, close, sync, get visible(){ return $('calcFab').classList.contains('show'); } };
+})();
+</script>
+
 </body>
 </html>
