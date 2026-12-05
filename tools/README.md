@@ -849,3 +849,14 @@ Bouton « Incertitude krigée » : croise le volume 3D et la géostatistique exi
 Limite assumée : seule la face supérieure est teintée, pas les parois ; le krigeage est celui du toit du premier réservoir, pas couche par couche.
 
 Test : `incertitude_krigee_volume.js` (image différente avec le bouton, retour exact sans, face plus grise, géologie intacte, zéro appel à `Math.random`).
+
+## V5.95 : séquences fluvial et récif cohérentes en âge, krigeage par couche sur les parois
+
+Refonte demandée par Guy (elle change les cartes du bassin récifal ; le fluvial garde ses empreintes de test). La cause des 7 inversions chronologiques restantes était structurelle : certains pools ne contenaient aucune combinaison compatible avec la séquence de rôles (par exemple une roche-mère du Dévonien au-dessus d'évaporites plus récentes). `buildColumn` retombait alors sur le pool entier (`okAge` vide). Ajouts, sans table d'âge propre pour que le nom donne l'étage grossier comme les formations voisines :
+- fluvial : `fl_windsor` (évaporites du Mississippien, sel mobile) sous la roche-mère carbonifère ;
+- récif : `rf_salina` (évaporites du Silurien, table d'âge 433 à 419 Ma) sous la roche-mère du Dévonien, `rf_calc_jur` (calcaires du Jurassique) entre un réservoir jurassique et sa roche-mère, `rf_marne_trias` (marnes du Trias) au-dessus de la barrière du Capitan.
+Une première tentative avec des âges précis (165 Ma) a recréé des inversions parce que les formations jurassiques voisines sont datées de façon grossière (201 Ma) : l'âge d'une nouvelle couche doit rester au même grain que les autres.
+
+Résultat : `age_couches` n'a plus aucune paire connue (KNOWN_PAIRS vide). Empreintes redéfinies, mesurées après le changement : `echelle_blocs` reef 1377138503 vers -1794061320, `systemes_superposes` reef 4040187228 vers 3532131561. Fluvial, Paris, rift et les autres : inchangés.
+
+Krigeage par couche : le bouton « Incertitude krigée » grise aussi les parois selon la confiance de chaque couche (confiance déduite de l'écart-type de krigeage de chaque toit dans `gsLayerModel`, ou 0,65 au moins après sismique 3D). Pas de krigeage supplémentaire : le volume montre ce que le modèle de couches sait déjà.

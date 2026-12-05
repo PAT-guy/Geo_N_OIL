@@ -1,13 +1,6 @@
 // Âge des couches (V5.73) : étage et fourchette en Ma sur le log de la fiche, l'info-bulle et la légende de la coupe ; chronologie des colonnes ; couches génériques sans étage = pas d'âge inventé.
 const { chromium } = require('playwright'); const path = require('path');
 const KNOWN_PAIRS = [
-  "fluvial fl_carb au-dessus de fl_zech",
-  "fluvial fl_statfjord au-dessus de fl_toarc",
-  "fluvial fl_carb au-dessus de fl_keuper",
-  "reef rf_dolo_t au-dessus de rf_marne_jur",
-  "reef rf_marne_sup au-dessus de rf_capitan",
-  "reef rf_calc_sup au-dessus de rf_capitan",
-  "reef rf_lagon au-dessus de rf_marne_jur"
 ];   // V5.87 : la génération choisit maintenant les couches de façon cohérente en âge (âge de la table ou du nom, avec garantie qu'une suite chronologique reste possible pour les couches plus profondes). 18 inversions en V5.84, 10 en V5.85, 7 maintenant. Les 7 restantes sont structurelles : les listes de couches du fluvial et du récif ne contiennent AUCUNE combinaison chronologique (par exemple un sel du Permien sous une roche-mère du Carbonifère exige de réordonner la séquence). Toute NOUVELLE inversion fait échouer le test   // V5.85 : 18 inversions avant, 10 maintenant. Les 10 restantes viennent du tirage indépendant des couches dans chaque famille (ex. charbon du Westphalien au-dessus du sel du Zechstein) : seul un tirage cohérent en âge les supprime, ce qui change les cartes. Toute NOUVELLE inversion fait échouer le test
 (async()=>{ let ko=0; const ok=(c,m)=>{ if(!c){ko++; console.log('ECHEC',m);} else console.log('ok',m); };
   const br=await chromium.launch(); const pg=await br.newPage({viewport:{width:1300,height:900}}); const errs=[]; pg.on('pageerror',e=>errs.push(e.message));

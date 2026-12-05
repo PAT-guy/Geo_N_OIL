@@ -1,4 +1,4 @@
-// V5.93 : croisement volume 3D et géostatistique. Le bouton « Incertitude krigée » grise la face supérieure là où le krigeage du toit (mesures du joueur seulement) en sait peu.
+// V5.93/V5.95 : croisement volume 3D et géostatistique. Le bouton « Incertitude krigée » grise la face supérieure (toit) et chaque couche des parois (confiance krigée par couche) là où le krigeage du toit (mesures du joueur seulement) en sait peu.
 // Image différente avec/sans, retour exact à l'image normale, face supérieure plus grise (saturation moyenne plus basse), géologie intacte, aucun appel au hasard, pas d'erreur.
 const { chromium } = require('playwright'); const path = require('path');
 (async()=>{ const br=await chromium.launch(); let ko=0; const ok=(c,m)=>{ if(!c){ko++; console.log('ECHEC',m);} else console.log('ok',m); }; const errs=[];
@@ -21,7 +21,7 @@ const { chromium } = require('playwright'); const path = require('path');
   ok(R.surf,'une surface krigée du toit existe (mesures du joueur)');
   ok(R.on && R.off,'le bouton bascule');
   ok(R.differ && R.back,'image différente avec, identique sans');
-  ok(R.satB < R.satA,'la face supérieure est plus grise ('+R.satA.toFixed(3)+' vers '+R.satB.toFixed(3)+')');
+  ok(R.satB < R.satA && (R.satA-R.satB) > 0.015,'face supérieure ET parois plus grises (baisse de saturation > 0,015 : le dessus seul donnait 0,005) ('+R.satA.toFixed(3)+' vers '+R.satB.toFixed(3)+')');
   ok(R.sameGeo,'la géologie n\'est pas touchée');
   ok(R.rng===0,'aucun tirage aléatoire');
   ok(errs.length===0,'aucune erreur JS '+errs.join('|'));

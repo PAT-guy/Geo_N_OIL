@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.93</title>
+<title>GeoExplorer V5.95</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -1887,6 +1887,7 @@ const BASIN_COLUMNS = {
       evaporite: [
         {id:'fl_keuper', name:TRN('Sel du Keuper','Keuper salt'), lith:TRN('Halite et anhydrite du Trias supérieur','Upper Triassic halite and anhydrite'), col:'#F0E8F8', light:'#f8f0ff', mobileSalt:true},
         {id:'fl_zech',   name:TRN('Évaporites du Zechstein','Zechstein evaporites'), lith:TRN('Anhydrite, halite et potasse du Permien supérieur','Upper Permian anhydrite, halite and potash'), col:'#E0C8E8', light:'#f0d8f8', mobileSalt:true},
+        {id:'fl_windsor', name:TRN('Évaporites du Mississippien','Mississippian evaporites'), lith:TRN('Halite et anhydrite de bassin du Carbonifère inférieur (type Windsor)','Lower Carboniferous basin halite and anhydrite (Windsor type)'), col:'#E8D0F0', light:'#f4e0fc', mobileSalt:true},
       ],
       basement: [
         {id:'fl_socle', name:TRN('Socle hercynien','Variscan basement'), lith:TRN('Granite et gneiss','Granite and gneiss'), col:'#2D1B00', light:'#4a3010'},
@@ -1908,6 +1909,7 @@ const BASIN_COLUMNS = {
       neutral_top: [
         {id:'rf_calc_sup', name:TRN('Calcaires du Carbonifère','Carboniferous limestones'), lith:TRN('Calcaires de plate-forme, non réservoir','Platform limestones, non-reservoir'), col:'#C8C4A0', light:'#e0dcc0'},
         {id:'rf_marne_sup', name:TRN('Marnes du Mississippien','Mississippian marls'), lith:TRN('Marnes grises peu perméables','Low-permeability grey marls'), col:'#6a7a60', light:'#8a9a80'},
+        {id:'rf_marne_trias', name:TRN('Marnes du Trias','Triassic marls'), lith:TRN('Marnes et argiles dolomitiques peu perméables','Low-permeability dolomitic marls and clays'), col:'#8a7a68', light:'#a89a88'},
       ],
       seal: [
         {id:'rf_anhydrite', name:'Anhydrite', lith:TRN('Sulfate de calcium massif, couverture de plate-forme','Massive calcium sulphate, platform seal'), col:'#D8B8D8', light:'#ead0ea'},
@@ -1921,6 +1923,7 @@ const BASIN_COLUMNS = {
       neutral_mid: [
         {id:'rf_lagon', name:TRN('Carbonates de lagon','Lagoon carbonates'), lith:TRN('Mudstone et wackestone de lagon, très faible porosité','Lagoon mudstone and wackestone, very low porosity'), col:'#909060', light:'#b0b070'},
         {id:'rf_dolo_t', name:TRN('Dolomie compacte','Tight dolomite'), lith:TRN('Dolomie fine non poreuse','Non-porous fine dolomite'), col:'#787868', light:'#989880'},
+        {id:'rf_calc_jur', name:TRN('Calcaires micritiques du Jurassique','Jurassic micritic limestones'), lith:TRN('Calcaires fins de plate-forme, non réservoir','Fine platform limestones, non-reservoir'), col:'#B8B498', light:'#d0ccb0'},
       ],
       source: [
         {id:'rf_duvernay', name:TRN('Schistes noirs du Dévonien','Devonian black shales'), lith:TRN('Schiste noir marin riche en matière organique, type II','Organic-rich marine black shale, type II'), col:'#1a1a2e', light:'#2a2a4e'},
@@ -1929,6 +1932,7 @@ const BASIN_COLUMNS = {
       evaporite: [
         {id:'rf_sel', name:TRN('Sel de plate-forme','Platform salt'), lith:TRN('Halite et anhydrite de bassin évaporitique','Evaporitic basin halite and anhydrite'), col:'#F0E8F8', light:'#f8f0ff', mobileSalt:true},
         {id:'rf_evap', name:TRN('Évaporites','Evaporites'), lith:TRN('Anhydrite et gypse de sabkha','Sabkha anhydrite and gypsum'), col:'#E0C8E8', light:'#f0d8f8'},
+        {id:'rf_salina', name:TRN('Évaporites du Silurien','Silurian evaporites'), lith:TRN('Halite et anhydrite de bassin intracratonique (type Salina)','Intracratonic basin halite and anhydrite (Salina type)'), col:'#E8D0F0', light:'#f4e0fc'},
       ],
       basement: [
         {id:'rf_socle', name:TRN('Socle précambrien','Precambrian basement'), lith:TRN('Granite et gneiss','Granite and gneiss'), col:'#2D1B00', light:'#4a3010'},
@@ -9923,6 +9927,7 @@ const STRAT_AGE_BY_ID = {   // formations nommées : étage et fourchette en Ma
   ns_kimm:[157,152,'Kimméridgien','Kimmeridgian'], ns_draupne:[157,145,'Jurassique supérieur','Late Jurassic'], ns_brent:[174,166,'Jurassique moyen','Middle Jurassic'], ns_fulmar:[163,152,'Jurassique supérieur','Late Jurassic'], ns_dunlin:[199,174,'Jurassique inférieur','Early Jurassic'], ns_drake:[191,183,'Jurassique inférieur (Pliensbachien-Toarcien)','Early Jurassic (Pliensbachian-Toarcian)'], ns_statfjord:[210,199,'Trias supérieur-Jurassique inférieur','Late Triassic-Early Jurassic'], ns_skagerrak:[247,201,'Trias','Triassic'], ns_cenozoic:[66,0,'Cénozoïque','Cenozoic'], ns_glacio:[2.6,0,'Quaternaire','Quaternary'], ns_socle:[490,390,'Socle calédonien','Caledonian basement'],
   aq_landes:[5.3,0,'Plio-Quaternaire','Plio-Quaternary'], aq_calc_tert:[56,23,'Éocène-Oligocène','Eocene-Oligocene'], aq_keuper:[237,201,'Trias supérieur (Keuper)','Late Triassic (Keuper)'], aq_keuper_mix:[237,201,'Trias supérieur (Keuper)','Late Triassic (Keuper)'], aq_socle:[360,300,'Socle hercynien','Hercynian basement'],
   fl_loess:[2.6,0,'Quaternaire','Quaternary'], fl_keup_arg:[237,201,'Trias supérieur (Keuper)','Late Triassic (Keuper)'], fl_statfjord:[210,199,'Trias supérieur-Jurassique inférieur','Late Triassic-Early Jurassic'], fl_toarc:[183,174,'Toarcien','Toarcian'], fl_keuper:[237,201,'Trias supérieur (Keuper)','Late Triassic (Keuper)'], fl_socle:[360,300,'Socle hercynien','Hercynian basement'],
+  rf_salina:[433,419,'Silurien','Silurian'],
   rf_glac:[2.6,0,'Quaternaire','Quaternary'], rf_marne_sup:[359,323,'Mississippien','Mississippian'], rf_shale_ireton:[383,372,'Dévonien supérieur (Frasnien)','Late Devonian (Frasnian)'], rf_lagon:[393,372,'Dévonien','Devonian'], rf_dolo_t:[393,372,'Dévonien','Devonian'], rf_sel:[393,383,'Dévonien moyen','Middle Devonian'], rf_evap:[393,383,'Dévonien moyen','Middle Devonian'],
   gc_pleisto:[2.6,0.012,'Pléistocène','Pleistocene'], gc_holo:[0.012,0,'Holocène','Holocene'], gc_plio:[5.3,2.6,'Pliocène','Pliocene'], gc_plio2:[5.3,2.6,'Pliocène','Pliocene'], gc_olig_shale:[23,20,'Miocène inférieur (Aquitanien)','Early Miocene (Aquitanian)'], gc_austin:[89,83,'Crétacé supérieur (Coniacien-Santonien)','Late Cretaceous (Coniacian-Santonian)'], gc_smackover:[163,157,'Oxfordien','Oxfordian'], gc_smack_ls:[163,157,'Oxfordien','Oxfordian'], gc_haynesville:[157,152,'Kimméridgien','Kimmeridgian'], gc_eagleford:[94,90,'Crétacé supérieur (Cénomanien-Turonien)','Late Cretaceous (Cenomanian-Turonian)'], gc_louann:[166,163,'Jurassique moyen (Callovien)','Middle Jurassic (Callovian)'], gc_norphlet:[163,157,'Oxfordien','Oxfordian'], gc_socle:[539,250,'Socle de rift (antérieur à l\'ouverture triasique)','Rift basement (older than the Triassic opening)'],
   h2_alluv:[0.012,0,'Holocène','Holocene'], h2_silt:[1000,539,'Néoprotérozoïque','Neoproterozoic'], h2_gres:[1000,539,'Néoprotérozoïque','Neoproterozoic'], h2_argil:[2500,539,'Protérozoïque','Proterozoic'], h2_dolo:[2500,539,'Protérozoïque','Proterozoic'], he_karoo:[300,180,'Carbonifère-Jurassique (Karoo)','Carboniferous-Jurassic (Karoo)'], he_silt:[539,252,'Paléozoïque','Paleozoic'], he_granite:[3000,2500,'Archéen','Archean'], he_gneiss:[3500,2500,'Archéen','Archean'], he_craton:[3500,2500,'Archéen','Archean'],
@@ -14476,7 +14481,7 @@ details.fold > summary::-webkit-details-marker{ display:none; }
       for(let s0=0;s0<n;s0++){ const t0 = w.from + s0*len/n, t1 = w.from + (s0+1)*len/n, p0 = pt(t0), p1 = pt(t1), pm = pt((t0+t1)/2);
         for(let k=0;k<V.nL;k++){ const A0 = volAt(M,V,k,p0[0],p0[1]).top, A1 = volAt(M,V,k,p1[0],p1[1]).top, B0 = volBase(M,V,k,p0[0],p0[1]), B1 = volBase(M,V,k,p1[0],p1[1]);
           if(Math.max(B0,B1) <= V.dTop || Math.min(A0,A1) >= V.dBot) continue; const at = volAt(M,V,k,pm[0],pm[1]), role = V.names[k] ? V.names[k].role : null;
-          faces.push({ q:[pr(p0[0],p0[1],G3.zD(A0)), pr(p1[0],p1[1],G3.zD(A1)), pr(p1[0],p1[1],G3.zD(B1)), pr(p0[0],p0[1],G3.zD(B0))], col:(Zs.film && role==='source') ? mixHex(volCol(at.col, role), '#e0562a', 0.7*Math.min(1, Zs.film.raw/0.3)) : volCol(at.col, role), al:alphaOf(role, at.conf), wall:true, d:0, k }); } } });
+          faces.push({ q:[pr(p0[0],p0[1],G3.zD(A0)), pr(p1[0],p1[1],G3.zD(A1)), pr(p1[0],p1[1],G3.zD(B1)), pr(p0[0],p0[1],G3.zD(B0))], col:(() => { let c0 = (Zs.film && role==='source') ? mixHex(volCol(at.col, role), '#e0562a', 0.7*Math.min(1, Zs.film.raw/0.3)) : volCol(at.col, role); if(Zs.krig) c0 = mixHex(c0, '#8a8f98', 0.75*(1 - Math.max(0, Math.min(1, at.conf)))); return c0; })(), al:alphaOf(role, at.conf), wall:true, d:0, k }); } } });
     // la face supérieure d'abord (elle est derrière les parois vues de côté), puis les parois ; les parois sont dessinées de l'arrière vers l'avant
     const tops = faces.filter(f=>f.top), wl = faces.filter(f=>f.wall); wl.forEach(f=>{ f.d = (f.q[0].d+f.q[1].d+f.q[2].d+f.q[3].d)/4; }); wl.sort((u,v)=>v.d-u.d);
     const fillQ = f => { g.globalAlpha = f.al; g.fillStyle = f.col; g.strokeStyle = f.col; g.lineWidth = 0.6; g.beginPath(); g.moveTo(f.q[0].sx,f.q[0].sy); for(let k=1;k<4;k++) g.lineTo(f.q[k].sx,f.q[k].sy); g.closePath(); g.fill(); g.stroke(); };
@@ -14519,7 +14524,7 @@ details.fold > summary::-webkit-details-marker{ display:none; }
       g.font = 'bold 13px sans-serif'; const cw = g.measureText(cap).width + 16; g.fillStyle = 'rgba(255,255,255,0.92)'; g.fillRect(10, 10, cw, 26); g.strokeStyle = '#111'; g.lineWidth = 1; g.strokeRect(10, 10, cw, 26); g.fillStyle = '#111'; g.fillText(cap, 18, 28); }
     if(Zs.sharpA){ const sa = Zs.sharpA, cap = sa.raw < 0.5 ? TR('Avant la sismique 3D : couches floues, toits non calés','Before the 3D seismic: blurred layers, uncalibrated tops') : TR('Après la sismique 3D : toit du réservoir calé (± 35 m), couches plus nettes','After the 3D seismic: reservoir top calibrated (± 35 m), sharper layers');
       g.font = 'bold 13px sans-serif'; const cw = g.measureText(cap).width + 16; g.fillStyle = 'rgba(255,255,255,0.92)'; g.fillRect(10, 10, cw, 26); g.strokeStyle = '#111'; g.lineWidth = 1; g.strokeRect(10, 10, cw, 26); g.fillStyle = '#111'; g.fillText(cap, 18, 28); }
-    if(KU){ const cx = Math.round((M.rect.x0+M.rect.x1)/2), cy = Math.round((M.rect.y0+M.rect.y1)/2), bc = byXY(cx,cy); let t = TR('Gris = toit du réservoir peu connu (krigeage de vos mesures)','Grey = reservoir top poorly known (kriging of your measures)');
+    if(KU){ const cx = Math.round((M.rect.x0+M.rect.x1)/2), cy = Math.round((M.rect.y0+M.rect.y1)/2), bc = byXY(cx,cy); let t = TR('Gris = peu connu : toit du réservoir sur le dessus, chaque couche sur les parois (krigeage de vos mesures)','Grey = poorly known: reservoir top on the surface, each layer on the walls (kriging of your measures)');
       if(bc && !KU.own[bc.id]) t += ' · ' + TR('centre de la zone : ','zone centre: ') + gsRangeText(KU.m[bc.id], KU.sd[bc.id], { unit:' m' });
       g.font = 'bold 13px sans-serif'; const cw = g.measureText(t).width + 16, cy0 = Zs.sharpA ? 42 : 10; g.fillStyle = 'rgba(255,255,255,0.92)'; g.fillRect(10, cy0, cw, 26); g.strokeStyle = '#111'; g.lineWidth = 1; g.strokeRect(10, cy0, cw, 26); g.fillStyle = '#111'; g.fillText(t, 18, cy0+18); }
     M._W = W; M._H = H; M._vol = { ztop:G3.ztop, faces:faces.length };
