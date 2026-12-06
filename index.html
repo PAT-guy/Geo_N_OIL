@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.109</title>
+<title>GeoExplorer V5.110</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -14742,16 +14742,16 @@ details.fold > summary::-webkit-details-marker{ display:none; }
 })();
 </script>
 <style>
-#seiGameModal{position:fixed;inset:0;z-index:1200;background:var(--bg);display:none;flex-direction:column;align-items:center;overflow-y:auto;padding:14px 12px max(14px, env(safe-area-inset-bottom));}
+#seiGameModal{position:fixed;inset:0;z-index:1200;background:var(--bg);display:none;flex-direction:column;align-items:center;overflow-y:auto;padding:14px 12px max(84px, env(safe-area-inset-bottom));}
 #seiGameModal.open{display:flex;}
 .sei-body{width:100%;max-width:560px;display:flex;flex-direction:column;gap:8px;margin-top:6px;}
-.sei-wrap{border:1px solid var(--line);border-radius:8px;background:var(--panel2);padding:4px;touch-action:manipulation;}
+.sei-wrap{border:1px solid var(--line);border-radius:12px;background:var(--panel2);padding:4px;touch-action:manipulation;box-shadow:0 1px 0 rgba(0,0,0,.04),0 6px 18px rgba(60,40,10,.06);}
 .sei-wrap svg{width:100%;height:auto;display:block;cursor:crosshair;}
-.sei-q{font-size:13px;line-height:1.5;padding:8px 11px;border:1px solid var(--line);border-radius:10px;background:var(--panel);}
-.sei-fb{font-size:12.5px;line-height:1.5;padding:8px 11px;border-radius:10px;display:none;}
-.sei-fb.show{display:block;} .sei-fb.ok{background:color-mix(in srgb,var(--green) 14%,var(--panel));} .sei-fb.ko{background:color-mix(in srgb,var(--red) 12%,var(--panel));}
+.sei-q{font-size:14px;line-height:1.5;padding:12px 14px;border:1px solid var(--line);border-left:4px solid var(--amber);border-radius:12px;background:var(--panel2);box-shadow:0 1px 0 rgba(0,0,0,.04),0 6px 18px rgba(60,40,10,.06);} .sei-q .qz-ask{font-size:15px;}
+.sei-fb{font-size:13.5px;line-height:1.55;padding:12px 14px;border-radius:12px;border:1px solid var(--line);border-left:4px solid var(--line-strong);display:none;}
+.sei-fb.show{display:block;} .sei-fb.ok{background:color-mix(in srgb,var(--green) 10%,var(--panel2));border-left-color:var(--green);} .sei-fb.ko{background:color-mix(in srgb,var(--red) 8%,var(--panel2));border-left-color:var(--red);}
 .sei-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;}
-.sei-foot button{min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--text);background:var(--text);color:var(--bg);font-size:13px;cursor:pointer;}
+.sei-foot button{min-height:46px;padding:8px 20px;font-weight:600;border-radius:10px;border:1px solid var(--text);background:var(--text);color:var(--bg);font-size:13px;cursor:pointer;}
 .sei-hint{font-size:12.5px;color:var(--muted);line-height:1.5;}
 </style>
 <div id="seiGameModal" role="dialog" aria-modal="true" aria-label="Interpréter une coupe sismique">
@@ -14759,6 +14759,7 @@ details.fold > summary::-webkit-details-marker{ display:none; }
     <div class="qz-title">📡 Interpréter une coupe sismique</div>
     <button class="cg-close" id="seiClose">✕ Fermer</button>
   </div>
+  <div class="qz-progress" style="max-width:560px;"><i id="seiBar"></i></div>
   <div class="sei-body">
     <div class="sei-q" id="seiQ"></div>
     <div class="sei-wrap" id="seiWrap"></div>
@@ -14851,13 +14852,13 @@ details.fold > summary::-webkit-details-marker{ display:none; }
   }
   function question(){
     const R = rounds[ri], kind = qi===0 ? 'h' : 'f'; cur = { kind }; answered = false;
-    document.getElementById('seiQ').innerHTML = kind==='h'
-      ? `${TR(`Le puits (colonne `,`The well (column `)}${R.tieCol+1}${TR(`) recoupe le `,`) crosses the `)}<b>${TR(`toit du réservoir à `,`reservoir top at `)}${f0(R.tieZ/10)*10} m</b>${TR(`. Suivez ce même réflecteur jusqu'à la colonne `,`. Follow this same reflector to column `)}<b>${R.tgtCol+1}</b>${TR(` (marquée « Cible ») et touchez sa profondeur. `,` (marked “Target”) and tap its depth. `)}${(R.tieCol<=R.gap)!==(R.tgtCol<=R.gap) ? TR('Une faille les sépare.','A fault separates them.') : TR('Aucune faille entre les deux.','No fault between the two.')}`
-      : `${TR(`Coupe `,`Section `)}${ri+1}${TR(` : où passe la `,` : where does the `)}<b>${TR(`faille`,`fault`)}</b>${TR(` ? Touchez l'intervalle entre deux colonnes où tous les réflecteurs sautent d'un coup.`,` ? Tap the interval between two columns where all the reflectors jump at once.`)}`;
+    const longH = `${TR(`Le puits (colonne `,`The well (column `)}${R.tieCol+1}${TR(`) recoupe le `,`) crosses the `)}<b>${TR(`toit du réservoir à `,`reservoir top at `)}${f0(R.tieZ/10)*10} m</b>${TR(`. Suivez ce même réflecteur jusqu'à la colonne `,`. Follow this same reflector to column `)}<b>${R.tgtCol+1}</b>${TR(` (marquée « Cible ») et touchez sa profondeur. `,` (marked “Target”) and tap its depth. `)}${(R.tieCol<=R.gap)!==(R.tgtCol<=R.gap) ? TR('Une faille les sépare.','A fault separates them.') : TR('Aucune faille entre les deux.','No fault between the two.')}`, longF = `${TR(`Coupe `,`Section `)}${ri+1}${TR(` : où passe la `,` : where does the `)}<b>${TR(`faille`,`fault`)}</b>${TR(` ? Touchez l'intervalle entre deux colonnes où tous les réflecteurs sautent d'un coup.`,` ? Tap the interval between two columns where all the reflectors jump at once.`)}`;
+    const shortH = `${TR('Suivez le toit du réservoir du puits jusqu\'à la colonne ','Follow the reservoir top from the well to column ')}<b>${R.tgtCol+1}</b>${TR(' et touchez sa profondeur.',' and tap its depth.')}`, shortF = `${TR('Où passe la ','Where does the ')}<b>${TR('faille','fault')}</b>${TR(' ? Touchez l\'intervalle entre deux colonnes.',' ? Tap the interval between two columns.')}`;
+    document.getElementById('seiQ').innerHTML = `<span class="qz-kind">${kind==='h' ? TR('Suivre un réflecteur','Follow a reflector') : TR('Repérer la faille','Spot the fault')}</span><div class="qz-ask">${tip('sei-'+kind, kind==='h' ? shortH : shortF, kind==='h' ? longH : longF)}</div>`;
     document.getElementById('seiWrap').innerHTML = draw(R, false, null);
     const fb = document.getElementById('seiFb'); fb.className = 'sei-fb'; fb.innerHTML = '';
     document.getElementById('seiNext').style.display = 'none';
-    document.getElementById('seiScore').textContent = `Question ${ri*2+qi+1}/${rounds.length*2} · score ${score}/${asked}`;
+    document.getElementById('seiScore').textContent = `Question ${ri*2+qi+1}/${rounds.length*2} · score ${score}/${asked}`; document.getElementById('seiBar').style.width = Math.round(100*(ri*2+qi)/(rounds.length*2)) + '%';
     document.getElementById('seiSvg').addEventListener('click', onTap);
   }
   function judge(R, kind, x, y){
@@ -14890,7 +14891,8 @@ details.fold > summary::-webkit-details-marker{ display:none; }
   function finish(){
     const n = rounds.length*2, key = 'geoexplorer_quiz_best_sei'; let prev = null; try { prev = JSON.parse(localStorage.getItem(key)||'null'); } catch(e){}
     const record = !prev || score > prev.s; if(record){ try { localStorage.setItem(key, JSON.stringify({s:score, n})); } catch(e){} }
-    document.getElementById('seiQ').innerHTML = `<b style="font-size:16px;">${TR(`Manche terminée : `,`Round finished: `)}${score}/${n}</b><br>${score>=n-1 ? TR('Vous lisez une coupe comme un interprète.','You read a section like an interpreter.') : score>=n/2 ? TR('Correct. Reprenez la faille : le décalage commun à tous les réflecteurs est le signe qui ne trompe pas.','Correct. Go back over the fault: the offset common to all reflectors is the sign that never lies.') : TR('À retravailler : suivez toujours un seul réflecteur, de proche en proche, et repérez d\'abord le saut franc avant de lire les profondeurs.','Needs work: always follow a single reflector, step by step, and spot the clear jump first before reading the depths.')}<br>${TR(`Meilleur score : `,`Best score: `)}<b>${record ? score : prev.s}/${record ? n : prev.n}</b>${record?TR(' (nouveau record)',' (new record)'):''}`;
+    document.getElementById('seiBar').style.width = '100%';
+    document.getElementById('seiQ').innerHTML = mgResultHtml({ score, max:n, verdict: score>=n-1 ? TR('Vous lisez une coupe comme un interprète.','You read a section like an interpreter.') : score>=n/2 ? TR('Correct. Reprenez la faille : le décalage commun à tous les réflecteurs est le signe qui ne trompe pas.','Correct. Go back over the fault: the offset common to all reflectors is the sign that never lies.') : TR('À retravailler : suivez toujours un seul réflecteur, de proche en proche, et repérez d\'abord le saut franc avant de lire les profondeurs.','Needs work: always follow a single reflector, step by step, and spot the clear jump first before reading the depths.'), kicker:TR('Manche terminée','Round finished'), best: (record ? score : prev.s)+'/'+(record ? n : prev.n), record });
     document.getElementById('seiWrap').innerHTML = ''; const fb = document.getElementById('seiFb'); fb.className = 'sei-fb';
     const nx = document.getElementById('seiNext'); nx.style.display = ''; nx.textContent = TR('↻ Rejouer (nouvelles coupes)','↻ Play again (new sections)'); nx.onclick = open;
     document.getElementById('seiScore').textContent = TR(`Score final ${score}/${n}`,`Final score ${score}/${n}`); if(typeof quickRefresh==='function') quickRefresh();
@@ -14908,7 +14910,7 @@ details.fold > summary::-webkit-details-marker{ display:none; }
 })();
 </script>
 <style>
-#gsGameModal{position:fixed;inset:0;z-index:1200;background:var(--bg);display:none;flex-direction:column;align-items:center;overflow-y:auto;padding:14px 12px max(14px, env(safe-area-inset-bottom));}
+#gsGameModal{position:fixed;inset:0;z-index:1200;background:var(--bg);display:none;flex-direction:column;align-items:center;overflow-y:auto;padding:14px 12px max(84px, env(safe-area-inset-bottom));}
 #gsGameModal.open{display:flex;}
 .gs-body{width:100%;max-width:560px;display:flex;flex-direction:column;gap:8px;margin-top:6px;}
 .gs-q{font-size:13px;line-height:1.5;padding:8px 11px;border:1px solid var(--line);border-radius:10px;background:var(--panel);}
