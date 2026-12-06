@@ -23,6 +23,15 @@ const { chromium } = require('playwright'); const path = require('path');
     ok(!R.scrollX, w+' : pas de défilement horizontal');
     ok(R.tapH >= 40 && R.nextShown && R.nextH >= 44, w+' : cibles tactiles >= 40 px (min '+Math.round(R.tapH)+', suite '+Math.round(R.nextH)+')');
     ok(R.result && R.barEnd==='100%', w+' : bilan commun et barre à 100 %');
+    const G = await pg.evaluate(async()=>{ const o = {}; const wait = ms=>new Promise(r=>setTimeout(r,ms)); document.getElementById('seiGameModal').classList.remove('open'); document.getElementById('gsOpenBtn').click(); await wait(300);
+      const m = document.getElementById('gsGameModal'); o.open = m.classList.contains('open'); o.bar = !!document.getElementById('gsBar'); o.chip = !!m.querySelector('.gs-q .qz-kind'); o.tip = !!m.querySelector('.gs-q .tip-b'); o.visibleLen = (m.querySelector('.gs-q .tip-s')||{textContent:''}).textContent.length;
+      o.scrollX = document.documentElement.scrollWidth > innerWidth + 1 || m.scrollWidth > m.clientWidth + 1; o.actH = document.getElementById('gsAct').getBoundingClientRect().height; o.tapH = Math.min(...[...m.querySelectorAll('.gs-q .tip-b, #gsClose')].map(b=>b.getBoundingClientRect().height));
+      for(let i=0;i<7;i++){ document.getElementById('gsAct').click(); await wait(60); if(m.querySelector('.mg-res')) break; }
+      o.result = !!m.querySelector('.mg-res .qz-big'); o.barEnd = document.getElementById('gsBar').style.width; return o; });
+    console.log(w, 'variogramme', JSON.stringify(G));
+    ok(G.open && G.bar && G.chip && G.tip && G.visibleLen <= 120, w+' variogramme : barre, puce, question courte dépliable ('+G.visibleLen+' caractères)');
+    ok(!G.scrollX && G.tapH >= 40 && G.actH >= 44, w+' variogramme : pas de débordement, cibles tactiles (min '+Math.round(G.tapH)+', bouton '+Math.round(G.actH)+')');
+    ok(G.result && G.barEnd==='100%', w+' variogramme : bilan commun et barre à 100 %');
     await pg.close(); }
   ok(errs.length===0, 'aucune erreur JS '+errs.join('|'));
   await br.close(); console.log(ko?'ECHECS: '+ko:'TOUT OK'); process.exit(ko?1:0); })();
