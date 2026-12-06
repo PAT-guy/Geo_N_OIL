@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.108</title>
+<title>GeoExplorer V5.109</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -3094,6 +3094,8 @@ function chanHtml(b){
   return `<div class="ps-section">${reef ? TR('Faciès récifal','Reef facies') : TR('Faciès de chenal','Channel facies')}</div>` + infoRow(TR(`Réservoir ${nm}`,`${nm[0].toUpperCase()+nm.slice(1)} reservoir`), chanLabel(c.est, b.chan.style)) +
     fold(TR('Pourquoi la qualité saute d\'un bloc à l\'autre','Why quality jumps from block to block'), `<div style="font-size:12.5px;color:var(--muted);margin:0 0 4px;">${reef ? TR(`Teneur en réservoir de récif estimée ${Math.round(c.est*100)} % (± ${Math.round(c.sd*165)} points environ). Le réservoir est concentré dans des constructions récifales isolées, au bord raide, entourées de lagon ou de sédiment fin pauvre : un bloc voisin d'un récif productif peut être sec. La sismique 3D sur une zone dessine les constructions.`,`Estimated reef reservoir content ${Math.round(c.est*100)} % (± about ${Math.round(c.sd*165)} points). The reservoir is concentrated in isolated reef buildups with steep margins, surrounded by poor lagoon or fine sediment: a block next to a productive reef can be dry. 3D seismic over a zone draws the buildups.`) : TR(`Teneur en sable estimée ${Math.round(c.est*100)} % (± ${Math.round(c.sd*165)} points environ). Le sable est rangé en ${b.chan.style==='deltaic'?'chenaux distributaires et barres d\'embouchure':'chenaux sinueux'} : la qualité du réservoir peut changer brusquement d'un bloc au suivant, et l'interpolation entre deux mesures est moins fiable ici qu'ailleurs. La sismique 3D sur une zone cartographie les corps de sable.`,`Estimated sand content ${Math.round(c.est*100)} % (± about ${Math.round(c.sd*165)} points). The sand is arranged in ${b.chan.style==='deltaic'?'distributary channels and mouth bars':'sinuous channels'}: reservoir quality can change abruptly from one block to the next, and interpolation between two measurements is less reliable here than elsewhere. 3D seismic over a zone maps the sand bodies.`)}</div>`);
 }
+// V5.109 : bilan commun des mini-jeux (grand score, verdict, meilleur score, record)
+const mgResultHtml = ({score, max, verdict, kicker, best, record}) => `<div class="mg-res"><span class="qz-kind">${kicker}</span><div class="qz-big"><b>${score}</b><span>/ ${max}</span></div><div class="mg-verdict">${verdict}</div><div class="mg-best">${TR('Meilleur score','Best score')} : <b>${best || TR('aucun pour l\'instant','none yet')}</b>${record ? ` <span class="mg-rec">${TR('nouveau record','new record')}</span>` : ''}</div></div>`;
 // V5.101 : texte replié par défaut. tip(id, court, long) : une ligne qui suffit pour décider, le détail s'ouvre en touchant la ligne (chevron visible). L'état ouvert/fermé est mémorisé par identifiant, pas par texte.
 const TIP_OPEN = new Set();
 const tip = (id, short, long) => !long ? `<div class="tip-s">${short}</div>` : `<div class="tip${TIP_OPEN.has(id)?' open':''}" data-tip="${id}"><button type="button" class="tip-b" aria-expanded="${TIP_OPEN.has(id)}" onclick="tipToggle(this)"><span class="tip-s">${short}</span><span class="tip-c" aria-hidden="true">⌄</span></button><div class="tip-l">${long}</div></div>`;
@@ -11705,6 +11707,9 @@ function _doStartGame(){
 .qz-footer .qz-pill{flex:none;}
 .qz-big{display:flex;align-items:baseline;gap:8px;margin:2px 0 6px;} .qz-big b{font-family:var(--serif);font-size:44px;line-height:1;color:var(--amber);} .qz-big span{font-size:20px;color:var(--muted);font-family:var(--mono);}
 .qz-pill{font-size:12.5px;color:var(--muted);font-family:var(--mono);}
+/* V5.109 : gabarit de bilan commun aux mini-jeux */
+.mg-res .qz-kind{margin-bottom:6px;} .mg-res .mg-verdict{margin:6px 0 10px;line-height:1.55;} .mg-res .mg-best{font-size:12.5px;color:var(--muted);} .mg-res .mg-best b{color:var(--text);font-family:var(--mono);}
+.mg-res .mg-rec{color:var(--green);font-weight:600;}
 @media (max-width:520px){ .qz-title{font-size:17px;} .qz-question{padding:13px 14px;} .qz-facts{grid-template-columns:1fr 1fr;} .qz-fact b{font-size:13px;} .qz-ask{font-size:15px;} .qz-choice{font-size:13.5px;} }
 </style>
 <div id="quizModal">
@@ -13418,6 +13423,7 @@ function _doStartGame(){
     <div class="qz-title">📈 Lire un log</div>
     <button class="cg-close" id="lgmClose">✕ Fermer</button>
   </div>
+  <div class="qz-progress" style="max-width:980px;height:4px;margin:-4px 0 0;"><i id="lgmBar"></i></div>
   <div class="lgm-body">
     <div class="lgm-log" id="lgmLog"></div>
     <div class="lgm-q" id="lgmQ">
@@ -13658,6 +13664,7 @@ function _doStartGame(){
     const nb = document.getElementById('lgmNext'); nb.style.display = 'none';
     nb.textContent = (logIdx===rounds.length-1 && qIdx===R.qs.length-1) ? TR('Voir le résultat →','See the result →') : TR('Suite →','Next →');
     document.getElementById('lgmScore').textContent = `Question ${qNum()}/${qTotal()} · score ${score}/${asked}`;
+    document.getElementById('lgmBar').style.width = Math.round(100*(qNum()-1)/qTotal()) + '%';
     const ch = document.getElementById('lgmChoices');
     ch.classList.toggle('two', q.opts.length>=4 && q.opts.every(o=>String(o.t).length<=14));
     ch.innerHTML = q.opts.map((o,i)=>`<button class="qz-choice" data-k="${o.k}"><span class="qz-letter">${'ABCDEF'[i]}</span><span class="qz-ct">${o.t}</span></button>`).join('');
@@ -13688,7 +13695,8 @@ function _doStartGame(){
                   : ratio>=0.6  ? TR('Correct. Relisez les indices donnés après chaque erreur : ce sont ceux d\'un vrai log.','Correct. Re-read the clues given after each mistake: they are those of a real log.')
                   : TR('À retravailler. Commencez par le GR (argile ou non), puis la densité, puis la résistivité.','Needs work. Start with the GR (clay or not), then the density, then the resistivity.');
     document.getElementById('lgmLog').innerHTML = '';
-    document.getElementById('lgmQuestion').innerHTML = `<b style="font-size:16px;">${TR(`Manche terminée : `,`Round finished: `)}${score}/${n}</b><br><br>${verdict}<br><br>${TR(`Meilleur score : `,`Best score: `)}<b>${best ? best.s+'/'+best.n : TR('aucun pour l\'instant','none yet')}</b>${record?TR(' (nouveau record)',' (new record)'):''}`;
+    document.getElementById('lgmBar').style.width = '100%';
+    document.getElementById('lgmQuestion').innerHTML = mgResultHtml({ score, max:n, verdict, kicker:TR('Manche terminée','Round finished'), best: best ? best.s+'/'+best.n : null, record });
     document.getElementById('lgmChoices').innerHTML = TR('<button class="qz-choice" id="lgmAgain">↻ Rejouer une manche (nouveaux puits)</button>','<button class="qz-choice" id="lgmAgain">↻ Play another round (new wells)</button>');
     document.getElementById('lgmAgain').addEventListener('click', open);
     document.getElementById('lgmFeedback').classList.remove('show');
@@ -16048,14 +16056,20 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
 #wsgModal .wsg-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;flex:none;}
 #wsgModal .wsg-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:0 10px 4px;flex:none;font-size:12.5px;color:var(--muted);text-align:center;}
 #wsgModal .wsg-stats b{display:block;font-family:var(--mono);font-size:12.5px;color:var(--text);font-weight:600;}
-#wsgModal .wsg-body{flex:1;min-height:0;overflow-y:auto;padding:8px 12px 18px;}
+#wsgModal .wsg-body{flex:1;min-height:0;overflow-y:auto;padding:8px 12px 84px;}
 #wsgModal .wsg-btns{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;}
-#wsgModal .wsg-btns button{flex:1 1 30%;min-height:44px;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:8px;font-family:var(--sans);font-size:13px;cursor:pointer;}
+#wsgModal .wsg-btns button{flex:1 1 30%;min-height:46px;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:12px;transition:border-color .15s,transform .15s,box-shadow .15s;font-family:var(--sans);font-size:13px;cursor:pointer;}
+#wsgModal .wsg-btns button:hover:not(:disabled){border-color:var(--amber);transform:translateY(-1px);box-shadow:0 4px 12px rgba(60,40,10,.10);}
 #wsgModal .wsg-btns button.go{background:var(--ink);color:var(--on-ink);border-color:var(--ink);font-weight:600;}
 #wsgModal .wsg-btns button.sel{border-color:var(--amber);color:var(--amber);font-weight:600;}
 #wsgModal .wsg-btns button:disabled{opacity:.45;cursor:default;}
-#wsgModal .wsg-card{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:10px 12px;margin:8px 0;font-size:13px;line-height:1.5;}
-#wsgModal .wsg-card.alert{border-color:var(--amber);}
+#wsgModal .wsg-card{border:1px solid var(--line);border-left:4px solid var(--line-strong);border-radius:12px;background:var(--panel2);padding:12px 14px;margin:10px 0;font-size:13.5px;line-height:1.55;box-shadow:0 1px 0 rgba(0,0,0,.04),0 6px 18px rgba(60,40,10,.06);}
+#wsgModal .wsg-card.alert{border-color:var(--amber);border-left-color:var(--amber);}
+#wsgModal .wsg-card h4{font-family:var(--serif);font-size:16px;color:var(--text);}
+#wsgModal .wsg-head{border-bottom:1px solid var(--line);}
+#wsgModal .wsg-stats{background:var(--panel);padding:6px 10px;border-bottom:1px solid var(--line);}
+#wsgModal .wsg-prog{height:6px;background:var(--line);flex:none;} #wsgModal .wsg-prog i{display:block;height:100%;background:var(--amber);transition:width .35s ease;}
+#wsgModal #wsgChart{background:var(--panel2);border-bottom:1px solid var(--line);}
 #wsgModal .wsg-card h4{margin:0 0 4px;font-size:14px;}
 #wsgModal .wsg-chip{display:inline-block;border:1px solid var(--line);border-radius:12px;padding:1px 9px;margin:2px 4px 2px 0;font-size:12.5px;background:var(--bg);}
 #wsgModal .wsg-chip.hot{border-color:var(--amber);color:var(--amber);font-weight:600;}
@@ -16068,6 +16082,7 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
 <div id="wsgModal" role="dialog" aria-modal="true" aria-label="Géologue de sonde">
   <div class="wsg-head"><div class="qz-title">🪨 Géologue de sonde</div><button class="cg-close" id="wsgClose">✕ Fermer</button></div>
   <div class="wsg-stats" id="wsgStats"></div>
+  <div class="wsg-prog"><i id="wsgBar"></i></div>
   <div id="wsgChart"></div>
   <div class="wsg-body" id="wsgBody"></div>
 </div>
@@ -16186,10 +16201,10 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
     if(pr+un >= z0 && pr-un <= z1) g += `<text x="${TX[3]+TW}" y="${Math.max(22, y(pr-un)-3)}" font-size="9" text-anchor="end" fill="var(--amber)">${TR('réservoir prévu','predicted reservoir')}</text>`;
     return g + '</svg>'; };
   function render(){
-    if(!S){ $('wsgStats').innerHTML = ''; $('wsgChart').innerHTML = ''; $('wsgBody').innerHTML = cfgHtml(); wire(); return; }
+    if(!S){ $('wsgBar').style.width = '0'; $('wsgStats').innerHTML = ''; $('wsgChart').innerHTML = ''; $('wsgBody').innerHTML = cfgHtml(); wire(); return; }
     const lr = S.ropA[S.ropA.length-1], lg = S.grA[S.grA.length-1];
     $('wsgStats').innerHTML = `<div>${TR('Profondeur','Depth')}<b>${fmt(S.z)} m</b></div><div>${TR('Avancement','ROP')}<b>${lr ? lr.v.toFixed(1)+' m/h' : '-'}</b></div><div>GR<b>${lg ? Math.round(lg.v) : '-'}</b></div><div>${TR('Jours','Days')}<b>${(S.hours/24).toFixed(1)}</b></div>`;
-    $('wsgChart').innerHTML = chartSvg();
+    $('wsgChart').innerHTML = chartSvg(); $('wsgBar').style.width = Math.round(100*S.z/S.sc.maxZ) + '%';
     $('wsgBody').innerHTML = S.status==='done' ? debriefHtml() : S.stage==='verdict' ? verdictHtml() : playHtml(); wire();
   }
   function cfgHtml(){
@@ -16232,7 +16247,10 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
   function debriefHtml(){
     const sc = score(S), T = S.truth, e = sc.effect, blew = S.bo==='blowout';
     const col = sc.total >= 70 ? 'var(--green)' : sc.total >= 45 ? 'var(--amber)' : 'var(--red)';
-    return `<div class="wsg-card"><h4 style="color:${col};">${blew ? TR('Éruption · puits perdu','Blowout · well lost') : TR('Bilan','Debrief')} · ${sc.total} / 100</h4>
+    const key = 'geoexplorer_wsg_best'; let prev = null; try { prev = JSON.parse(localStorage.getItem(key)||'null'); } catch(e){}
+    if(!S.recorded){ S.recorded = true; S.record = sc.total > 0 && (!prev || sc.total > prev.s); if(S.record){ try { localStorage.setItem(key, JSON.stringify({s:sc.total})); } catch(e){} prev = { s:sc.total }; } }
+    const verdict = blew ? TR('Éruption : le puits est perdu. Les signaux de pression étaient dans les courbes.', 'Blowout: the well is lost. The pressure signals were in the curves.') : sc.total >= 85 ? TR('Géologue de sonde de confiance : vous lisez les courbes, les déblais et la pression.', 'A geologist the rig can trust: you read curves, cuttings and pressure.') : sc.total >= 60 ? TR('Correct, mais des occasions ont échappé : regardez le détail ci-dessous.', 'Fair, but chances slipped by: see the detail below.') : TR('À retravailler : commencez par les alertes (contact, gaz, pression).', 'Needs work: start with the alerts (contact, gas, pressure).');
+    return `<div class="wsg-card">${mgResultHtml({ score:sc.total, max:100, verdict, kicker: blew ? TR('Éruption','Blowout') : TR('Bilan du puits','Well debrief'), best: prev ? prev.s+'/100' : null, record: S.record })}
       <div>${TR('Effet sur un puits réel','Effect on a real well')} : ${TR('chances','chances')} ×${e.p.toFixed(2).replace('.',',')} · ${TR('risque d\'éruption','blowout risk')} ×${e.bo.toFixed(1).replace('.',',')}</div>
       ${tip('wsg-eff', TR('Ce que ce score changerait dans une partie.', 'What this score would change in a game.'), TR(`Un géologue correct (70 / 100) laisse les chances inchangées. En dessous, le puits perd jusqu'à 40 % de ses chances (découverte non reconnue, mauvais arrêt) ; au meilleur, il gagne 15 % au plus. Le risque d'éruption est divisé par 2 si vous alertez à temps, multiplié par 1,3 si l'alerte est tardive et par 3 si vous la manquez. Votre travail ne crée jamais d'hydrocarbures : il change la probabilité de les reconnaître. Pas encore branché sur les parties.`, `A competent geologist (70 / 100) leaves the chances unchanged. Below that, the well loses up to 40 % of its chances (missed discovery, wrong stop); at best it gains 15 %. Blowout risk is halved if you alert in time, ×1.3 if late and ×3 if missed. Your work never creates hydrocarbons: it changes the probability of recognising them. Not yet wired into games.`))}
       <table style="width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px;">${sc.parts.map(x=>`<tr><td style="padding:3px 0;">${x.k}</td><td style="text-align:right;font-family:var(--mono);">${x.pts} / ${x.max}</td></tr><tr><td colspan="2" style="color:var(--muted);padding-bottom:4px;">${x.note}</td></tr>`).join('')}</table></div>
