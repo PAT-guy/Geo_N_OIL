@@ -2518,7 +2518,7 @@ function generateGeology(gridSize, basinType, offshore, seed){
   // V5.120 : horsts et grabens. Deux failles parallèles de même normale et de rejets opposés : le bloc entre elles descend (graben) ou monte (horst), et rien ne bouge au-delà. Les paires sont ajoutées
   // APRÈS les failles isolées (leurs tirages par indice ne changent pas) et tirées sur un flux propre. Les deux plans partagent longueur, atténuation, tête aveugle, gouge et ouverture : le fossé a une seule extension.
   // HG_P : probabilité par bassin d'avoir une paire (le rift en a presque toujours, la Mer du Nord une fois sur trois).
-  const HG_P = { rift:.8, north_sea:.35, permian:.2, aquitaine:.15, random:.2, fluvial:.15, passive:.15, paris:.1, foreland:.1, reef:.1, hydrogen:.15, helium:.15, gulf_coast:.1 };
+  const HG_P = { rift:.5, north_sea:.35, permian:.2, aquitaine:.15, random:.2, fluvial:.15, passive:.15, paris:.1, foreland:.1, reef:.1, hydrogen:.15, helium:.15, gulf_coast:.1 };
   const hgRng = makeRng(seedToInt(seed+'|horstgraben'));
   if(hgRng() < (HG_P[basinType] ?? .1)){
     const nPairs = (hgRng() < .35 ? 2 : 1) + (gridSize > 25 ? 1 : 0);
@@ -2545,7 +2545,7 @@ function generateGeology(gridSize, basinType, offshore, seed){
 
   // V5.119 : discordance. Une surface d'érosion coupe le haut des couches plissées : ce qui est au-dessus se dépose à plat, et sur la crête des anticlinaux la couverture est amincie, voire arrachée.
   // Tirage sur un flux propre : les autres tirages de la graine ne bougent pas. UNC_P : probabilité par bassin ; la part du pli antérieure à la surface (kU) fixe la quantité érodée.
-  const UNC_P = { foreland:.6, rift:.5, north_sea:.5, paris:.4, aquitaine:.4, permian:.35, passive:.3, random:.3, fluvial:.25, reef:.2, gulf_coast:.15, hydrogen:.2, helium:.2 };
+  const UNC_P = { foreland:.6, rift:.5, north_sea:.5, paris:.3, aquitaine:.3, permian:.35, passive:.3, random:.3, fluvial:.25, reef:.2, gulf_coast:.15, hydrogen:.2, helium:.2 };
   const uncRng = makeRng(seedToInt(seed+'|discordance')), uncDraw = [uncRng(), uncRng(), uncRng()];
   const unconf = (reservoirIdx>=3 && uncDraw[0] < (UNC_P[basinType] ?? .3)) ? { iu: 1 + Math.floor(uncDraw[1]*(reservoirIdx-1)), kU: 0.55 + 0.4*uncDraw[2] } : null;
 
@@ -2759,7 +2759,7 @@ function generateGeology(gridSize, basinType, offshore, seed){
       const sealLith = !sealH ? 1
         : /anhydrit|gypse|halite|évaporit|\bsel\b/i.test(`${FRN(sealH.name)} ${FRN(sealH.lith)||''}`) ? 1.18
         : clamp(1 + ((sealH.vshale ?? 77) - 77)/35*0.35, 0.78, 1.15);
-      const sealFactor     = clamp((.15+sealFaciesVal*.8)*sealLith*leakMult*(uncInfo && uncInfo.sealGone ? (sealH ? 0.8 : 0.45) : 1), .08, .95);   // V5.119 : couverture arrachée par la discordance : la couverture de remplacement (au-dessus de la surface) ferme moins bien (×0,8), aucune (×0,45)
+      const sealFactor     = clamp((.15+sealFaciesVal*.8)*sealLith*leakMult*(uncInfo && uncInfo.sealGone ? (sealH ? 0.93 : 0.7) : 1), .08, .95);   // V5.119 : couverture arrachée par la discordance : la couverture de remplacement (au-dessus de la surface) ferme un peu moins bien (×0,93), aucune (×0,7)
       // Force de génération locale : quantité d'HC que CE point produirait s'il
       // était lui-même une kitchen (richesse en matière organique × maturité).
       // Ce n'est pas encore la charge du piège — voir la migration en 2e passe

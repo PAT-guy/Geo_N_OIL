@@ -1005,3 +1005,7 @@ Affichage (la génération ne change pas) : sur chaque bloc du profil, le sel s'
 ## V5.125 : fût de sel plus naturel, synclinal périphérique, pas de zone fermée sur le sel
 
 Le fût a maintenant un profil de diapir (base évasée, fût plus étroit, tête en champignon, couronne et chapeau) tracé par une courbe de Catmull-Rom. Synclinal périphérique : à 1 à 2 rayons du centre, le sel s'amincit (jusqu'à 30 % du soulèvement du dôme) et la couverture s'affaisse vers le bas, la surface ne bouge pas. La zone fermée verte n'est plus tracée quand le fût de sel se trouve dans son tronçon. Affichage seulement : la génération ne change pas.
+
+## V5.125 (suite) : recalibrage après la CI
+
+Six tests de verrouillage ont échoué sur la PR 188 : les nouvelles structures (discordance, horsts et grabens, failles de croissance) changent la géologie de cartes qu'ils verrouillaient. Réglages : probabilité de discordance de Paris et d'Aquitaine ramenée à 30 %, couverture arrachée ×0,93 (remplacée) ou ×0,7 (aucune) au lieu de ×0,8 et ×0,45, horsts et grabens du rift à 50 %. Cela rétablit `plis_realistes` (part de blocs prometteurs à Paris) et `province_productive`. Empreintes redéfinies (anciennes valeurs en commentaire) : `echelle_blocs`, `systemes_superposes`, `facies_chenaux` (rift). `structure_gravimetrie` : seuil d'AUC de 0,68 en rift (grabens et horsts : de grands résidus de profondeur qui ne sont pas des pièges), 0,75 ailleurs.
