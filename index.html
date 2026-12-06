@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.134</title>
+<title>GeoExplorer V5.135</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -8216,6 +8216,20 @@ function secPerpendicular(){
   const a = horizontal ? by(crest.x,1) : by(1,crest.y), z = horizontal ? by(crest.x,N-1) : by(N-1,crest.y); if(!a || !z || a.id===z.id) return;
   secRemember(a.id, z.id); secReopen(a.id, z.id);
 }
+// V5.135 : trois tracés de coupe en un geste, à partir du bloc sélectionné (ou du milieu du profil courant).
+function secQuickTrace(kind){
+  const N = Math.max(...blocks.map(b=>Math.max(b.x,b.y))), by = (x,y)=>blocks.find(b=>b.x===x && b.y===y);
+  let ref = selectedBlock!=null ? blocks[selectedBlock] : null;
+  if(!ref && G.sectionA!=null && G.sectionB!=null){ const A=blocks[G.sectionA], B=blocks[G.sectionB]; ref = by(Math.round((A.x+B.x)/2), Math.round((A.y+B.y)/2)); }
+  if(!ref) return;
+  const a = kind==='ew' ? by(1,ref.y) : by(ref.x,1), z = kind==='ew' ? by(N-1,ref.y) : by(ref.x,N-1);
+  if(!a || !z || a.id===z.id) return;
+  secRemember(a.id, z.id); secReopen(a.id, z.id);
+}
+function secGoStudies(){
+  if(typeof isMobileLayout==='function' && isMobileLayout()) showMobileScreen('studies');
+  else { const el = document.getElementById('studiesPanel') || document.getElementById('studies'); if(el && el.scrollIntoView) el.scrollIntoView({behavior:'smooth', block:'start'}); }
+}
 function interpretSection(blockData, profileBlocks){
   LAST_CREST = null;
   const panel = document.getElementById('sectionInterpret');
@@ -8289,6 +8303,15 @@ function interpretSection(blockData, profileBlocks){
   const avgConf = dataPoints.reduce((s,d)=>s+d.conf,0)/dataPoints.length;
   const confLabel = avgConf >= 0.8 ? TR('(log de puits)','(well log)') : avgConf >= 0.6 ? TR('(sismique 2D)','(2D seismic)') : TR('(interpolé : incertitude élevée)','(interpolated: high uncertainty)');
 
+  const actions = [];
+  if(LAST_CREST) actions.push({ on:'secPerpendicular()', btn:TR('↗ Coupe perpendiculaire','↗ Perpendicular section'), why:TR('Un profil ne voit la fermeture que dans une direction : vérifiez-la dans l\'autre.','One profile sees closure in a single direction: check the other one.') });
+  else if(structureType === 'Pendage monoclinale' || /Monocl/.test(structureType)) actions.push({ on:"secQuickTrace('ns')", btn:TR('↕ Coupe Nord-Sud','↕ North-South section'), why:TR('Ce profil coupe un flanc : cherchez l\'axe du pli dans l\'autre sens.','This profile cuts a flank: look for the fold axis the other way.') });
+  if(avgConf < 0.6) actions.push({ on:'secGoStudies()', btn:TR('Études du bloc','Block studies'), why:TR('Le profil est interpolé : une sismique 2D resserre le pointé.','The profile is interpolated: 2D seismic tightens the picks.') });
+  else if(LAST_CREST && avgConf < 0.8) actions.push({ on:'secGoStudies()', btn:TR('Sismique 3D ou Rock-Eval','3D seismic or Rock-Eval'), why:TR('Fermeture vue en 2D : la 3D la confirme, Rock-Eval vérifie la charge.','Closure seen in 2D: 3D confirms it, Rock-Eval checks charge.') });
+  if(LAST_CREST && avgConf >= 0.8) actions.push({ on:'secGoStudies()', btn:TR('Préparer le forage','Prepare the well'), why:TR('Fermeture et pointé fiables : place au puits.','Reliable closure and picks: time for a well.') });
+  if(!actions.length) actions.push({ on:"secQuickTrace('ew')", btn:TR('↔ Autre coupe Est-Ouest','↔ Another East-West section'), why:TR('Rien de net ici : changez de profil.','Nothing clear here: change profile.') });
+  actions.splice(3);
+
   panel.style.display = 'block';
   panel.innerHTML = `
     <div style="color:var(--amber); font-size:12.5px; margin-bottom:4px;">${TR(`
@@ -8298,8 +8321,18 @@ function interpretSection(blockData, profileBlocks){
     <div style="color:var(--text); margin-bottom:4px;"><strong>${structureType}</strong>${TR(`
       : réservoir entre `,`
       : reservoir between `)}${Math.round(minTop)}m et ${Math.round(maxTop)}${TR(`m sur ce profil.`,`m on this profile.`)}</div>
+    <div style="margin-top:8px;padding:8px 10px;border:1px solid var(--border);border-radius:6px;" id="secActions">
+      <div style="color:var(--amber);font-size:12.5px;margin-bottom:4px;">${TR('Que faire maintenant ?','What next?')}</div>
+      ${actions.map(a=>`<div style="margin-top:4px;"><button class="study-btn study-btn-compact" onclick="${a.on}">${a.btn}</button> <span style="font-size:12.5px;color:var(--muted);">${a.why}</span></div>`).join('')}
+    </div>
+    <div style="margin-top:6px;font-size:12.5px;color:var(--muted);" id="secNewTrace">${TR('Nouvelle coupe par le bloc choisi :','New section through the chosen block:')}
+      <button class="study-btn study-btn-compact" onclick="secQuickTrace('ew')">${TR('Est-Ouest','East-West')}</button>
+      <button class="study-btn study-btn-compact" onclick="secQuickTrace('ns')">${TR('Nord-Sud','North-South')}</button>
+      ${LAST_CREST ? `<button class="study-btn study-btn-compact" onclick="secPerpendicular()">${TR('Perpendiculaire au sommet','Perpendicular to crest')}</button>` : ''}
+    </div>
+    <details style="margin-top:6px;"><summary style="cursor:pointer;color:var(--muted);font-size:12.5px;">${TR('Détail de l\'interprétation','Interpretation details')}</summary>
     ${details.map(d=>`<div style="color:var(--muted); margin-top:3px;">${d}</div>`).join('')}
-    ${LAST_CREST ? `<div style="margin-top:6px;"><button class="study-btn study-btn-compact" onclick="secPerpendicular()">${TR('↗ Tracer la coupe perpendiculaire au sommet','↗ Draw the section perpendicular to the crest')}</button> <span style="font-size:12.5px;color:var(--muted);">${TR('Un profil ne voit la fermeture que dans une direction : deux profils perpendiculaires la confirment bien plus souvent.','A profile sees closure in one direction only: two perpendicular profiles confirm it far more often.')}</span></div>` : ''}
+    </details>
     ${srcMaturityNote(profileBlocks)}
   `;
 }

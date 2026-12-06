@@ -1046,3 +1046,7 @@ Constat (430 × 900) : cinq couches de bandeaux, la grille ne commençait qu'à 
 Changements : case à cocher à la couleur d'encre de la palette (`accent-color`), ligne « Mode : » masquée en Sélection (elle répétait le bouton actif) et conservée pour les outils à deux clics, pourcentage de zoom masqué, barres et carte d'étape resserrées, grille qui défile sous la calculatrice, et carte de 12 colonnes ajustée à la largeur (cases de 28 px) quand les cases restent d'au moins 28 px. Résultat : toute la carte 12 × 12 tient à l'écran, la grille commence à 334 px.
 Limite connue : les cases de 28 px sont plus petites qu'une cible tactile de 40 px ; on peut zoomer avec « + ». Sur 390 px de large, les cases tomberaient à 22 px : le zoom d'origine est conservé.
 Test `carte_mobile_compacte`.
+
+## V5.135 : coupe plus facile à tracer et à exploiter
+
+`coupe_actions` : l'écran Coupe propose trois tracés en un geste à partir du bloc choisi (Est-Ouest, Nord-Sud, perpendiculaire au sommet quand une fermeture est vue) et une carte « Que faire maintenant ? » de 1 à 3 actions selon l'état (fermeture vue, profil interpolé, pointé fiable). Le texte d'interprétation reste intact, replié dans un bloc « Détail ».
