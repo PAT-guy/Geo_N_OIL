@@ -13361,7 +13361,7 @@ function _doStartGame(){
 <style>
 #logGameModal{position:fixed;inset:0;z-index:1200;background:var(--bg);display:none;flex-direction:column;align-items:center;overflow-y:auto;padding:20px 14px 40px;}
 #logGameModal.open{display:flex;}
-.lgm-body{display:flex;gap:18px;flex-wrap:wrap;width:100%;max-width:980px;justify-content:center;align-items:flex-start;margin-top:8px;}
+.lgm-body{padding-bottom:70px;display:flex;gap:18px;flex-wrap:wrap;width:100%;max-width:980px;justify-content:center;align-items:flex-start;margin-top:8px;}
 .lgm-log{flex:0 1 400px;min-width:290px;}
 .lgm-log .ps-section,.lgm-log button,.lgm-log [data-bv-open]{display:none;}
 .lgm-log .wl-note:last-child{display:none;}
@@ -16056,7 +16056,7 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
 #wsgModal .wsg-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;flex:none;}
 #wsgModal .wsg-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:0 10px 4px;flex:none;font-size:12.5px;color:var(--muted);text-align:center;}
 #wsgModal .wsg-stats b{display:block;font-family:var(--mono);font-size:12.5px;color:var(--text);font-weight:600;}
-#wsgModal .wsg-body{flex:1;min-height:0;overflow-y:auto;padding:8px 12px 18px;}
+#wsgModal .wsg-body{flex:1;min-height:0;overflow-y:auto;padding:8px 12px 84px;}
 #wsgModal .wsg-btns{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;}
 #wsgModal .wsg-btns button{flex:1 1 30%;min-height:46px;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:12px;transition:border-color .15s,transform .15s,box-shadow .15s;font-family:var(--sans);font-size:13px;cursor:pointer;}
 #wsgModal .wsg-btns button:hover:not(:disabled){border-color:var(--amber);transform:translateY(-1px);box-shadow:0 4px 12px rgba(60,40,10,.10);}
