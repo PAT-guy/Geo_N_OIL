@@ -1,0 +1,20 @@
+// V5.134 : Carte sur téléphone (430 × 900). La carte de 12 × 12 tient en entier à l'écran, la grille commence plus haut, la ligne « Mode : Sélection » (redondante) n'apparaît que pour les outils à deux clics, la case à cocher a la couleur de la palette.
+const { chromium } = require('playwright'); const path = require('path');
+(async()=>{ const br = await chromium.launch(); let ko = 0; const ok = (c,m)=>{ if(!c){ ko++; console.log('ECHEC', m); } else console.log('ok', m); }; const errs = [];
+  const pg = await br.newPage({ viewport:{ width:430, height:900 }, isMobile:true, hasTouch:true }); pg.on('pageerror', e=>errs.push(e.message));
+  await pg.addInitScript(()=>{ try{ localStorage.setItem('geoexplorer_tutorialSeen','1'); localStorage.setItem('geoexplorer_played','1'); }catch(e){} });
+  await pg.goto('file://'+path.resolve(__dirname,'../../index.html')); await pg.waitForTimeout(500);
+  const R = await pg.evaluate(async()=>{ const wait = ms=>new Promise(r=>setTimeout(r,ms)); document.getElementById('geoSeed').value='2'; menuConfig.mode='expert'; menuConfig.basinType='gulf_coast'; menuConfig.seed='2'; menuConfig.gridSize=12; labOptLaunch(); await wait(600); setSpeed(0);
+    const g = document.getElementById('grid').getBoundingClientRect(), w = document.getElementById('mapWrap').getBoundingClientRect(), tl = document.getElementById('toolLabel'), chk = document.getElementById('secLineChk');
+    const o = { gridTop:Math.round(g.top), gridBottom:Math.round(g.bottom), gridRight:Math.round(g.right), wrapBottom:Math.round(w.bottom), wrapRight:Math.round(w.right), cell:CELL_SIZES[zoomIdx], labelIdle:tl.offsetHeight === 0, accent:getComputedStyle(chk).accentColor, ink:getComputedStyle(document.documentElement).getPropertyValue('--ink').trim(), zoomLblHidden:document.getElementById('zoomLbl').offsetHeight === 0 };
+    document.getElementById('toolSection').click(); await wait(100); o.labelSection = tl.offsetHeight > 0 && /Coupe/.test(tl.textContent);
+    document.getElementById('toolSelect').click(); await wait(100); o.labelBack = tl.offsetHeight === 0;
+    return o; });
+  console.log(JSON.stringify(R));
+  ok(R.gridTop <= 345, 'la grille commence à '+R.gridTop+' px au plus (avant la V5.134 : 373 px)');
+  ok(R.gridBottom <= R.wrapBottom && R.gridRight <= R.wrapRight, 'toute la carte 12 × 12 tient à l\'écran sans défilement ('+R.gridRight+' ≤ '+R.wrapRight+' en largeur, '+R.gridBottom+' ≤ '+R.wrapBottom+' en hauteur)');
+  ok(R.cell >= 28, 'les cases font au moins 28 px ('+R.cell+' px)');
+  ok(R.labelIdle && R.labelSection && R.labelBack, 'la ligne « Mode : » est masquée en Sélection et visible pour l\'outil Coupe ('+R.labelIdle+', '+R.labelSection+', '+R.labelBack+')');
+  ok(R.zoomLblHidden, 'le pourcentage de zoom est masqué sur téléphone');
+  ok(R.accent && R.accent !== 'auto', 'la case à cocher n\'a plus la couleur bleue du navigateur ('+R.accent+')');
+  ok(errs.length===0, 'aucune erreur JS '+errs.join('|')); await br.close(); console.log(ko?'ECHECS: '+ko:'TOUT OK'); process.exit(ko?1:0); })();

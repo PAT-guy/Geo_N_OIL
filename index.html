@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.133</title>
+<title>GeoExplorer V5.134</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -706,6 +706,15 @@ body.mobile-layout #guideBar.open .guide-mini::after{content:'Réduire ▴';}
 body.mobile-layout .guide-act{min-height:42px;}
 /* V4.45 : le guide ne s'affiche que sur la carte ; les autres écrans (coupe, études, puits...) gagnent environ 300 px */
 body.mobile-layout:not([data-mscreen="map"]) #guideBar{display:none;}
+/* V5.134 : Carte sur téléphone. Les bandeaux prenaient 41 % de l'écran avant la première case. Case à cocher aux couleurs de la palette (elle était bleue, celle du navigateur) ; la ligne « Mode : Sélection » répète le bouton actif :
+   elle n'apparaît que pour les outils qui demandent deux clics ; le pourcentage de zoom disparaît (les boutons suffisent) ; la carte d'étape et les barres sont resserrées ; la grille peut défiler sous le bouton calculatrice. */
+input[type="checkbox"]{accent-color:var(--ink);}
+body.mobile-layout #toolLabel.idle, body.mobile-layout #zoomLbl{display:none;}
+body.mobile-layout .map-toolbar{padding:6px 12px; gap:6px 8px;}
+body.mobile-layout #guideBar{padding:8px 12px; gap:6px; margin:6px 12px 0;}
+body.mobile-layout .guide-mini{min-height:28px;}
+body.mobile-layout .guide-act{min-height:40px; padding:9px 14px;}
+body.mobile-layout #mapWrap{padding-bottom:72px;}
 </style>
 </head>
 <body>
@@ -1372,7 +1381,7 @@ body.mobile-layout:not([data-mscreen="map"]) #guideBar{display:none;}
         <button class="btn" id="toolZone" title="Sismique 3D sur une zone"><svg class="ico"><use href="#i-target"/></svg><span class="l-full">Zone 3D</span><span class="l-short">3D</span></button>
         <button class="btn" id="toolPlan"><svg class="ico"><use href="#i-target"/></svg><span class="l-full">Planifier un forage</span><span class="l-short">Forage</span></button>
       </div>
-      <span id="toolLabel">Mode : Sélection</span>
+      <span id="toolLabel" class="idle">Mode : Sélection</span>
       <div style="margin-left:auto; display:flex; gap:6px; align-items:center;">
         <button class="btn" id="krgBtn" data-mode="" aria-pressed="false"><span class="i18n" data-fr="Cartes" data-en="Maps">Cartes</span><span class="krg-m krg-u">&nbsp;: <span class="i18n" data-fr="incertitude" data-en="uncertainty">incertitude</span></span><span class="krg-m krg-q">&nbsp;: <span class="i18n" data-fr="qualité" data-en="quality">qualité</span></span><span class="krg-m krg-z">&nbsp;: <span class="i18n" data-fr="profondeur" data-en="depth">profondeur</span></span></button>
         <label class="krg-chk" id="krgUncLbl" style="display:none;" title="Superpose les hachures d'incertitude (écart-type de krigeage) à la couche de valeur. Éteint, la couche montre la valeur seule ; la couche Incertitude montre l'écart-type seul."><input type="checkbox" id="krgUncChk"> <span class="i18n" data-fr="Hachures d'incertitude" data-en="Uncertainty hatching">Hachures d'incertitude</span></label>
@@ -10476,6 +10485,7 @@ document.querySelectorAll('.rtab').forEach(t=>t.addEventListener('click',()=>swi
 // =====================================================================
 function updateToolLabel(){
   const el = document.getElementById('toolLabel'); if(!el) return;
+  el.classList.toggle('idle', (G.tool || 'select') === 'select');   // V5.134 : masqué sur téléphone tant qu'aucun outil à deux clics n'est actif
   el.textContent = {
     select:T('Mode : Sélection','Mode: Select'),
     section:T('Mode : Coupe A→B : cliquez deux blocs','Mode: Section A→B: click two blocks'),
@@ -10508,9 +10518,10 @@ function fitMap(){
   document.getElementById('zoomLbl').textContent = Math.round(CELL_SIZES[zoomIdx]/44*100)+'%';
 }
 // Petite carte sur téléphone : on ne regarde que la largeur (la hauteur de la zone de carte est réduite par le guide et les barres)
-function fitMapWidth(){
+function fitMapWidth(minCell){
   const wrap = document.getElementById('mapWrap'); if(!wrap || !blocks.length || wrap.clientWidth < 120) return;
   const avail = wrap.clientWidth - 70; let idx = 0; CELL_SIZES.forEach((c,i)=>{ if(G.gridSize*c <= avail) idx = i; });
+  if(minCell && CELL_SIZES[idx] < minCell) return;   // V5.134 : pas de cases plus petites que minCell (ne pas viser trop petit au doigt)
   zoomIdx = idx; rerenderAllBlocks(); document.getElementById('zoomLbl').textContent = Math.round(CELL_SIZES[zoomIdx]/44*100)+'%';
 }
 document.getElementById('zoomFit').addEventListener('click', fitMap);
@@ -11290,7 +11301,7 @@ function startGame(){
     }, 30);
   } else {
     _doStartGame();
-    requestAnimationFrame(()=>{ if(G.gridSize>=20) fitMap(); else if(G.gridSize<=8 && isMobileLayout()) fitMapWidth(); });   // petite carte sur téléphone : ajustée à l'écran, sans colonne coupée
+    requestAnimationFrame(()=>{ if(G.gridSize>=20) fitMap(); else if(G.gridSize<=8 && isMobileLayout()) fitMapWidth(); else if(G.gridSize<=12 && isMobileLayout()) fitMapWidth(28); });   // V5.134 : carte de 12 colonnes entière à l'écran quand les cases restent d'au moins 28 px   // petite carte sur téléphone : ajustée à l'écran, sans colonne coupée
   }
 }
 
