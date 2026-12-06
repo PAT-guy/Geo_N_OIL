@@ -29,8 +29,8 @@ const { chromium, devices } = require('playwright'); const path = require('path'
   ok(T.isolated, 'la géologie de la partie en cours est intacte après génération');
   // parcours au doigt
   await pg.locator('#quickMiniBtn').tap(); await pg.locator('#quickTrain button[data-open="sei"]').tap(); await pg.waitForTimeout(500);
-  const ui = await pg.evaluate(()=>{ const m=document.getElementById('seiGameModal'), svg=document.getElementById('seiSvg'), r=svg?svg.getBoundingClientRect():null; return { open:m.classList.contains('open'), svg:!!svg, w:r?Math.round(r.width):0, fits: r && r.right<=window.innerWidth+1, q:document.getElementById('seiQ').textContent.slice(0,60), over: document.documentElement.scrollWidth>window.innerWidth+1 }; });
-  ok(ui.open && ui.svg && ui.fits && !ui.over && /Le puits/.test(ui.q), 'téléphone : la coupe s\'affiche dans la largeur sans débordement ('+ui.w+' px) avec la question du puits');
+  const ui = await pg.evaluate(()=>{ const m=document.getElementById('seiGameModal'), svg=document.getElementById('seiSvg'), r=svg?svg.getBoundingClientRect():null; return { open:m.classList.contains('open'), svg:!!svg, w:r?Math.round(r.width):0, fits: r && r.right<=window.innerWidth+1, q:document.getElementById('seiQ').textContent.slice(0,200), over: document.documentElement.scrollWidth>window.innerWidth+1 }; });
+  ok(ui.open && ui.svg && ui.fits && !ui.over && /jusqu.à la colonne/.test(ui.q), 'téléphone : la coupe s\'affiche dans la largeur sans débordement ('+ui.w+' px) avec la question du puits');
   const tapAt = async (frac)=>{ const p = await pg.evaluate(src=>{ const S=window.__sei, R=S.rounds[S.state().ri], svg=document.getElementById('seiSvg').getBoundingClientRect(); const pt=(new Function('R','S',src))(R,S); return { x: svg.left + pt.x/S.VBW*svg.width, y: svg.top + pt.y/S.VBH*svg.height }; }, frac); await pg.touchscreen.tap(p.x, p.y); await pg.waitForTimeout(120); };
   await tapAt('return {x:S.xOf(R.tgtCol), y:S.yOf(R,R.tgtZ)}');
   const a1 = await pg.evaluate(()=>({ st:window.__sei.state(), fb:document.getElementById('seiFb').textContent, show:document.getElementById('seiFb').classList.contains('ok'), nextH:document.getElementById('seiNext').getBoundingClientRect().height }));
@@ -42,6 +42,6 @@ const { chromium, devices } = require('playwright'); const path = require('path'
   // fin de manche : réponses programmatiques
   await pg.evaluate(()=>{ const S=window.__sei; for(let k=0;k<4;k++){ document.getElementById('seiNext').click(); const R=S.rounds[S.state().ri], kind=S.cur.kind; if(kind==='h') S.answer(S.xOf(R.tgtCol), S.yOf(R,R.tgtZ)); else S.answer((S.xOf(R.gap)+S.xOf(R.gap+1))/2, 150); } document.getElementById('seiNext').click(); });
   const fin = await pg.evaluate(()=>({ q:document.getElementById('seiQ').textContent, best:localStorage.getItem('geoexplorer_quiz_best_sei'), again:/Rejouer/.test(document.getElementById('seiNext').textContent) }));
-  ok(/Manche terminée : 5\/6/.test(fin.q) && fin.best && JSON.parse(fin.best).s===5 && fin.again, 'téléphone : bilan de la manche (5/6), meilleur score enregistré, bouton Rejouer ('+fin.q.slice(0,40)+')');
+  ok(/Manche terminée\s*5\s*\/\s*6/.test(fin.q) && fin.best && JSON.parse(fin.best).s===5 && fin.again, 'téléphone : bilan de la manche (5/6), meilleur score enregistré, bouton Rejouer ('+fin.q.slice(0,40)+')');
   ok(errs.length===0, 'aucune erreur JS '+errs.join('|'));
   await br.close(); console.log(ko? 'ECHECS: '+ko : 'TOUT OK'); process.exit(ko?1:0); })();
