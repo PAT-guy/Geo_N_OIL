@@ -995,3 +995,9 @@ La bande brune en pointillés autour du toit du réservoir est retirée de la co
 ## V5.123 : failles de croissance et roll-over
 
 Une faille de rejet d'au moins 100 m, sans tête aveugle, peut être de croissance (GROWTH_P : Gulf Coast 70 %, marge passive 40 %, Mer du Nord 20 %, rift 15 %, autres 0 à 10 %), tirage par faille sur un flux propre (graine + croissance + indice). Le rejet diminue vers le haut (il perd 45 à 85 % au sommet de la colonne) : les couches sont plus épaisses côté abaissé. Un roll-over se forme sur le bloc abaissé (anticlinal d'effondrement, crête à 0,7 à 1,2 case du plan) et donne un piège « anticlinal » contre le plan si la faille ferme (s ≥ 0,5). Effet sur l'équilibrage : les cartes Gulf Coast ont un peu plus de pièges. Test : `faille_croissance`.
+
+## V5.124 : coupe adaptée aux dômes de sel
+
+Étude. Dans la génération, le soulèvement du sel (`saltUplift`, gaussienne de rayon `r`) arque toute la colonne, sel compris : la couche de sel garde son épaisseur de 420 m partout et les couches sous le sel suivent le bombement. Un vrai diapir est un fût qui monte depuis la couche mère, laquelle reste à sa profondeur régionale ; les couches sous le sel restent à plat ; le toit porte un chapeau d'anhydrite, gypse et calcaire ; la couverture bute contre les flancs.
+
+Affichage (la génération ne change pas) : sur chaque bloc du profil, le sel s'épaissit jusqu'à sa base régionale (droite des moindres carrés sur les blocs hors dôme), les couches sous le sel reprennent leur profondeur régionale, et le fût (flancs raides, évasement vers la couche mère, couronne) est tracé par-dessus avec son chapeau en trait épais. `LAST_SALT` expose les dômes. Sans fût reconstruit, ou en image sismique brouillée, l'ancien rectangle transparent reste. Test : `dome_sel_coupe`. Limites : le profil n'a qu'un point par bloc, donc le fût est un tracé schématique de largeur fixe ; pas de couches de couverture retournées ni de synclinal périphérique.

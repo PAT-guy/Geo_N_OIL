@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.123</title>
+<title>GeoExplorer V5.124</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -2355,7 +2355,7 @@ function faultSealCore(H, T, gouge, open){
   const sgr = (len>0 ? sh/len : 0)*(gouge||1), s = open ? 0.05 : clamp(Math.max(1-leakFrac, Math.min(1, sgr/0.25)), 0, 1);
   return { leakFrac, sgr, s, rt, hr };
 }
-let LAST_FAULTS = [], LAST_STRESS = 0;   // LAST_STRESS : azimut (radians, de 0 à π) de la contrainte horizontale maximale de la dernière carte générée
+let LAST_FAULTS = [], LAST_STRESS = 0, LAST_SALT = [];   // LAST_STRESS : azimut (radians, de 0 à π) de la contrainte horizontale maximale de la dernière carte générée
 const FAULT_TRAP_A = 0.05, FAULT_TRAP_B = 0.10;   // qualité d'un piège de faille : A + B × force d'étanchéité (× min(1 ; rejet/80 m))
 // V5.79 : PLIS RÉALISTES. Avant, tous les anticlinaux étaient des cônes circulaires de 360 à 600 m de relief, donc des flancs de 2 à 5 degrés (« très plat »). Maintenant : amplitude propre à chaque bassin, plis allongés (rapport d'allongement), axes alignés perpendiculairement à la contrainte horizontale maximale (comme les vrais plis) avec un écart propre au bassin. L'aire de fermeture ne change pas (demi-axes a = portée × racine de l'allongement, b = portée / racine de l'allongement, donc a × b = portée²) : le nombre et la taille des pièges, donc la probabilité de succès, restent calibrés ; ce qui change, c'est la forme et la raideur. Amplitude plafonnée à 60 % de la profondeur de base (sinon le sommet sortirait du sol). amp : relief maximal en m ; ar : allongement ; jit : écart de l'axe à la perpendiculaire de la contrainte (rad).
 const FOLD = { paris:{amp:600,ar:[1.2,2.2],jit:.4}, aquitaine:{amp:850,ar:[1.5,3],jit:.35}, permian:{amp:750,ar:[1.5,2.5],jit:.4}, north_sea:{amp:1000,ar:[1.5,3],jit:.35}, foreland:{amp:1400,ar:[2.5,5],jit:.2}, rift:{amp:1200,ar:[2,4],jit:.25}, gulf_coast:{amp:600,ar:[1,1.6],jit:.9}, passive:{amp:720,ar:[1,2],jit:.9}, random:{amp:800,ar:[1.2,3],jit:.6}, fluvial:{amp:700,ar:[1.2,2.5],jit:.6}, reef:{amp:700,ar:[1,2],jit:.9}, hydrogen:{amp:700,ar:[1.2,2.5],jit:.6}, helium:{amp:700,ar:[1.2,2.5],jit:.6} };
@@ -2977,6 +2977,7 @@ function generateGeology(gridSize, basinType, offshore, seed){
   PCAL_MODE = 'rose'; PCAL_W = 0; _pRawFor = null;
   blocks.forEach(b=>{ b.pRaw = b.trueProbability; });
 
+  LAST_SALT = saltDomes;   // V5.124 : dômes de sel (centre, rayon, soulèvement) pour tracer leur géométrie sur la coupe
   LAST_FAULTS = faults;   // tracé vrai des failles de la dernière carte générée : pour les tests de détection, jamais lu par le jeu
   return {anticlines, faults, saltDomes};
 }
@@ -8310,6 +8311,7 @@ let SEC_ROUND = 0.22;
 let SEC_FLEX = 0.36; // part de l'intervalle prise par chaque poignée d'une flexure (plus petit = marche plus raide) // longueur des poignées de Bézier (1/6 = Catmull-Rom classique)
 let SEC_SHIFT_PASSES = 14; // passes du lissage de la structure (2 avant : charnières anguleuses)
 let SEC_AMP_MAX = 1.6;     // restitution maximale de l'amplitude des plis après lissage
+let SEC_SALT_CAP = [];   // V5.124 : blocs de la coupe dans le fût de sel (indice de bloc, indice de la couche de sel)
 let SEC_FAULT_Y0 = 0, SEC_FAULT_PH = 1; // V5.116 : haut et hauteur du cadre de la coupe (pour incliner le plan de faille)
 // V5.116 : abscisse du plan de faille à la profondeur y. Le plan penche vers le compartiment abaissé (faille normale) : sp = [x0, x1, sens], sens = +1 si le bloc de droite est le plus bas.
 function secFaultPlaneX(sp, y){ const dx = sp[1]-sp[0], t = Math.max(0, Math.min(1, (y-SEC_FAULT_Y0)/SEC_FAULT_PH)); return sp[0] + dx*(0.5 + (sp[2]||1)*0.3*(2*t-1)); }
@@ -9061,6 +9063,22 @@ function renderSection(){
       dispData[i].layers.forEach(l=>{ l.top += delta; });
     });
   })();
+  // V5.124 : géométrie d'un dôme de sel. Dans la génération, le soulèvement du sel arque TOUTE la colonne (sel compris, 420 m partout) : le dessin montrait un simple bombement. Un vrai diapir est un fût de sel qui monte depuis la couche mère,
+  // laquelle reste à sa profondeur régionale, et les couches sous le sel ne suivent pas le bombement. On corrige l'AFFICHAGE : sur chaque bloc, le sel s'épaissit du soulèvement local (son toit est monté, sa base reste régionale) et les couches
+  // sous lui reprennent leur profondeur régionale. Le soulèvement vient des dômes de la carte (même formule que la génération).
+  SEC_SALT_CAP = []; let saltOverlay = '';   // saltOverlay : fût de sel, posé après la zone fermée pour la recouvrir
+  if(LAST_SALT && LAST_SALT.length){
+    const upAt = (x,y) => LAST_SALT.reduce((m,d)=>Math.max(m, d.uplift*Math.exp(-Math.pow(Math.hypot(x-d.x, y-d.y)/d.r, 2))), 0), maxU = Math.max(...LAST_SALT.map(d=>d.uplift));
+    const info = dispData.map((bd,di)=>{ const b = bd.b; if(!b || !bd.layers) return null; const col = STRAT_PROVINCES[b.provinceIdx ?? 0] || STRAT; return { di, bd, u: upAt(b.x, b.y), iS: col.findIndex((l,i)=> l.mobileSalt && bd.layers[i] && bd.layers[i].thickness > 50) }; }).filter(Boolean);
+    // tendance régionale d'une surface (base du sel, toit des couches sous le sel) : droite des moindres carrés sur les blocs hors influence des dômes
+    const fitOf = (get) => { const pts = info.filter(o=>o.u < 30 && o.iS >= 0).map(o=>[o.di, get(o)]).filter(q=>isFinite(q[1])); if(pts.length < 2) return null; const n = pts.length, mx = pts.reduce((t,q)=>t+q[0],0)/n, my = pts.reduce((t,q)=>t+q[1],0)/n; let sxy = 0, sxx = 0; pts.forEach(q=>{ sxy += (q[0]-mx)*(q[1]-my); sxx += (q[0]-mx)**2; }); const sl = sxx>0 ? sxy/sxx : 0; return di => my + sl*(di-mx); };
+    const fitBase = fitOf(o=>o.bd.layers[o.iS].top + o.bd.layers[o.iS].thickness), fitsBelow = {};
+    info.forEach(o=>{ if(o.u < 30 || o.iS < 0) return; const w = clamp(o.u/(0.6*maxU), 0, 1), L = o.bd.layers, sTop = L[o.iS].top, baseNow = sTop + L[o.iS].thickness;
+      const baseReg = fitBase ? fitBase(o.di) : baseNow + o.u, baseNew = baseNow + w*(baseReg - baseNow);
+      for(let k=o.iS+1;k<L.length;k++){ const f = fitsBelow[k] || (fitsBelow[k] = fitOf(q=>q.bd.layers[k] ? q.bd.layers[k].top : NaN)); const reg = f ? f(o.di) : L[k].top + o.u; L[k].top += w*(reg - L[k].top); }
+      L[o.iS].thickness = Math.max(L[o.iS].thickness, baseNew - sTop);
+      if(o.bd.b.inSalt) SEC_SALT_CAP.push({ di:o.di, iS:o.iS }); });
+  }
   const LAB_ON = !LAB.truth && LABOPT.mute;
   const labLv = LAB_ON ? labLevels(dispData) : dispData.map(()=>0);
   const labVisibleAtX = x => { if(!LAB_ON) return true; let best = 0, bd = Infinity; dispData.forEach((d,i)=>{ const dd = Math.abs(xOf(d.t)-x); if(dd<bd){ bd = dd; best = i; } }); return labLv[best] >= 0; };
@@ -9310,11 +9328,24 @@ function renderSection(){
       if((!inSalt || i===blockData.length-1) && saltStart!==null){
         const endIdx = inSalt ? i : i-1;
         const x1 = xOf(blockData[saltStart].t) - 6, x2 = xOf(blockData[endIdx].t) + 6;
-        svg += `<rect x="${x1.toFixed(1)}" y="${MARG.t}" width="${(x2-x1).toFixed(1)}" height="${PH}"
-          fill="#e0c8e8" fill-opacity=".22" stroke="#c090d0" stroke-width=".6" stroke-dasharray="3,2"/>`;
-        const cx = (x1+x2)/2;
-        svg += `<text x="${cx.toFixed(1)}" y="${(MARG.t+14).toFixed(1)}"
-          font-size="7" fill="#a060b0" text-anchor="middle">${LAB_ON ? TR('corps sans réflecteur (transparent)','reflector-free body (transparent)') : '🧂 Sel'}</text>`;
+        const cx = (x1+x2)/2, capPts = SEC_SALT_CAP.filter(c=>c.di>=saltStart && c.di<=endIdx).map(c=>{ const l = dispData[c.di].layers[c.iS]; return { x:xOf(dispData[c.di].t), y:yOf(l.top) }; });
+        if(LAB_ON || !capPts.length){
+          // image sismique brouillée, ou fût de sel non reconstruit : zone transparente en rectangle, comme avant
+          svg += `<rect x="${x1.toFixed(1)}" y="${MARG.t}" width="${(x2-x1).toFixed(1)}" height="${PH}"
+            fill="#e0c8e8" fill-opacity=".22" stroke="#c090d0" stroke-width=".6" stroke-dasharray="3,2"/>`;
+          svg += `<text x="${cx.toFixed(1)}" y="${(MARG.t+14).toFixed(1)}"
+            font-size="7" fill="#a060b0" text-anchor="middle">${LAB_ON ? TR('corps sans réflecteur (transparent)','reflector-free body (transparent)') : '🧂 Sel'}</text>`;
+        } else {
+          // V5.124 : fût de sel. La couche de sel épaissie fournit l'assise (base régionale, toit remonté) ; on trace par-dessus le fût lui-même : flancs raides, évasement vers la couche mère, couronne arrondie, et le chapeau
+          // (anhydrite, gypse, calcaire résiduels) en trait épais sur la couronne. Les couches de couverture viennent buter contre lui au lieu de le traverser.
+          const f = v => v.toFixed(1), hw = Math.max(12, (x2-x1)/2), yC = Math.min(...capPts.map(q=>q.y)) - 7;
+          const lc = capPts.reduce((m,q)=> q.y<m.y ? q : m, capPts[0]), cD = SEC_SALT_CAP.find(c=>c.di>=saltStart && c.di<=endIdx && Math.abs(xOf(dispData[c.di].t)-lc.x)<1), cL = cD ? dispData[cD.di].layers[cD.iS] : null;
+          const yB = cL ? yOf(Math.min(cL.top + cL.thickness, dMax)) : MARG.t+PH, hwB = hw*2.1, ym = yC + (yB-yC)*0.45;
+          const body = `M${f(cx-hwB)},${f(yB)} C${f(cx-hwB)},${f(ym+(yB-ym)*.4)} ${f(cx-hw)},${f(ym+(yB-ym)*.2)} ${f(cx-hw)},${f(ym)} C${f(cx-hw)},${f(yC+(ym-yC)*.35)} ${f(cx-hw*.55)},${f(yC)} ${f(cx)},${f(yC)} C${f(cx+hw*.55)},${f(yC)} ${f(cx+hw)},${f(yC+(ym-yC)*.35)} ${f(cx+hw)},${f(ym)} C${f(cx+hw)},${f(ym+(yB-ym)*.2)} ${f(cx+hwB)},${f(ym+(yB-ym)*.4)} ${f(cx+hwB)},${f(yB)} Z`;
+          saltOverlay += `<g clip-path="url(#sectionPlotClip)"><path d="${body}" fill="#f0e8f8" fill-opacity="1" stroke="none"/><path d="${body.replace(/ Z$/, '').replace(/^M[^C]*C/, `M${f(cx-hwB)},${f(yB)} C`)}" fill="none" stroke="#8a7a96" stroke-width="1"/>`
+            + `<path d="M${f(cx-hw)},${f(ym)} C${f(cx-hw)},${f(yC+(ym-yC)*.35)} ${f(cx-hw*.55)},${f(yC)} ${f(cx)},${f(yC)} C${f(cx+hw*.55)},${f(yC)} ${f(cx+hw)},${f(yC+(ym-yC)*.35)} ${f(cx+hw)},${f(ym)}" fill="none" stroke="#8a7a96" stroke-width="3" stroke-linecap="round"><title>${TR('Chapeau du dôme : anhydrite, gypse et calcaire laissés par la dissolution du sel','Dome cap rock: anhydrite, gypsum and limestone left by salt dissolution')}</title></path></g>`;
+          saltOverlay += `<text x="${f(cx)}" y="${f(yC-5)}" font-size="7.5" fill="#7a5a8c" text-anchor="middle" font-weight="700">${TR('Dôme de sel','Salt dome')}</text>`;
+        }
         saltStart = null;
       }
     });
@@ -9420,6 +9451,7 @@ function renderSection(){
       if(ci){ const seg = pts2.slice(ci.a, ci.b+1), up = seg.map(q=>`${q.x.toFixed(1)},${yOf(q.top).toFixed(1)}`), ys2 = yOf(ci.spill).toFixed(1);
         svg += `<g clip-path="url(#sectionPlotClip)"><polygon class="sec-closure" points="${up.join(' ')} ${seg[seg.length-1].x.toFixed(1)},${ys2} ${seg[0].x.toFixed(1)},${ys2}" fill="var(--green)" fill-opacity="0.28" stroke="none" pointer-events="none"><title>${TR(`Fermeture sur ce profil : ${Math.round(ci.closure)} m (sous le point de fuite à ${Math.round(ci.spill)} m). Non prouvée latéralement.`,`Closure on this profile: ${Math.round(ci.closure)} m (below the spill point at ${Math.round(ci.spill)} m). Not proven laterally.`)}</title></polygon><line x1="${(seg[0].x-14).toFixed(1)}" y1="${ys2}" x2="${(seg[seg.length-1].x+14).toFixed(1)}" y2="${ys2}" stroke="var(--green)" stroke-width="1.1" stroke-dasharray="5 3" pointer-events="none"/></g>`; } }
   }
+  svg += saltOverlay;   // V5.124
   svg += `<g clip-path="url(#sectionPlotClip)">`;
 
   // Horizon visé : trait ambre sur toute sa longueur
