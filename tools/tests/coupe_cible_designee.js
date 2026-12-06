@@ -18,7 +18,7 @@ const { chromium } = require('playwright'); const path = require('path');
     return o; });
   console.log(JSON.stringify(r).slice(0,600));
   ok(r.found && r.pickOn,'un profil à anticlinal est trouvé, option « désigner la cible » active ('+r.tried+' essais)');
-  ok(r.truePts && r.trueBand,'avec le bon horizon désigné : zone fermée et bande d\'incertitude présentes');
+  ok(r.truePts && r.trueBand===false,'avec le bon horizon désigné : zone fermée présente, plus de bande d\'incertitude (V5.122)');
   ok(r.nullZone===false && r.nullBand===false,'sans désignation : ni zone verte, ni bande d\'incertitude');
   ok(r.wrongZone===null || r.wrongZone!==r.truePts,'avec un mauvais horizon : la zone ne se pose pas sur le vrai réservoir');
   ok(r.offZone===r.truePts,'sans l\'option : la zone est celle du vrai réservoir (comportement d\'avant)');

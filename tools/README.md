@@ -987,3 +987,7 @@ Deux failles parallèles de même normale et de rejets opposés forment un grabe
 ## V5.121 : détection de faille et grabens
 
 `gsFaultTest` : seuls les voisins qui bougent dans le même sens que le saut testé servent de référence de rampe. Un voisin de sens opposé est l'autre bord d'un graben ou d'un horst et ne dilue plus le contraste. Test `failles_finies_aveugles` : les blocs en discordance sont exclus du comptage des couches très amincies.
+
+## V5.122 : plus de bande d'incertitude brune sur la coupe
+
+La bande brune en pointillés autour du toit du réservoir est retirée de la coupe (demande de Guy). L'intervalle à 90 % reste dans la fiche du bloc (« 9 fois sur 10 entre A et B »). Tests adaptés : `incertitude_lisible`, `coupe_cible_designee`, `tuto_guide_v550`.

@@ -17,8 +17,8 @@ const { chromium } = require('playwright'); const path = require('path');
     // anglais
     document.documentElement.lang='en'; renderGeoPanel(kb); o.en=document.getElementById('geoContent').innerText.replace(/\s+/g,' ').includes(`9 times out of 10 between ${lo} and ${hi} m`); document.documentElement.lang='fr';
     return o; });
-  ok(r.bands>=1 && r.h>4 && r.nPts>=4,'la coupe trace une bande autour du toit du réservoir ('+r.bands+' bande(s), '+Math.round(r.h)+' px de haut)');
-  ok(/9 fois sur 10/.test(r.bandTitle) && !r.label,'info-bulle de la bande ; plus d\'étiquette de texte sur la coupe (retirée à la demande du joueur)');
+  ok(r.bands===0,'V5.122 : la coupe ne trace plus de bande d\'incertitude brune (demande de Guy), l\'intervalle reste dans la fiche du bloc ('+r.bands+')');
+  ok(!r.label,'aucune étiquette de texte d\'incertitude sur la coupe');
   ok(r.fiche && !r.ancien,'fiche du bloc : « '+r.expect+' », plus d\'écart-type brut');
   ok(r.simpleBands===0,'mode simple : pas de bande');
   ok(r.en,'version anglaise de la fourchette');
