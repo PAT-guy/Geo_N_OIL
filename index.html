@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.129</title>
+<title>GeoExplorer V5.130</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -8311,7 +8311,8 @@ let SEC_ROUND = 0.22;
 let SEC_FLEX = 0.36; // part de l'intervalle prise par chaque poignée d'une flexure (plus petit = marche plus raide) // longueur des poignées de Bézier (1/6 = Catmull-Rom classique)
 let SEC_SHIFT_PASSES = 14; // passes du lissage de la structure (2 avant : charnières anguleuses)
 let SEC_AMP_MAX = 1.6;     // restitution maximale de l'amplitude des plis après lissage
-let SEC_SALT_CAP = [], SEC_STEMS = [], SEC_STEM_INS = 0, SEC_STEM_IS = -1;   // V5.127 : fûts de sel du profil (centre, demi-largeur) et nombre de points de contact insérés   // V5.124 : blocs de la coupe dans le fût de sel (indice de bloc, indice de la couche de sel)
+let SEC_SALT_CAP = [], SEC_STEMS = [], SEC_STEM_INS = 0, SEC_STEM_IS = -1, SEC_SALT_TOP = [];   // V5.130 : SEC_SALT_TOP = toit tracé de la couche de sel (fragments), pour y raccorder les racines du fût
+//   // V5.127 : fûts de sel du profil (centre, demi-largeur) et nombre de points de contact insérés   // V5.124 : blocs de la coupe dans le fût de sel (indice de bloc, indice de la couche de sel)
 let SEC_FAULT_Y0 = 0, SEC_FAULT_PH = 1; // V5.116 : haut et hauteur du cadre de la coupe (pour incliner le plan de faille)
 // V5.116 : abscisse du plan de faille à la profondeur y. Le plan penche vers le compartiment abaissé (faille normale) : sp = [x0, x1, sens], sens = +1 si le bloc de droite est le plus bas.
 function secFaultPlaneX(sp, y){ const dx = sp[1]-sp[0], t = Math.max(0, Math.min(1, (y-SEC_FAULT_Y0)/SEC_FAULT_PH)); return sp[0] + dx*(0.5 + (sp[2]||1)*0.3*(2*t-1)); }
@@ -9085,7 +9086,7 @@ function renderSection(){
       if(o.bd.b.inSalt) SEC_SALT_CAP.push({ di:o.di, iS:o.iS }); });
   }
   // V5.127 : fûts du profil, calculés avant le tracé des couches pour que leurs bandes viennent buter contre eux (même formule que le tracé du fût plus bas)
-  SEC_STEMS = []; SEC_STEM_INS = 0;
+  SEC_STEMS = []; SEC_STEM_INS = 0; SEC_SALT_TOP = [];
   { const ds = SEC_SALT_CAP.map(c=>c.di).sort((u,v)=>u-v); let run = [];
     const close = () => { if(!run.length) return; const x1 = xOf(dispData[run[0]].t) - 6, x2 = xOf(dispData[run[run.length-1]].t) + 6; const caps = run.map(d=>{ const c = SEC_SALT_CAP.find(q=>q.di===d); return c ? dispData[d].layers[c.iS].top : Infinity; }), minTop = Math.min(...caps), bR0 = dispData[run[0]].b, dm = LAST_SALT.reduce((m,d)=> (!m || Math.hypot(bR0.x-d.x, bR0.y-d.y) < Math.hypot(bR0.x-m.x, bR0.y-m.y)) ? d : m, null);
       const yC0 = Math.max(MARG.t + 14, yOf(Math.max(dMin, minTop - (dm ? 0.75*dm.uplift : 300)))), yCr0 = Math.min(yC0, yOf(minTop) - 14);   // même formule que la couronne tracée plus bas
@@ -9287,12 +9288,13 @@ function renderSection(){
         // Tracé : toit et mur en courbes lisses (plis arrondis), failles en droites
         const topC  = pts.filter(p=>!p.skipTop).map(p=>({x:p.x, y:p.yTop}));
         const baseC = pts.filter(p=>!p.skipBase).map(p=>({x:p.x, y:p.yBase})).reverse();
+        if(!LAB_ON && li === SEC_STEM_IS && topC.length >= 2) SEC_SALT_TOP.push(topC);
         const f1 = v => v.toFixed(1);
         const dTop  = secSmoothPath(topC, faultPx);
         const dBase = secSmoothPath(baseC, faultPx);
         const dPoly = `M${f1(topC[0].x)},${f1(topC[0].y)}${dTop} L${f1(baseC[0].x)},${f1(baseC[0].y)}${dBase} Z`;
         const avgConf = group.reduce((s,{bd})=>s+(bd.layers[li]?.confidence??0),0)/group.length;
-        const opacity = 0.4 + avgConf*0.5; // plus opaque = plus certain
+        const opacity = (!LAB_ON && SEC_STEMS.length && li === SEC_STEM_IS) ? 1 : 0.4 + avgConf*0.5; // plus opaque = plus certain ; V5.130 : la couche de sel et le fût ne font qu'un corps (même remplissage opaque)
         const col = refLayer.col || '#555';
         const polyStr = `<path d="${dPoly}" fill="${col}" fill-opacity="${opacity.toFixed(2)}" stroke="var(--sec-ink-edge)" stroke-width=".4" stroke-linejoin="round" data-li="${li}" data-prof='${JSON.stringify(group.filter(({bd})=>bd.layers[li]).map(({bd})=>[+bd.t.toFixed(4), Math.round(bd.layers[li].top), Math.round(bd.layers[li].top+bd.layers[li].thickness)]))}' class="sec-layer-poly" data-layer-name="${(refLayer.name||'').replace(/"/g,'&quot;')}" onclick="labPickAt(event)" style="cursor:pointer;"/>` + figOverlay(refLayer, dPoly, 0.5 + avgConf*0.45);
         if(LAB_ON){ [0,1,2,3].forEach(k=>{ svg += `<g clip-path="url(#labClip${k})" opacity="${[1,.82,.62,.46][k]}">${polyStr}</g>`; }); }
@@ -9412,10 +9414,15 @@ function renderSection(){
           const bR = dispData[saltStart].b, dome = LAST_SALT.reduce((m,d)=> (!m || Math.hypot(bR.x-d.x, bR.y-d.y) < Math.hypot(bR.x-m.x, bR.y-m.y)) ? d : m, null), pierce = dome ? 0.75*dome.uplift : 300;
           const yTopArch = Math.min(...capPts.map(q=>q.y)), yC = Math.max(MARG.t + 14, yOf(Math.max(dMin, (cL ? cL.top : dMin) - pierce))), yB = cL ? yOf(Math.min(cL.top + cL.thickness, dMax)) : MARG.t+PH;
           const yCr = Math.min(yC, yTopArch - 14), H = Math.max(40, yB - yCr);
-          const left = [[-2.6,1],[-1.9,0.9],[-1.05,0.78],[-0.8,0.62],[-0.78,0.46],[-0.85,0.32],[-1.45,0.22],[-1.85,0.15],[-1.75,0.085],[-1.1,0.035],[-0.45,0.008]].map(([k,t])=>[cx + k*hw, yCr + H*t]);
-          const pts = left.concat([[cx, yCr]], left.slice().reverse().map(q=>[2*cx-q[0], q[1]]));
+          // V5.130 : un seul corps. Les racines ne descendent plus jusqu'à une base plate : chaque flanc finit, presque à l'horizontale, sur le TOIT réel de la couche de sel (à gauche et à droite, qui n'ont pas la même profondeur),
+          // la couche de sel est opaque comme le fût (aucun contour entre les deux), et le pointillé du flanc s'arrête là où le sel touche la couverture.
+          const topAt = x => { let best = null, bd = 1e9; SEC_SALT_TOP.forEach(T=>{ if(x < T[0].x - 1 || x > T[T.length-1].x + 1) return; const k = T.findIndex(q=>q.x >= x); const y = k <= 0 ? T[0].y : T[k-1].y + (T[k].y - T[k-1].y)*(x - T[k-1].x)/Math.max(1e-6, T[k].x - T[k-1].x); const dd = Math.abs(y - yTopArch); if(dd < bd){ bd = dd; best = y; } }); return best; };
+          const yAL = topAt(cx - 3.4*hw), yAR = topAt(cx + 3.4*hw), fb = Math.min(yB, yTopArch + 140);
+          const Hl = Math.max(40, (yAL === null ? fb : yAL) - yCr), Hr = Math.max(40, (yAR === null ? fb : yAR) - yCr);
+          const left = [[-3.4,1],[-2.6,0.985],[-1.75,0.93],[-1.1,0.8],[-0.8,0.62],[-0.78,0.46],[-0.85,0.32],[-1.45,0.22],[-1.85,0.15],[-1.75,0.085],[-1.1,0.035],[-0.45,0.008]];
+          const pts = left.map(([k,t])=>[cx + k*hw, yCr + Hl*t]).concat([[cx, yCr]], left.slice().reverse().map(([k,t])=>[cx - k*hw, yCr + Hr*t]));
           const cr = (P) => { let d = `M${f(P[0][0])},${f(P[0][1])}`; for(let i=0;i<P.length-1;i++){ const p0 = P[Math.max(0,i-1)], p1 = P[i], p2 = P[i+1], p3 = P[Math.min(P.length-1,i+2)]; d += ` C${f(p1[0]+(p2[0]-p0[0])/6)},${f(p1[1]+(p2[1]-p0[1])/6)} ${f(p2[0]-(p3[0]-p1[0])/6)},${f(p2[1]-(p3[1]-p1[1])/6)} ${f(p2[0])},${f(p2[1])}`; } return d; };
-          const edge = cr(pts), capPath = cr(pts.slice(6, pts.length-6)), fillP = `${edge} Z`;
+          const nb = left.length - 5, edge = cr(pts), capPath = cr(pts.slice(nb, pts.length - nb)), fillP = `${edge} L${f(pts[pts.length-1][0])},${f(pts[pts.length-1][1] + 8)} L${f(pts[0][0])},${f(pts[0][1] + 8)} Z`;
           saltOverlay += `<g clip-path="url(#sectionPlotClip)"><path d="${fillP}" fill="#f0e8f8" fill-opacity="1" stroke="none"/>${cL ? figOverlay(cL, fillP, 0.85) : ''}<path d="${cr(pts.slice(0, pts.length-1))}" fill="none" stroke="#8a7a96" stroke-width="1" stroke-dasharray="4 2"><title>${TR('Contact avec le flanc : mal imagé en sismique réelle','Flank contact: poorly imaged on real seismic')}</title></path>`
             + `<path d="${capPath}" fill="none" stroke="#8a7a96" stroke-width="3" stroke-linecap="round"><title>${TR('Chapeau du dôme : anhydrite, gypse et calcaire laissés par la dissolution du sel','Dome cap rock: anhydrite, gypsum and limestone left by salt dissolution')}</title></path></g>`;
           saltOverlay += `<text x="${f(cx)}" y="${f(yCr-5)}" font-size="7.5" fill="#7a5a8c" text-anchor="middle" font-weight="700">${TR('Dôme de sel','Salt dome')}</text>`;
