@@ -1050,3 +1050,7 @@ Test `carte_mobile_compacte`.
 ## V5.135 : coupe plus facile à tracer et à exploiter
 
 `coupe_actions` : l'écran Coupe propose trois tracés en un geste à partir du bloc choisi (Est-Ouest, Nord-Sud, perpendiculaire au sommet quand une fermeture est vue) et une carte « Que faire maintenant ? » de 1 à 3 actions selon l'état (fermeture vue, profil interpolé, pointé fiable). Le texte d'interprétation reste intact, replié dans un bloc « Détail ».
+
+## V5.136 : rejet visible sous le sel
+
+`faille_profonde` : à la coupe, la correction d'affichage du sel remplaçait la profondeur des couches sous lui par une droite régionale qui ignorait les failles, donc le rejet se voyait en haut et disparaissait en bas. Le rejet de chaque faille du profil est maintenant retiré avant l'ajustement de la droite puis remis après. Limite : le rejet est estimé sur le toit de la colonne, il reste approximatif près d'un dôme où cette surface est elle-même soulevée.
