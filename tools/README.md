@@ -1009,3 +1009,7 @@ Le fût a maintenant un profil de diapir (base évasée, fût plus étroit, têt
 ## V5.125 (suite) : recalibrage après la CI
 
 Six tests de verrouillage ont échoué sur la PR 188 : les nouvelles structures (discordance, horsts et grabens, failles de croissance) changent la géologie de cartes qu'ils verrouillaient. Réglages : probabilité de discordance de Paris et d'Aquitaine ramenée à 30 %, couverture arrachée ×0,93 (remplacée) ou ×0,7 (aucune) au lieu de ×0,8 et ×0,45, horsts et grabens du rift à 50 %. Cela rétablit `plis_realistes` (part de blocs prometteurs à Paris) et `province_productive`. Empreintes redéfinies (anciennes valeurs en commentaire) : `echelle_blocs`, `systemes_superposes`, `facies_chenaux` (rift). `structure_gravimetrie` : seuil d'AUC de 0,68 en rift (grabens et horsts : de grands résidus de profondeur qui ne sont pas des pièges), 0,75 ailleurs.
+
+## V5.126 : diapir qui perce, tête en champignon, racines dans le sel
+
+La couronne du fût monte de 75 % du soulèvement du dôme au-dessus du toit bombé du sel : les couches de couverture sont coupées par le fût et butent contre lui. Profil : racines évasées dans la couche de sel (même texture que la couche, sans contour à la base), fût étroit, tête en champignon qui déborde du fût (jusqu'à 1,85 fois sa demi-largeur), couronne arrondie et chapeau en trait épais. Affichage seulement.

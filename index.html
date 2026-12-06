@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.125</title>
+<title>GeoExplorer V5.126</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -9343,17 +9343,20 @@ function renderSection(){
         } else {
           // V5.124 : fût de sel. La couche de sel épaissie fournit l'assise (base régionale, toit remonté) ; on trace par-dessus le fût lui-même : flancs raides, évasement vers la couche mère, couronne arrondie, et le chapeau
           // (anhydrite, gypse, calcaire résiduels) en trait épais sur la couronne. Les couches de couverture viennent buter contre lui au lieu de le traverser.
-          const f = v => v.toFixed(1), hw = Math.max(12, (x2-x1)/2), yC = Math.min(...capPts.map(q=>q.y)) - 7;
+          // V5.126 : diapir qui PERCE la couverture. La couronne monte bien au-dessus du toit bombé du sel (les couches de couverture sont coupées par le fût et butent contre lui), la tête en champignon déborde du fût,
+          // et les racines s'évasent dans la couche de sel (même texture, sans contour à la base) : le diapir naît du sel, il ne le surmonte pas.
+          const f = v => v.toFixed(1), hw = Math.max(11, (x2-x1)/2*0.9);
           const lc = capPts.reduce((m,q)=> q.y<m.y ? q : m, capPts[0]), cD = SEC_SALT_CAP.find(c=>c.di>=saltStart && c.di<=endIdx && Math.abs(xOf(dispData[c.di].t)-lc.x)<1), cL = cD ? dispData[cD.di].layers[cD.iS] : null;
-          const yB = cL ? yOf(Math.min(cL.top + cL.thickness, dMax)) : MARG.t+PH, hwB = hw*1.9;
-          // V5.125 : profil d'un diapir : base évasée dans la couche mère, fût plus étroit, tête en champignon un peu plus large que le fût, couronne arrondie. Courbe de Catmull-Rom sur les points d'un flanc, puis son miroir.
-          const H = yB - yC, left = [[-hwB,1],[-hw*1.15,0.78],[-hw*0.82,0.52],[-hw*0.88,0.3],[-hw*1.18,0.17],[-hw*0.8,0.06],[-hw*0.32,0.005]].map(([dx,t])=>[cx+dx, yC + H*t]);
-          const pts = left.concat([[cx, yC]], left.slice().reverse().map(q=>[2*cx-q[0], q[1]]));
+          const bR = dispData[saltStart].b, dome = LAST_SALT.reduce((m,d)=> (!m || Math.hypot(bR.x-d.x, bR.y-d.y) < Math.hypot(bR.x-m.x, bR.y-m.y)) ? d : m, null), pierce = dome ? 0.75*dome.uplift : 300;
+          const yTopArch = Math.min(...capPts.map(q=>q.y)), yC = Math.max(MARG.t + 14, yOf(Math.max(dMin, (cL ? cL.top : dMin) - pierce))), yB = cL ? yOf(Math.min(cL.top + cL.thickness, dMax)) : MARG.t+PH;
+          const yCr = Math.min(yC, yTopArch - 14), H = Math.max(40, yB - yCr);
+          const left = [[-2.6,1],[-1.9,0.9],[-1.05,0.78],[-0.8,0.62],[-0.78,0.46],[-0.85,0.32],[-1.45,0.22],[-1.85,0.15],[-1.75,0.085],[-1.1,0.035],[-0.45,0.008]].map(([k,t])=>[cx + k*hw, yCr + H*t]);
+          const pts = left.concat([[cx, yCr]], left.slice().reverse().map(q=>[2*cx-q[0], q[1]]));
           const cr = (P) => { let d = `M${f(P[0][0])},${f(P[0][1])}`; for(let i=0;i<P.length-1;i++){ const p0 = P[Math.max(0,i-1)], p1 = P[i], p2 = P[i+1], p3 = P[Math.min(P.length-1,i+2)]; d += ` C${f(p1[0]+(p2[0]-p0[0])/6)},${f(p1[1]+(p2[1]-p0[1])/6)} ${f(p2[0]-(p3[0]-p1[0])/6)},${f(p2[1]-(p3[1]-p1[1])/6)} ${f(p2[0])},${f(p2[1])}`; } return d; };
-          const edge = cr(pts), capPath = cr(pts.slice(3, pts.length-3));
-          saltOverlay += `<g clip-path="url(#sectionPlotClip)"><path d="${edge} Z" fill="#f0e8f8" fill-opacity="1" stroke="none"/><path d="${edge}" fill="none" stroke="#8a7a96" stroke-width="1"/>`
+          const edge = cr(pts), capPath = cr(pts.slice(6, pts.length-6)), fillP = `${edge} Z`;
+          saltOverlay += `<g clip-path="url(#sectionPlotClip)"><path d="${fillP}" fill="#f0e8f8" fill-opacity="1" stroke="none"/>${cL ? figOverlay(cL, fillP, 0.85) : ''}<path d="${cr(pts.slice(0, pts.length-1))}" fill="none" stroke="#8a7a96" stroke-width="1" stroke-dasharray="0"/>`
             + `<path d="${capPath}" fill="none" stroke="#8a7a96" stroke-width="3" stroke-linecap="round"><title>${TR('Chapeau du dôme : anhydrite, gypse et calcaire laissés par la dissolution du sel','Dome cap rock: anhydrite, gypsum and limestone left by salt dissolution')}</title></path></g>`;
-          saltOverlay += `<text x="${f(cx)}" y="${f(yC-5)}" font-size="7.5" fill="#7a5a8c" text-anchor="middle" font-weight="700">${TR('Dôme de sel','Salt dome')}</text>`;
+          saltOverlay += `<text x="${f(cx)}" y="${f(yCr-5)}" font-size="7.5" fill="#7a5a8c" text-anchor="middle" font-weight="700">${TR('Dôme de sel','Salt dome')}</text>`;
         }
         saltStart = null;
       }
