@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.116</title>
+<title>GeoExplorer V5.117</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -8262,12 +8262,14 @@ let SEC_SHIFT_PASSES = 14; // passes du lissage de la structure (2 avant : charn
 let SEC_AMP_MAX = 1.6;     // restitution maximale de l'amplitude des plis après lissage
 let SEC_FAULT_Y0 = 0, SEC_FAULT_PH = 1; // V5.116 : haut et hauteur du cadre de la coupe (pour incliner le plan de faille)
 // V5.116 : abscisse du plan de faille à la profondeur y. Le plan penche vers le compartiment abaissé (faille normale) : sp = [x0, x1, sens], sens = +1 si le bloc de droite est le plus bas.
-function secFaultPlaneX(sp, y){ const dx = sp[1]-sp[0], t = Math.max(0, Math.min(1, (y-SEC_FAULT_Y0)/SEC_FAULT_PH)); return sp[0] + dx*(0.5 + (sp[2]||1)*0.35*(2*t-1)); }
+function secFaultPlaneX(sp, y){ const dx = sp[1]-sp[0], t = Math.max(0, Math.min(1, (y-SEC_FAULT_Y0)/SEC_FAULT_PH)); return sp[0] + dx*(0.5 + (sp[2]||1)*0.3*(2*t-1)); }
 let SEC_FAULT_SPANS = [];   // V5.115 : intervalles (x de deux blocs voisins) où le test de faille est positif : le rejet y est tracé en marche
 function secSmoothPath(pts, faultPx){
   const n = pts.length; let d = '';
   const f = v => v.toFixed(1);
-  const isFault = (a,b) => Math.abs(b.y-a.y) > faultPx;
+  // V5.117 : dans l'intervalle d'une faille détectée, toutes les limites sont coupées par le plan, même celles dont le saut est petit (sinon : triangles vides entre une limite coupée et une limite lissée)
+  const spanOf = (a,b) => SEC_FAULT_SPANS.find(sp => (Math.abs(a.x-sp[0]) < 1.5 && Math.abs(b.x-sp[1]) < 1.5) || (Math.abs(a.x-sp[1]) < 1.5 && Math.abs(b.x-sp[0]) < 1.5));
+  const isFault = (a,b) => Math.abs(b.y-a.y) > faultPx || !!spanOf(a,b);
   for(let i=0;i<n-1;i++){
     const p0 = pts[i], p1 = pts[i+1];
     // Saut important entre deux blocs (rejet de faille) : flexure en S, tangentes horizontales aux deux bouts. Avant,
@@ -8276,11 +8278,20 @@ function secSmoothPath(pts, faultPx){
       const dx = p1.x - p0.x;
       // V5.115 : le rejet d'une faille détectée (trait rouge) se voit : la couche reste à plat jusqu'au plan puis saute sur 20 % de l'intervalle. Un simple saut
       // de pli, que le test ne retient pas, garde la flexure en S étalée sur l'intervalle.
-      const fsp = SEC_FAULT_SPANS.find(sp => Math.abs(p0.x-sp[0]) < 1.5 && Math.abs(p1.x-sp[1]) < 1.5);
+      const fsp = spanOf(p0,p1);
       if(fsp){
-        // V5.116 : le plan est incliné (la marche se décale avec la profondeur) et la couche s'infléchit sur 25 % de l'intervalle (entraînement de faille) au lieu d'un cran vertical.
-        const xc = secFaultPlaneX(fsp, (p0.y+p1.y)/2), w = dx*0.125;
-        d += ` L${f(xc-w)},${f(p0.y)} C${f(xc)},${f(p0.y)} ${f(xc)},${f(p1.y)} ${f(xc+w)},${f(p1.y)} L${f(p1.x)},${f(p1.y)}`; continue; }
+        // V5.117 : coupure nette le long du plan incliné (plus de triangles vides entre deux limites) et crochons de faille : près du plan, les couches du compartiment
+        // abaissé s'infléchissent vers le bas, celles du compartiment relevé vers le haut (entraînement normal). Toutes les limites finissent sur la même droite.
+        // La base d'une couche est tracée de droite à gauche : on construit toujours le tracé de gauche à droite (q0 -> q1) puis on le parcourt à l'envers.
+        const rev = p0.x > p1.x, q0 = rev ? p1 : p0, q1 = rev ? p0 : p1, adx = q1.x - q0.x;
+        const wh = adx*0.18, h = Math.min(Math.abs(q1.y-q0.y)*0.1, 9), leftDown = q0.y > q1.y;
+        const yL = q0.y + (leftDown ? h : -h), yR = q1.y + (leftDown ? -h : h), xL = secFaultPlaneX(fsp, yL), xR = secFaultPlaneX(fsp, yR);
+        const P = (x,y) => `${f(x)},${f(y)}`;
+        const cA1 = P(xL-wh*0.45,q0.y), cA2 = P(xL-wh*0.1,q0.y+(yL-q0.y)*0.5), cB1 = P(xR+wh*0.1,q1.y+(yR-q1.y)*0.5), cB2 = P(xR+wh*0.45,q1.y);
+        d += rev
+          ? ` L${P(xR+wh,q1.y)} C${cB2} ${cB1} ${P(xR,yR)} L${P(xL,yL)} C${cA2} ${cA1} ${P(xL-wh,q0.y)} L${P(q0.x,q0.y)}`
+          : ` L${P(xL-wh,q0.y)} C${cA1} ${cA2} ${P(xL,yL)} L${P(xR,yR)} C${cB1} ${cB2} ${P(xR+wh,q1.y)} L${P(q1.x,q1.y)}`;
+        continue; }
       d += ` C${f(p0.x+dx*SEC_FLEX)},${f(p0.y)} ${f(p1.x-dx*SEC_FLEX)},${f(p1.y)} ${f(p1.x)},${f(p1.y)}`; continue;
     }
     const faultBefore = !(i>0 && !isFault(pts[i-1],p0)), faultAfter = !(i+2<n && !isFault(p1,pts[i+2]));

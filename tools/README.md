@@ -967,3 +967,7 @@ Signalé : le bloc affiche « rejet ~230 m » mais la coupe ne montre aucun déc
 ## V5.116 : plan de faille incliné et couches infléchies
 
 Le trait rouge d'une faille détectée n'est plus vertical : il penche vers le compartiment abaissé (faille normale), et chaque limite de couche franchit le plan à l'endroit où le plan passe à sa profondeur. La marche s'étale sur 25 % de l'intervalle entre blocs (entraînement de faille) au lieu d'un cran vertical. L'inclinaison est visuelle : l'axe horizontal n'est pas à l'échelle, donc l'angle n'est pas un pendage mesuré. Le rejet reste le même à toutes les profondeurs (pas de faille de croissance). Test : `coupe_rejet_visible` (trait oblique).
+
+## V5.117 : crochons de faille, plus de triangles vides
+
+Toutes les limites de couches qui franchissent une faille détectée sont coupées le long du même plan incliné, même celles dont le saut est petit, y compris la base des couches (tracée de droite à gauche). Près du plan, les couches du compartiment abaissé s'infléchissent vers le bas et celles du compartiment relevé vers le haut (entraînement normal, 9 px au plus). Avant, une limite coupée voisine d'une limite lissée laissait des triangles blancs.
