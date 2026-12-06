@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.119</title>
+<title>GeoExplorer V5.120</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -2506,6 +2506,21 @@ function generateGeology(gridSize, basinType, offshore, seed){
   faults.forEach((f,i)=>{ const r3 = makeRng(seedToInt(seed+'|failleV536|'+i)); if(r3()<0.7){ f.len = 2.5 + r3()*4.5; f.R = 2.5 + r3()*2.5; } else { r3(); r3(); }
     if(r3()<0.4) f.tipFrac = 0.25 + r3()*0.6; });
 
+  // V5.120 : horsts et grabens. Deux failles parallèles de même normale et de rejets opposés : le bloc entre elles descend (graben) ou monte (horst), et rien ne bouge au-delà. Les paires sont ajoutées
+  // APRÈS les failles isolées (leurs tirages par indice ne changent pas) et tirées sur un flux propre. Les deux plans partagent longueur, atténuation, tête aveugle, gouge et ouverture : le fossé a une seule extension.
+  // HG_P : probabilité par bassin d'avoir une paire (le rift en a presque toujours, la Mer du Nord une fois sur trois).
+  const HG_P = { rift:.8, north_sea:.35, permian:.2, aquitaine:.15, random:.2, fluvial:.15, passive:.15, paris:.1, foreland:.1, reef:.1, hydrogen:.15, helium:.15, gulf_coast:.1 };
+  const hgRng = makeRng(seedToInt(seed+'|horstgraben'));
+  if(hgRng() < (HG_P[basinType] ?? .1)){
+    const nPairs = (hgRng() < .35 ? 2 : 1) + (gridSize > 25 ? 1 : 0);
+    for(let k=0;k<nPairs;k++){
+      const ang = hgRng()*Math.PI, w = (1.4 + hgRng()*1.6)*Math.max(1, gridSize/16), T = 120 + hgRng()*260, graben = hgRng() < .6, c = { x:(0.2 + 0.6*hgRng())*gridSize, y:(0.2 + 0.6*hgRng())*gridSize };
+      const nx = Math.cos(ang), ny = Math.sin(ang), len = 3 + hgRng()*4, gouge = clamp(Math.exp(0.35*gauss(hgRng)), 0.5, 1.8), open = hgRng() < .1, pair = k;
+      const mk = (u, th)=> ({ px:c.x + nx*u, py:c.y + ny*u, nx, ny, throw:th, len, gouge, open, pair, hg: graben ? 'graben' : 'horst', az: ((Math.atan2(-ny, -nx) % Math.PI) + Math.PI) % Math.PI });
+      faults.push(mk(-w/2, graben ? T : -T), mk(w/2, graben ? -T : T));
+    }
+  }
+
   // Diapirs de sel
   // Les ids 'salt'/'evaporite' n'existent plus dans les listes de lithologies
   // depuis les provinces : le test ne trouvait jamais de sel et aucune carte
@@ -2719,7 +2734,7 @@ function generateGeology(gridSize, basinType, offshore, seed){
       const sealTop = reservoirIdx>0 ? horizons.slice(0, reservoirIdx).reverse().find(h=>h.role==='seal' && !h.eroded) : null, hSeal = sealTop ? horizons[reservoirIdx].top - sealTop.top : 0;
       faults.forEach(f=>{ const d = (x-f.px)*f.nx + (y-f.py)*f.ny; if(Math.abs(d)>0.75 || inSalt) return; const T = faultThrowAt(f, x, y); if(T<20) return;
         const sc = faultSealCore(horizons, T, f.gouge, f.open); if(!sc) return; const lowered = f.throw>0 ? d>0 : d<0, breach = faultTaper(f, hSeal, colH) > 0.35;   // V5.36 : une faille ne vide la couverture que si elle la traverse
-        if(sc.s>=0.6){ if(lowered){ const ft = FAULT_TRAP_A + FAULT_TRAP_B*sc.s*Math.min(1, T/80); if(ft>faultTrap){ faultTrap = ft; faultRole = 'piege'; faultInfo = { T:Math.round(T), s:+sc.s.toFixed(2), open:false, blind:!!f.tipFrac, breach }; } } }
+        if(sc.s>=0.6){ if(lowered){ const ft = FAULT_TRAP_A + FAULT_TRAP_B*sc.s*Math.min(1, T/80); if(ft>faultTrap){ faultTrap = ft; faultRole = 'piege'; faultInfo = { T:Math.round(T), s:+sc.s.toFixed(2), open:false, blind:!!f.tipFrac, breach, hg:f.hg || null }; } } }
         else if(sc.s<0.3 && breach){ leakMult *= 0.55 + 0.45*(sc.s/0.3); if(faultTrap<0.35){ faultRole = 'drain'; faultInfo = { T:Math.round(T), s:+sc.s.toFixed(2), open:!!f.open, blind:!!f.tipFrac, breach:true }; } } });
       const reefTrap = (chanInfo && chanInfo.style==='reef') ? 0.6*chanInfo.sand : 0;   // V5.66 : la construction récifale est elle-même le piège (stratigraphique), enveloppé de sédiment fin étanche
       const trapFactor     = clamp(Math.max(anticlineTop, pinchTrap, saltFlank, faultTrap, reefTrap), .03, .97);
@@ -3924,7 +3939,7 @@ function faultRoleHtml(b){
   if(!(b.well || b.dryHole) || !b.faultRole || !b.faultInfo) return '';
   const trap = b.faultRole==='piege', fi = b.faultInfo;
   return `<div class="ps-section">${TR('Rôle de la faille voisine','Role of the neighbouring fault')}</div><div style="font-size:12.5px;"><b style="color:${trap?'var(--green)':'var(--red)'};">${trap?TR('Piège de faille','Fault trap'):TR('Drain','Drain')}</b> : ${trap
-    ? TR(`une faille étanche de ${fi.T} m de rejet arrête la migration contre son plan ; ce bloc, du côté abaissé, a bénéficié de la fermeture.${fi.blind?' C\'est une faille aveugle : elle s\'arrête vers le haut, la couverture reste intacte.':''}`,`a sealing fault with ${fi.T} m of throw stops migration against its plane; this block, on the downthrown side, benefited from the closure.${fi.blind?' It is a blind fault: it dies out upward, the seal stays intact.':''}`)
+    ? TR(`une faille étanche de ${fi.T} m de rejet arrête la migration contre son plan ; ce bloc, du côté abaissé, a bénéficié de la fermeture.${fi.blind?' C\'est une faille aveugle : elle s\'arrête vers le haut, la couverture reste intacte.':''}${fi.hg==='graben'?' Cette faille borde un graben : le bloc est dans le fossé, encadré par deux failles qui se font face.':fi.hg==='horst'?' Cette faille borde un horst : le bloc abaissé touche la faille qui limite la marche haute.':''}`,`a sealing fault with ${fi.T} m of throw stops migration against its plane; this block, on the downthrown side, benefited from the closure.${fi.blind?' It is a blind fault: it dies out upward, the seal stays intact.':''}`)
     : fi.open ? TR(`une faille de ${fi.T} m de rejet, réactivée et restée ouverte, a fait fuir la couverture de ce bloc et laisse passer la charge.${fi.blind?' Elle est aveugle, mais sa tête dépasse la couverture.':''}`,`a fault with ${fi.T} m of throw, reactivated and still open, leaked the seal of this block and lets the charge through.${fi.blind?' It is blind, but its tip rises above the seal.':''}`)
                : TR(`une faille de ${fi.T} m de rejet, sans argile suffisante pour colmater, a fait fuir la couverture de ce bloc.`,`a fault with ${fi.T} m of throw, without enough clay to clog it, leaked the seal of this block.`)}</div>`;
 }
@@ -10601,6 +10616,8 @@ const GLOSSARY_ENTRIES = [
   {term:TR('Maturité (immature / fenêtre à huile / fenêtre à gaz)','Maturity (immature / oil window / gas window)'), def:TR('Stade de transformation de la matière organique en hydrocarbures, piloté par la température atteinte au cours de l\'enfouissement le plus profond, pas par la profondeur actuelle.','Stage of transformation of organic matter into hydrocarbons, driven by the temperature reached during deepest burial, not by present depth.')},
   {term:'Exhumation', def:TR('Remontée et érosion d\'un bassin depuis son enfouissement maximal. Un bassin fortement exhumé peut avoir une roche-mère mature à faible profondeur actuelle.','Uplift and erosion of a basin since its maximum burial. A strongly exhumed basin can have a mature source rock at shallow present depth.')},
   {term:'Anticlinal', def:TR('Pli convexe vers le haut ; un des pièges structuraux les plus classiques quand il est associé à une couverture continue.','Upward-convex fold; one of the most classic structural traps when combined with a continuous seal.')},
+  {term:'Graben', def:TR('Fossé tectonique : un bloc descendu entre deux failles normales parallèles qui se font face. Typique des rifts. Les couches y sont plus profondes et plus épaisses que sur les épaules, et les deux failles peuvent fermer un piège dans le fossé.','Tectonic trough: a block dropped between two parallel normal faults facing each other. Typical of rifts. Layers are deeper and thicker than on the shoulders, and the two faults can close a trap in the trough.')},
+  {term:'Horst', def:TR('Bloc surélevé entre deux failles normales parallèles qui plongent en sens opposés. Le contraire d\'un graben. Le toit du réservoir y est plus haut ; les pièges se trouvent plutôt sur les blocs abaissés qui touchent les failles.','Raised block between two parallel normal faults dipping in opposite directions. The opposite of a graben. The reservoir top is higher there; traps are more often on the lowered blocks facing the faults.')},
   {term:'Discordance', def:TR('Surface d\'érosion qui coupe des couches plus anciennes, plissées ou basculées, sous des couches plus récentes déposées à plat. Sur la crête d\'un anticlinal, la couverture peut être amincie ou arrachée avant d\'être recouverte : si la couche qui la remplace est étanche, le piège tient ; sinon il fuit. Dans le jeu, la discordance se lit sur la coupe comme un contact où les couches du dessous s\'amincissent vers les crêtes et celles du dessus restent à plat.','Erosion surface that cuts older, folded or tilted layers beneath younger layers laid down flat. On an anticline crest the seal can be thinned or stripped before being buried again: if the layer that replaces it is tight, the trap holds; if not, it leaks. In the game an unconformity reads on the section as a contact where the layers below thin towards the crests and the ones above stay flat.')},
   {term:'Faille', def:TR('Cassure avec rejet vertical des couches : d\'un côté le toit du réservoir est plus haut (compartiment relevé), de l\'autre plus bas. Dans le jeu, une faille de plus de 60 m barre la migration depuis une roche-mère profonde, mais sert de conduit si une roche-mère se trouve au-dessus du réservoir ; elle peut aussi sceller un piège (juxtaposition contre une couche imperméable) ou faire fuir. Sur la carte, un trait plein signale une faille probable, un trait en pointillé une faille possible : le saut de profondeur entre deux blocs voisins n\'est retenu que s\'il dépasse le bruit de la mesure.','Fracture with vertical offset of the layers: on one side the reservoir top is higher (raised block), on the other lower. In the game, a fault of more than 60 m blocks migration from a deep source rock, but acts as a conduit if a source rock lies above the reservoir; it can also seal a trap (juxtaposition against an impermeable layer) or leak. On the map, a solid line marks a probable fault and a dashed line a possible fault: a depth step between two neighbouring blocks is only kept if it exceeds the measurement noise.')},
   {term:TR('Krigeage','Kriging'), def:TR('Méthode qui interpole une grandeur (ici la qualité ou la profondeur du réservoir) entre des blocs mesurés en pondérant chaque mesure selon sa distance et son erreur. Elle donne à la fois une valeur et un écart-type : l\'incertitude croît avec la distance à une mesure.','Method that interpolates a quantity (here reservoir quality or depth) between measured blocks, weighting each measurement by its distance and its error. It gives both a value and a standard deviation: the uncertainty grows with the distance to a measurement.')},

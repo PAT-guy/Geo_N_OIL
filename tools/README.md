@@ -979,3 +979,7 @@ Les crochons de faille (V5.117) étaient dans le mauvais sens de l apparence vou
 ## V5.119 : discordance
 
 Une carte sur trois à une sur deux (selon le bassin, table UNC_P) porte une surface d érosion tirée sur un flux propre (graine + discordance) : les cartes sans discordance sont identiques à la V5.118. Les couches sous la surface sont arrachées sur les crêtes (quantité = part du pli antérieure à la surface), celles du dessus se redéposent à plat. Le réservoir ne bouge pas. Une couverture arrachée est remplacée par la couverture suivante au dessus de la surface (facteur 0,8) ou par rien (0,45). Test : discordance. Limite connue : pas encore de piège sous discordance où le réservoir lui-même est tronqué.
+Deux failles parallèles de même normale et de rejets opposés forment un graben (le bloc encadré descend) ou un horst (il monte) ; au-delà, les deux rejets s annulent. Paires ajoutées après les failles isolées, sur un flux propre (graine + horstgraben) : les cartes sans paire sont inchangées. Probabilité par bassin (HG_P) : rift 80 
+## V5.120 : horsts et grabens
+
+Deux failles parallèles de même normale et de rejets opposés forment un graben (le bloc encadré descend) ou un horst (il monte) ; au-delà, les deux rejets s'annulent. Paires ajoutées après les failles isolées, sur un flux propre (graine + horstgraben) : les cartes sans paire sont inchangées. Probabilité par bassin (HG_P) : rift 80 %, Mer du Nord 35 %, autres 10 à 20 %. Le panneau du bloc mentionne le graben ou le horst, et le glossaire a deux entrées. Test : horst_graben.
