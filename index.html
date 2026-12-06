@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.107</title>
+<title>GeoExplorer V5.108</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -16170,18 +16170,21 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
   }
   // ---------- interface ----------
   let S = null, cfg = { mode:'long', level:'guided' }, timer = null, last = 0;
-  const chartSvg = () => { if(!S) return ''; const W = 440, H = 230, y = z => 14 + (H-24)*z/S.sc.maxZ, TX = [40, 146, 252, 358], TW = 80;
-    const rmax = Math.max(60, ...S.ropA.map(a=>a.v)), gmax = 600, dmin = 0.4, dmax = 2.2;
-    const tr = (arr, i, f) => arr.length>1 ? `<polyline fill="none" stroke-width="1.3" points="${arr.map(a=>(TX[i] + TW*Math.max(0,Math.min(1,f(a)))).toFixed(1)+','+y(a.z).toFixed(1)).join(' ')}"/>` : '';
-    const pr = S.sc.resPred, un = S.sc.resUnc, T = S.truth; let g = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${TR('Avancement, gamma ray, gaz et exposant d en fonction de la profondeur','Rate of penetration, gamma ray, gas and d-exponent against depth')}">`;
+  // V5.108 : la vue suit le trépan. Fenêtre de 400 m de profondeur, trépan aux 70 % de la hauteur, les courbes déjà forées remontent ; « Vue d'ensemble » montre tout le puits.
+  const chartSvg = () => { if(!S) return ''; const W = 440, H = 250, full = !!S.zoomAll, win = full ? S.sc.maxZ : 400, z0 = full ? 0 : Math.max(0, Math.min(S.sc.maxZ - win, S.z - 0.7*win)), z1 = z0 + win;
+    const y = z => 14 + (H-24)*(z - z0)/win, TX = [40, 146, 252, 358], TW = 80, vis = a => full ? a : a.filter(e=>e.z >= z0 - DZ);
+    const ropV = vis(S.ropA), grV = vis(S.grA), gasV = vis(S.gasA), dV = vis(S.dA), rmax = Math.max(40, ...ropV.map(a=>a.v)), gmax = Math.max(100, ...gasV.map(a=>a.v)), dmin = 0.4, dmax = 2.2;
+    const tr = (arr, i, f) => arr.length>1 ? `<polyline fill="none" stroke-width="1.4" points="${arr.map(a=>(TX[i] + TW*Math.max(0,Math.min(1,f(a)))).toFixed(1)+','+y(a.z).toFixed(1)).join(' ')}"/>` : '';
+    const pr = S.sc.resPred, un = S.sc.resUnc; let g = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${TR('Avancement, gamma ray, gaz et exposant d en fonction de la profondeur','Rate of penetration, gamma ray, gas and d-exponent against depth')}"><defs><clipPath id="wsgClip"><rect x="0" y="12" width="${W}" height="${H-12}"/></clipPath></defs><g clip-path="url(#wsgClip)">`;
     g += `<rect x="${TX[0]}" y="${y(pr-un)}" width="${TX[3]+TW-TX[0]}" height="${Math.max(2,y(pr+un)-y(pr-un))}" fill="var(--amber)" opacity=".16"/>`;
-    for(let z=0; z<=S.sc.maxZ; z+=500) g += `<line x1="${TX[0]}" x2="${TX[3]+TW}" y1="${y(z)}" y2="${y(z)}" stroke="var(--line)" stroke-width=".5"/><text x="${TX[0]-4}" y="${y(z)+3}" font-size="9" text-anchor="end" fill="var(--muted)">${z}</text>`;
-    g += `<g stroke="var(--blue,#3b6ea5)">${tr(S.ropA,0,a=>a.v/rmax)}</g><g stroke="var(--green)">${tr(S.grA,1,a=>a.v/200)}</g><g stroke="var(--red)">${tr(S.gasA,2,a=>a.v/gmax)}</g>`;
-    if(S.dA.length>1){ g += `<polyline fill="none" stroke="var(--muted)" stroke-dasharray="3 3" stroke-width="1" points="${S.dA.map(a=>(TX[3] + TW*Math.max(0,Math.min(1,(a.n-dmin)/(dmax-dmin)))).toFixed(1)+','+y(a.z).toFixed(1)).join(' ')}"/><g stroke="var(--amber)">${tr(S.dA,3,a=>(a.v-dmin)/(dmax-dmin))}</g>`; }
-    ['ROP m/h', 'GR API', TR('Gaz','Gas'), TR('exposant d','d-exponent')].forEach((t,i)=>{ g += `<text x="${TX[i]}" y="9" font-size="9" fill="var(--muted)">${t}</text>`; });
-    g += `<text x="${TX[3]+TW}" y="${y(pr-un)-3}" font-size="9" text-anchor="end" fill="var(--amber)">${TR('réservoir prévu','predicted reservoir')}</text>`;
+    const gs = full ? 500 : 100; for(let z=Math.ceil(z0/gs)*gs; z<=z1; z+=gs) g += `<line x1="${TX[0]}" x2="${TX[3]+TW}" y1="${y(z)}" y2="${y(z)}" stroke="var(--line)" stroke-width=".5"/><text x="${TX[0]-4}" y="${y(z)+3}" font-size="9" text-anchor="end" fill="var(--muted)">${z}</text>`;
+    g += `<g stroke="var(--blue,#3b6ea5)">${tr(ropV,0,a=>a.v/rmax)}</g><g stroke="var(--green)">${tr(grV,1,a=>a.v/200)}</g><g stroke="var(--red)">${tr(gasV,2,a=>a.v/gmax)}</g>`;
+    if(dV.length>1) g += `<polyline fill="none" stroke="var(--muted)" stroke-dasharray="3 3" stroke-width="1" points="${dV.map(a=>(TX[3] + TW*Math.max(0,Math.min(1,(a.n-dmin)/(dmax-dmin)))).toFixed(1)+','+y(a.z).toFixed(1)).join(' ')}"/><g stroke="var(--amber)">${tr(dV,3,a=>(a.v-dmin)/(dmax-dmin))}</g>`;
     if(S.pick!=null) g += `<line x1="${TX[0]}" x2="${TX[3]+TW}" y1="${y(S.pick)}" y2="${y(S.pick)}" stroke="var(--red)" stroke-dasharray="4 3"/>`;
-    g += `<circle cx="${TX[0]-14}" cy="${y(S.z)}" r="4" fill="var(--amber)"/></svg>`; return g; };
+    g += `<line x1="${TX[0]}" x2="${TX[3]+TW}" y1="${y(S.z)}" y2="${y(S.z)}" stroke="var(--amber)" stroke-width=".8" opacity=".6"/><circle cx="${TX[0]-14}" cy="${y(S.z)}" r="4" fill="var(--amber)"/></g>`;
+    ['ROP m/h', 'GR API', TR('Gaz','Gas'), TR('exposant d','d-exponent')].forEach((t,i)=>{ g += `<text x="${TX[i]}" y="9" font-size="9" fill="var(--muted)">${t}</text>`; });
+    if(pr+un >= z0 && pr-un <= z1) g += `<text x="${TX[3]+TW}" y="${Math.max(22, y(pr-un)-3)}" font-size="9" text-anchor="end" fill="var(--amber)">${TR('réservoir prévu','predicted reservoir')}</text>`;
+    return g + '</svg>'; };
   function render(){
     if(!S){ $('wsgStats').innerHTML = ''; $('wsgChart').innerHTML = ''; $('wsgBody').innerHTML = cfgHtml(); wire(); return; }
     const lr = S.ropA[S.ropA.length-1], lg = S.grA[S.grA.length-1];
@@ -16212,7 +16215,7 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
   function playHtml(){
     const T = S.truth, g = S.level==='guided', fresh = S.fresh && S.fresh.z === S.z ? S.fresh : S.samples[S.samples.length-1];
     const lastGas = S.gasA[S.gasA.length-1], smp = fresh ? { ...fresh, gas: fresh.gas ?? (lastGas ? lastGas.v : null), wet: fresh.wet ?? (lastGas ? lastGas.wet : 0) } : null;
-    let h = `<div class="wsg-btns" style="margin:0 0 6px;"><button class="${S.running?'':'go'}" data-a="run">${S.running ? '⏸ ' + TR('Pause','Pause') : '▶ ' + (S.open.length ? TR('Reprendre','Resume') : TR('Forer','Drill'))}</button>${[1,2,4].map(v=>`<button class="${S.speed===v?'sel':''}" data-a="spd${v}" style="flex:0 0 auto;padding:0 14px;">×${v}</button>`).join('')}</div>`;
+    let h = `<div class="wsg-btns" style="margin:0 0 6px;"><button class="${S.running?'':'go'}" data-a="run">${S.running ? '⏸ ' + TR('Pause','Pause') : '▶ ' + (S.open.length ? TR('Reprendre','Resume') : TR('Forer','Drill'))}</button>${[1,2,4].map(v=>`<button class="${S.speed===v?'sel':''}" data-a="spd${v}" style="flex:0 0 auto;padding:0 14px;">×${v}</button>`).join('')}<button data-a="view" style="flex:0 0 auto;padding:0 12px;">${S.zoomAll ? TR('Suivre le trépan','Follow the bit') : TR('Vue d\'ensemble','Overview')}</button></div>`;
     h += S.open.map(alertHtml).join('');
     h += sampleHtml(smp);
     if(g) h += `<div class="lab-note" style="margin:4px 0;">${TR(`Décalage des déblais : ${fmt(S.lagOf(S.z))} m. Ce que vous voyez en surface vient d'au-dessus du trépan.`, `Cuttings lag: ${fmt(S.lagOf(S.z))} m. What you see at surface comes from above the bit.`)}</div>`;
@@ -16244,7 +16247,7 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
     const st = $('wsgStart'); if(st) st.addEventListener('click', start); const ag = $('wsgAgain'); if(ag) ag.addEventListener('click', ()=>{ S = null; render(); });
     const sl = $('wsgPick'); if(sl) sl.addEventListener('input', ()=>{ $('wsgPickV').textContent = fmt(+sl.value); });
     b.querySelectorAll('button[data-a]').forEach(btn=>btn.addEventListener('click', ()=>{ const a = btn.dataset.a;
-      if(a==='run') act(S, 'run', !S.running); else if(a.startsWith('spd')) act(S, 'speed', +a.slice(3)); else if(a.startsWith('v_')) act(S, 'verdict', a.slice(2));
+      if(a==='view') S.zoomAll = !S.zoomAll; else if(a==='run') act(S, 'run', !S.running); else if(a.startsWith('spd')) act(S, 'speed', +a.slice(3)); else if(a.startsWith('v_')) act(S, 'verdict', a.slice(2));
       else if(a==='pick') act(S, 'pick', +$('wsgPick').value); else act(S, a); render(); }));
   }
   function loop(){ const now = performance.now(), dt = Math.min(250, now - last); last = now;
