@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.122</title>
+<title>GeoExplorer V5.123</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -2336,10 +2336,13 @@ let GS = 12; // grid size courant
 // (2) en travers, le décalage s'atténue avec la distance au plan (entraînement) ; (3) vers le haut, une faille aveugle meurt à la fraction f.tipFrac de la colonne au-dessus du toit du réservoir : le rejet décroît linéairement jusqu'à 0 et les couches
 // supérieures sont seulement plissées. Une faille sans `len` ni `tipFrac` garde l'ancien comportement (régionale, traversante).
 function faultEnv(f, x, y){ if(!f.len) return 1; const s = -(x-f.px)*f.ny + (y-f.py)*f.nx, q = Math.abs(s)/f.len; return q>=1 ? 0 : Math.sqrt(1-q*q); }
-function faultDisp(f, x, y){ const side = (x-f.px)*f.nx + (y-f.py)*f.ny; if(side<=0) return 0; return f.throw*faultEnv(f,x,y)*(f.R ? Math.exp(-side/f.R) : 1); }
+function faultDisp(f, x, y){ const side = (x-f.px)*f.nx + (y-f.py)*f.ny;
+  // V5.123 : roll-over. Sur le bloc abaissé d'une faille de croissance, les couches plongent vers le plan et se relèvent en s'en éloignant : un anticlinal d'effondrement dont la crête est à f.d0 cases du plan.
+  let roll = 0; if(f.growth){ const dd = side*(f.throw>0 ? 1 : -1); if(dd>0) roll = f.RO*faultEnv(f,x,y)*Math.exp(-Math.pow((dd-f.d0)/f.wr, 2)); }
+  if(side<=0) return -roll; return f.throw*faultEnv(f,x,y)*(f.R ? Math.exp(-side/f.R) : 1) - roll; }
 function faultThrowAt(f, x, y){ return Math.abs(f.throw)*faultEnv(f,x,y); }
 function faultTipH(f, colH){ return Math.max(f.tipFrac*colH, 1.3*Math.abs(f.throw)); }   // hauteur de la tête au-dessus du toit du réservoir : une fraction de la colonne, au moins 1,3 fois le rejet (sinon les couches minces se renverseraient)
-function faultTaper(f, h, colH){ return f.tipFrac ? clamp(1 - h/faultTipH(f, colH), 0, 1) : 1; }
+function faultTaper(f, h, colH){ return f.tipFrac ? clamp(1 - h/faultTipH(f, colH), 0, 1) : f.growth ? clamp(1 - f.growth*h/Math.max(colH, 1), 0, 1) : 1; }   // V5.123 : faille de croissance : le rejet diminue vers le haut (growth = part perdue au sommet de la colonne)
 // ÉTANCHÉITÉ PHYSIQUE D'UNE FAILLE (V5.33, appliquée à la génération en V5.34) : juxtaposition (part du réservoir qui fait face à un autre réservoir de l'autre côté, colonne décalée du rejet T)
 // et Shale Gouge Ratio (argile des couches qui ont glissé devant le toit du réservoir sur la hauteur T, multipliée par le coefficient de gouge de la faille). Force d'étanchéité s dans [0 ; 1] : 1 si le réservoir fait
 // face à autre chose, ou si l'argile entraînée colmate (SGR de 25 % et plus) ; une faille ouverte (réactivée) ne retient rien. H : colonne (horizons du bloc).
@@ -2506,6 +2509,12 @@ function generateGeology(gridSize, basinType, offshore, seed){
   faults.forEach((f,i)=>{ const r3 = makeRng(seedToInt(seed+'|failleV536|'+i)); if(r3()<0.7){ f.len = 2.5 + r3()*4.5; f.R = 2.5 + r3()*2.5; } else { r3(); r3(); }
     if(r3()<0.4) f.tipFrac = 0.25 + r3()*0.6; });
 
+  // V5.123 : failles de croissance. Une faille normale active pendant le dépôt : le rejet augmente avec la profondeur (les couches sont plus épaisses côté abaissé) et un roll-over (anticlinal d'effondrement) se forme contre le plan. Tirage par faille,
+  // sur un flux propre à l'indice : les failles isolées gardent leurs autres propriétés. Seules les failles de rejet notable et sans tête aveugle peuvent être de croissance.
+  const GROWTH_P = { gulf_coast:.7, passive:.4, north_sea:.2, rift:.15, random:.1, fluvial:.1, aquitaine:.05 };
+  faults.forEach((f,i)=>{ const rg = makeRng(seedToInt(seed+'|croissance|'+i)), u = rg(), g = 0.45 + 0.4*rg(), ro = 0.25 + 0.2*rg(), d0 = 0.7 + 0.5*rg(), wr = 0.5 + 0.3*rg();
+    if(!f.tipFrac && Math.abs(f.throw) >= 100 && u < (GROWTH_P[basinType] ?? 0)){ f.growth = g; f.RO = ro*Math.abs(f.throw); f.d0 = d0; f.wr = wr; if(!f.R) { f.R = 3 + 2*rg(); } } });
+
   // V5.120 : horsts et grabens. Deux failles parallèles de même normale et de rejets opposés : le bloc entre elles descend (graben) ou monte (horst), et rien ne bouge au-delà. Les paires sont ajoutées
   // APRÈS les failles isolées (leurs tirages par indice ne changent pas) et tirées sur un flux propre. Les deux plans partagent longueur, atténuation, tête aveugle, gouge et ouverture : le fossé a une seule extension.
   // HG_P : probabilité par bassin d'avoir une paire (le rift en a presque toujours, la Mer du Nord une fois sur trois).
@@ -2654,9 +2663,9 @@ function generateGeology(gridSize, basinType, offshore, seed){
 
       // V5.36 : failles aveugles. Au-dessus du réservoir, une couche située à la hauteur h reçoit la part taper(h) du rejet ; le reste est absorbé par un plissement (les couches s'amincissent côté relevé, s'épaississent côté abaissé).
       const colH = reservoirIdx>0 ? labThArr.slice(0, reservoirIdx).reduce((t,v)=>t+v, 0) : 0;   // hauteur de la colonne au-dessus du réservoir (sans faille)
-      if(reservoirIdx>0 && faults.some(f=>f.tipFrac)){
+      if(reservoirIdx>0 && faults.some(f=>f.tipFrac || f.growth)){
         const th0 = labThArr, adj = new Array(horizons.length).fill(0); let hAbove = 0;
-        for(let i=reservoirIdx-1;i>=0;i--){ hAbove += th0[i]; let a = 0; faults.forEach(f=>{ if(!f.tipFrac) return; const u = faultDisp(f, x, y); if(u) a -= u*(1 - faultTaper(f, hAbove, colH)); }); adj[i] = a; }
+        for(let i=reservoirIdx-1;i>=0;i--){ hAbove += th0[i]; let a = 0; faults.forEach(f=>{ if(!f.tipFrac && !f.growth) return; const u = faultDisp(f, x, y); if(u) a -= u*(1 - faultTaper(f, hAbove, colH)); }); adj[i] = a; }
         let nextTop = horizons[reservoirIdx].top;
         for(let i=reservoirIdx-1;i>=0;i--){ const th = Math.min(nextTop, th0[i]>0 ? Math.max(0.2*th0[i], th0[i] + (adj[i+1]||0) - adj[i]) : 0); horizons[i].thicknessLocal = th; horizons[i].top = nextTop - th; horizons[i].base = nextTop; nextTop = horizons[i].top; }   // contiguïté garantie : une couche peut être amincie jusqu'à disparaître sous la surface
       }
@@ -2736,9 +2745,13 @@ function generateGeology(gridSize, basinType, offshore, seed){
         const sc = faultSealCore(horizons, T, f.gouge, f.open); if(!sc) return; const lowered = f.throw>0 ? d>0 : d<0, breach = faultTaper(f, hSeal, colH) > 0.35;   // V5.36 : une faille ne vide la couverture que si elle la traverse
         if(sc.s>=0.6){ if(lowered){ const ft = FAULT_TRAP_A + FAULT_TRAP_B*sc.s*Math.min(1, T/80); if(ft>faultTrap){ faultTrap = ft; faultRole = 'piege'; faultInfo = { T:Math.round(T), s:+sc.s.toFixed(2), open:false, blind:!!f.tipFrac, breach, hg:f.hg || null }; } } }
         else if(sc.s<0.3 && breach){ leakMult *= 0.55 + 0.45*(sc.s/0.3); if(faultTrap<0.35){ faultRole = 'drain'; faultInfo = { T:Math.round(T), s:+sc.s.toFixed(2), open:!!f.open, blind:!!f.tipFrac, breach:true }; } } });
+      // V5.123 : piège de roll-over : fermeture contre le plan d'une faille de croissance, sur son compartiment abaissé, à condition que la faille ferme (sinon la charge s'échappe par le plan)
+      let rollTrap = 0;
+      if(!inSalt) faults.forEach(f=>{ if(!f.growth) return; const side = (x-f.px)*f.nx + (y-f.py)*f.ny, dd = side*(f.throw>0 ? 1 : -1); if(dd<=0.1 || dd>2.4) return; const T = faultThrowAt(f, x, y); if(T<60) return;
+        const sc = faultSealCore(horizons, T, f.gouge, f.open); if(!sc || sc.s<0.5) return; rollTrap = Math.max(rollTrap, 0.78*Math.exp(-Math.pow((dd-f.d0)/(f.wr*1.1), 2))*Math.min(1, T/120)); });
       const reefTrap = (chanInfo && chanInfo.style==='reef') ? 0.6*chanInfo.sand : 0;   // V5.66 : la construction récifale est elle-même le piège (stratigraphique), enveloppé de sédiment fin étanche
-      const trapFactor     = clamp(Math.max(anticlineTop, pinchTrap, saltFlank, faultTrap, reefTrap), .03, .97);
-      const trapKind = (() => { const parts = { anticlinal:anticlineTop, biseau:pinchTrap, sel:saltFlank, faille:faultTrap, récifal:reefTrap }, k = Object.keys(parts).sort((u,w)=>parts[w]-parts[u])[0]; return parts[k] >= 0.3 ? k : null; })();   // V5.51 : type du piège dominant (mesure et bilan ; aucun tirage)
+      const trapFactor     = clamp(Math.max(anticlineTop, pinchTrap, saltFlank, faultTrap, reefTrap, rollTrap), .03, .97);
+      const trapKind = (() => { const parts = { anticlinal:Math.max(anticlineTop, rollTrap), biseau:pinchTrap, sel:saltFlank, faille:faultTrap, récifal:reefTrap }, k = Object.keys(parts).sort((u,w)=>parts[w]-parts[u])[0]; return parts[k] >= 0.3 ? k : null; })();   // V5.51 : type du piège dominant (mesure et bilan ; aucun tirage)
       const resFactor      = inSalt ? .01 : clamp(.2+resFaciesVal*.75, .05, .95);
       // La lithologie de la couverture compte : sel et anhydrite scellent mieux qu'une argile, et
       // une argile pure mieux qu'une siltite. Avant, le facteur ne dépendait que du faciès spatial.
@@ -10615,6 +10628,8 @@ const GLOSSARY_ENTRIES = [
   {term:TR('Maturité (immature / fenêtre à huile / fenêtre à gaz)','Maturity (immature / oil window / gas window)'), def:TR('Stade de transformation de la matière organique en hydrocarbures, piloté par la température atteinte au cours de l\'enfouissement le plus profond, pas par la profondeur actuelle.','Stage of transformation of organic matter into hydrocarbons, driven by the temperature reached during deepest burial, not by present depth.')},
   {term:'Exhumation', def:TR('Remontée et érosion d\'un bassin depuis son enfouissement maximal. Un bassin fortement exhumé peut avoir une roche-mère mature à faible profondeur actuelle.','Uplift and erosion of a basin since its maximum burial. A strongly exhumed basin can have a mature source rock at shallow present depth.')},
   {term:'Anticlinal', def:TR('Pli convexe vers le haut ; un des pièges structuraux les plus classiques quand il est associé à une couverture continue.','Upward-convex fold; one of the most classic structural traps when combined with a continuous seal.')},
+  {term:'Faille de croissance', def:TR('Faille normale active pendant le dépôt : les couches s\'épaississent côté abaissé et le rejet augmente avec la profondeur, parce que le bloc descend pendant que les sédiments s\'accumulent. Typique de la Gulf Coast. Une faille de croissance qui reste étanche peut fermer un piège contre son plan.','Normal fault active during deposition: layers thicken on the downthrown side and the throw increases with depth, because the block sinks while sediment accumulates. Typical of the Gulf Coast. A growth fault that stays sealing can close a trap against its plane.')},
+  {term:'Roll-over', def:TR('Anticlinal d\'effondrement : sur le bloc abaissé d\'une faille de croissance, les couches plongent vers le plan puis se relèvent en s\'en éloignant. La crête est à environ une case du plan, et la fermeture dépend de l\'étanchéité de la faille.','Collapse anticline: on the downthrown block of a growth fault, layers dip toward the plane then rise away from it. The crest is about one block from the plane, and closure depends on the fault sealing.')},
   {term:'Graben', def:TR('Fossé tectonique : un bloc descendu entre deux failles normales parallèles qui se font face. Typique des rifts. Les couches y sont plus profondes et plus épaisses que sur les épaules, et les deux failles peuvent fermer un piège dans le fossé.','Tectonic trough: a block dropped between two parallel normal faults facing each other. Typical of rifts. Layers are deeper and thicker than on the shoulders, and the two faults can close a trap in the trough.')},
   {term:'Horst', def:TR('Bloc surélevé entre deux failles normales parallèles qui plongent en sens opposés. Le contraire d\'un graben. Le toit du réservoir y est plus haut ; les pièges se trouvent plutôt sur les blocs abaissés qui touchent les failles.','Raised block between two parallel normal faults dipping in opposite directions. The opposite of a graben. The reservoir top is higher there; traps are more often on the lowered blocks facing the faults.')},
   {term:'Discordance', def:TR('Surface d\'érosion qui coupe des couches plus anciennes, plissées ou basculées, sous des couches plus récentes déposées à plat. Sur la crête d\'un anticlinal, la couverture peut être amincie ou arrachée avant d\'être recouverte : si la couche qui la remplace est étanche, le piège tient ; sinon il fuit. Dans le jeu, la discordance se lit sur la coupe comme un contact où les couches du dessous s\'amincissent vers les crêtes et celles du dessus restent à plat.','Erosion surface that cuts older, folded or tilted layers beneath younger layers laid down flat. On an anticline crest the seal can be thinned or stripped before being buried again: if the layer that replaces it is tight, the trap holds; if not, it leaks. In the game an unconformity reads on the section as a contact where the layers below thin towards the crests and the ones above stay flat.')},

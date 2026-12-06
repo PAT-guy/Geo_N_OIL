@@ -991,3 +991,7 @@ Deux failles parallèles de même normale et de rejets opposés forment un grabe
 ## V5.122 : plus de bande d'incertitude brune sur la coupe
 
 La bande brune en pointillés autour du toit du réservoir est retirée de la coupe (demande de Guy). L'intervalle à 90 % reste dans la fiche du bloc (« 9 fois sur 10 entre A et B »). Tests adaptés : `incertitude_lisible`, `coupe_cible_designee`, `tuto_guide_v550`.
+
+## V5.123 : failles de croissance et roll-over
+
+Une faille de rejet d'au moins 100 m, sans tête aveugle, peut être de croissance (GROWTH_P : Gulf Coast 70 %, marge passive 40 %, Mer du Nord 20 %, rift 15 %, autres 0 à 10 %), tirage par faille sur un flux propre (graine + croissance + indice). Le rejet diminue vers le haut (il perd 45 à 85 % au sommet de la colonne) : les couches sont plus épaisses côté abaissé. Un roll-over se forme sur le bloc abaissé (anticlinal d'effondrement, crête à 0,7 à 1,2 case du plan) et donne un piège « anticlinal » contre le plan si la faille ferme (s ≥ 0,5). Effet sur l'équilibrage : les cartes Gulf Coast ont un peu plus de pièges. Test : `faille_croissance`.
