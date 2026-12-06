@@ -1013,3 +1013,7 @@ Six tests de verrouillage ont échoué sur la PR 188 : les nouvelles structures 
 ## V5.126 : diapir qui perce, tête en champignon, racines dans le sel
 
 La couronne du fût monte de 75 % du soulèvement du dôme au-dessus du toit bombé du sel : les couches de couverture sont coupées par le fût et butent contre lui. Profil : racines évasées dans la couche de sel (même texture que la couche, sans contour à la base), fût étroit, tête en champignon qui déborde du fût (jusqu'à 1,85 fois sa demi-largeur), couronne arrondie et chapeau en trait épais. Affichage seulement.
+
+## V5.127 : contact des couches avec le fût de sel
+
+Le profil n'a qu'un point par bloc : entre le dernier bloc et le fût, l'interpolation lisse pinçait marnes et grès en pointes d'aiguille. On insère des points de contact calculés pour toute la pile du bloc voisin (les limites sont partagées entre couches : ni vide, ni recouvrement). La pile se redresse contre le flanc (24 px au plus, nul en surface), la couverture drape (garde 85 %), le grès s'amincit (25 % au contact), le reste est tronqué (70 %) ; sous la couronne, les couches passent d'un contact à l'autre en drapant le fût. Seules les couches au-dessus du sel et le sel lui-même sont touchées. Le contour du fût est en pointillé (flanc mal imagé en sismique réelle). Pas de datation des couches par rapport à la montée du sel : le rôle de la couche tient lieu de substitut. Test : `dome_sel_coupe`.
