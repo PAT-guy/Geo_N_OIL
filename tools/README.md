@@ -1054,3 +1054,11 @@ Test `carte_mobile_compacte`.
 ## V5.136 : rejet visible sous le sel
 
 `faille_profonde` : à la coupe, la correction d'affichage du sel remplaçait la profondeur des couches sous lui par une droite régionale qui ignorait les failles, donc le rejet se voyait en haut et disparaissait en bas. Le rejet de chaque faille du profil est maintenant retiré avant l'ajustement de la droite puis remis après. Limite : le rejet est estimé sur le toit de la colonne, il reste approximatif près d'un dôme où cette surface est elle-même soulevée.
+
+## V5.137 : huile à la lame, gaz profond, direction du drain
+
+`lame_huile_indice` : l'huile existait déjà dans la lame mince (modes Fluides en place et Fluorescence UV) mais restait invisible dans le mode ouvert par défaut. Le texte des modes Lumière naturelle et Polars croisés indique maintenant où la voir, et les boutons Fluides et UV portent un marqueur (🛢 huile, 🔥 gaz).
+
+`gaz_profond` : nouveau bassin « Gaz profond » (colonne du Gulf Coast enfouie de 1,3 km de plus) : réservoirs de 5 à 7 km, gaz sec, plafond de génération relevé à 7 000 m pour ce bassin seulement (les autres restent à 5 500 m). Nouveau matériel ultra-profond (7 500 m, 1 900 par mètre). Les plafonds d'estimation passent de 6 000 à 7 500 m.
+
+`forage_direction` : en modes expert et expédition, un forage horizontal ou frac propose une direction (automatique ou azimut par pas de 15°). Automatique = effet neutre. Drain classique : facteur de 1 + r(0,14 - 0,44 c), r = pendage local (saturé à 120 m par case), c = part de la direction du drain dans le sens du pendage. Frac : facteur de 0,72 + 0,34 sin(écart à la contrainte maximale), meilleur à 90°. Le facteur est annoncé au journal après le forage. Le choix se fait dans le même repère que l'azimut de la contrainte donné par le log d'imagerie.
