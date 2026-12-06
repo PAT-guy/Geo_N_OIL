@@ -954,3 +954,6 @@ Le jeu « Interpréter une coupe sismique » reprend le style des quiz : barre d
 
 ## V5.112 : jeu de cartes au gabarit commun
 « Assemble ton prospect » : en-tête commun, intro réduite à une ligne (48 caractères) avec le détail replié, barre de progression qui avance de 25 % par carte choisie, cartes arrondies à survol, résultat à liseré vert ou rouge avec verdict en premier et détail du calcul (facteurs, synergies, maillon faible) replié. Le test `minijeux_gabarit` couvre aussi les cartes à 320 et 390 px.
+
+## V5.113 : atelier diagraphies au gabarit commun
+Le menu de l'atelier ne montre plus qu'une ligne par parcours (de 33 à 49 caractères, par exemple « Cinq outils, un exercice court chacun ») ; les descriptions complètes et l'explication générale sont dans une intro repliée. Barre de progression par étape dans un parcours, puce d'étape en ambre, carte de correction à liseré coloré (vert, ambre, rouge), bilan commun (pourcentage du parcours, points, meilleur score, record). Le test `atelier_diagraphies` exclut le bouton de dépliage du compte des parcours ; `minijeux_gabarit` couvre l'atelier à 320 et 390 px. Reste la console de forage, à refaire avec le forage en direct, et les quiz qui ont déjà le style commun.

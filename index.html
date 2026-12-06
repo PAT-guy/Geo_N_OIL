@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.112</title>
+<title>GeoExplorer V5.113</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -13730,14 +13730,14 @@ function _doStartGame(){
 .dg-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;}
 .dg-title{font-family:var(--serif);font-size:19px;font-weight:600;}
 .dg-menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-top:10px;}
-.dg-menu button{text-align:left;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);cursor:pointer;font-size:13px;line-height:1.5;}
+.dg-menu button{text-align:left;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);box-shadow:0 1px 0 rgba(0,0,0,.04),0 6px 18px rgba(60,40,10,.06);min-height:76px;transition:border-color .15s,transform .15s;color:var(--text);cursor:pointer;font-size:13px;line-height:1.5;}
 .dg-menu button b{display:block;font-size:14px;margin-bottom:3px;}
-.dg-menu button:hover{border-color:var(--amber);}
+.dg-menu button:hover{border-color:var(--amber);transform:translateY(-1px);}
 .dg-body{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start;}
 .dg-logs{flex:1 1 430px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center;min-width:290px;}
 .dg-logs svg{display:block;max-width:100%;height:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px;cursor:crosshair;touch-action:manipulation;}
 .dg-side{flex:1 1 330px;min-width:280px;max-width:430px;}
-.dg-chip{display:inline-block;font-size:12.5px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 9px;margin-bottom:8px;}
+.dg-chip{display:inline-block;font-size:12.5px;letter-spacing:.05em;color:var(--amber);font-weight:600;border:1px solid var(--amber);border-radius:999px;padding:2px 10px;margin-bottom:8px;}
 .dg-prompt{font-size:14px;line-height:1.55;margin-bottom:10px;}
 .dg-q{font-size:15.5px;font-weight:600;line-height:1.4;margin:0 0 6px;}
 .dg-ctx{font-size:13px;color:var(--muted);line-height:1.6;}
@@ -13753,10 +13753,10 @@ function _doStartGame(){
 .dg-act:disabled{opacity:.4;cursor:not-allowed;}
 .dg-sl{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:12.5px;align-items:center;}
 .dg-sl input[type=range]{grid-column:1/3;width:100%;}
-.dg-fb{margin-top:10px;padding:10px 12px;border-radius:8px;font-size:13px;line-height:1.55;border:1px solid var(--line);background:var(--panel);}
-.dg-fb.ok{border-color:var(--green);}
-.dg-fb.ko{border-color:var(--red);}
-.dg-fb.mid{border-color:var(--amber);}
+.dg-fb{margin-top:10px;padding:12px 14px;border-radius:12px;font-size:13.5px;line-height:1.55;border:1px solid var(--line);border-left:4px solid var(--line-strong);background:var(--panel2);}
+.dg-fb.ok{border-color:var(--green);border-left-color:var(--green);}
+.dg-fb.ko{border-color:var(--red);border-left-color:var(--red);}
+.dg-fb.mid{border-color:var(--amber);border-left-color:var(--amber);}
 .dg-score{font-size:12.5px;color:var(--muted);margin-top:8px;}
 .dg-hint{font-size:12.5px;color:var(--muted);line-height:1.5;margin-top:8px;}
 .dg-sum{width:100%;border-collapse:collapse;font-size:12.5px;margin:8px 0;}
@@ -13765,7 +13765,8 @@ function _doStartGame(){
 </style>
 <div id="dgModal" role="dialog" aria-modal="true" aria-label="Atelier diagraphies">
   <div class="dg-wrap">
-    <div class="dg-head"><div class="dg-title" id="dgTitle"></div><button class="cg-close" id="dgClose">✕</button></div>
+    <div class="dg-head"><div class="dg-title" id="dgTitle"></div><button class="cg-close" id="dgClose">✕ Fermer</button></div>
+    <div class="qz-progress"><i id="dgBar"></i></div>
     <div id="dgMenu" class="dg-menu"></div>
     <div id="dgPlay" style="display:none;">
       <div class="dg-body">
@@ -13935,6 +13936,7 @@ function _doStartGame(){
     $('dgNext').onclick = nextStep;
   }
   function nextStep(){
+    $('dgBar').style.width = Math.round(100*S.i/S.queue.length) + '%';
     if(S.i >= S.queue.length){ summary(); return; }
     const mk = S.queue[S.i++]; const def = mk(S); if(def) showStep(def); else nextStep();
   }
@@ -14148,22 +14150,24 @@ function _doStartGame(){
   function summary(){
     $('dgChip').textContent = TR('Bilan','Summary'); $('dgLogs').innerHTML = ''; $('dgRead').innerHTML = ''; $('dgCalc').innerHTML = ''; $('dgCtl').innerHTML = ''; $('dgHint').innerHTML = '';
     const pct = S.max ? Math.round(S.pts/S.max*100) : 0;
-    $('dgPrompt').innerHTML = `<b>${TR('Parcours terminé','Path completed')} : ${S.pts} / ${S.max} (${pct} %)</b>`;
+    $('dgBar').style.width = '100%';
+    let dgPrev = 0; try{ dgPrev = +(localStorage.getItem('geoexplorer_dg_'+S.name)||0); }catch(e){}
+    $('dgPrompt').innerHTML = mgResultHtml({ score:pct, max:100, kicker:TR('Parcours terminé','Path completed'), verdict:`${S.pts} / ${S.max} ${TR('points','points')}`, best: Math.max(dgPrev, pct)+' %', record: pct > dgPrev });
     setFb(`<div class="dg-fb ${pct>=75?'ok':pct>=50?'mid':'ko'}">${pct>=75?TR('Lecture solide : vous croisez bien les courbes.','Solid reading: you cross the curves well.'):pct>=50?TR('Correct, mais certains indices vous échappent : relisez les explications des étapes ratées.','Fair, but some clues escape you: reread the explanations of the missed steps.'):TR('Beaucoup d\'erreurs : recommencez en lisant les valeurs au curseur avant de répondre.','Many mistakes: start again, reading the values at the cursor before answering.')}</div><div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;"><button class="dg-act" id="dgAgain">${TR('Rejouer ce parcours','Replay this path')}</button><button class="dg-act" id="dgBack" style="background:var(--panel);color:var(--text);">${TR('Autres parcours','Other paths')}</button></div>`);
     $('dgAgain').onclick = () => start(S.name); $('dgBack').onclick = menu;
     try{ localStorage.setItem('geoexplorer_dg_'+S.name, String(Math.max(+(localStorage.getItem('geoexplorer_dg_'+S.name)||0), pct))); }catch(e){}
     if(typeof quickRefresh==='function') quickRefresh();
   }
   const PATHS = {
-    outils:{ t:TR('Un exercice par outil','One exercise per tool'), d:TR('GR, résistivité, densité-neutron, sonique et caliper : un exercice court chacun, où vous pointez sur la courbe.','GR, resistivity, density-neutron, sonic and caliper: a short exercise each, where you point on the curve.'), q:()=>[stepGR, stepRT, stepDN, stepDT, stepCAL] },
-    az:{ t:TR('Interpréter un puits de A à Z','Interpret a well from A to Z'), d:TR('Lithologie, zonage, seuils et épaisseur utile, fluide, verdict : vous dirigez toute l\'analyse.','Lithology, zoning, cutoffs and net pay, fluid, verdict: you drive the whole analysis.'), q:()=>[az1, az2, az3, az4, az5] },
-    correl:{ t:TR('Corréler deux puits','Correlate two wells'), d:TR('Retrouver le même réservoir dans un puits voisin, puis expliquer la différence : faille, biseau ou rien.','Find the same reservoir in a neighbouring well, then explain the difference: fault, pinch-out or nothing.'), q:()=>shuffle(['structure','biseau','aucun']).flatMap((k,i)=>corrSteps(k, i+1)) },
-    sw:{ t:TR('Saturation en eau et épaisseur utile','Water saturation and net pay'), d:TR('Calibrer Rw sur une zone aquifère, calculer Sw avec Archie, mesurer l\'effet d\'une erreur sur Rw, puis fixer les seuils de coupure (examen final).','Calibrate Rw on a water zone, compute Sw with Archie, measure the effect of an Rw error, then set the cutoffs (final exam).'), q:()=>[sw1, sw2, sw3, sw4] },
-    pieges:{ t:TR('Pièges de lecture','Reading traps'), d:TR('Sel, charbon, roche compacte, trou éboulé et vrai réservoir : ce qui ressemble à des hydrocarbures sur un seul indice.','Salt, coal, tight rock, washed-out hole and a true reservoir: what looks like hydrocarbons on a single clue.'), q:()=>shuffle(['hc','evap','coal','tight','trou']).map((k,i)=>trapStep(k, i+1)) }
+    outils:{ t:TR('Un exercice par outil','One exercise per tool'), s:TR('Cinq outils, un exercice court chacun','Five tools, a short exercise each'), d:TR('GR, résistivité, densité-neutron, sonique et caliper : un exercice court chacun, où vous pointez sur la courbe.','GR, resistivity, density-neutron, sonic and caliper: a short exercise each, where you point on the curve.'), q:()=>[stepGR, stepRT, stepDN, stepDT, stepCAL] },
+    az:{ t:TR('Interpréter un puits de A à Z','Interpret a well from A to Z'), s:TR('Toute l\'analyse d\'un puits, en cinq étapes','A whole well analysis, in five steps'), d:TR('Lithologie, zonage, seuils et épaisseur utile, fluide, verdict : vous dirigez toute l\'analyse.','Lithology, zoning, cutoffs and net pay, fluid, verdict: you drive the whole analysis.'), q:()=>[az1, az2, az3, az4, az5] },
+    correl:{ t:TR('Corréler deux puits','Correlate two wells'), s:TR('Même réservoir dans un puits voisin','Same reservoir in a neighbouring well'), d:TR('Retrouver le même réservoir dans un puits voisin, puis expliquer la différence : faille, biseau ou rien.','Find the same reservoir in a neighbouring well, then explain the difference: fault, pinch-out or nothing.'), q:()=>shuffle(['structure','biseau','aucun']).flatMap((k,i)=>corrSteps(k, i+1)) },
+    sw:{ t:TR('Saturation en eau et épaisseur utile','Water saturation and net pay'), s:TR('Rw, Archie et seuils de coupure','Rw, Archie and cutoffs'), d:TR('Calibrer Rw sur une zone aquifère, calculer Sw avec Archie, mesurer l\'effet d\'une erreur sur Rw, puis fixer les seuils de coupure (examen final).','Calibrate Rw on a water zone, compute Sw with Archie, measure the effect of an Rw error, then set the cutoffs (final exam).'), q:()=>[sw1, sw2, sw3, sw4] },
+    pieges:{ t:TR('Pièges de lecture','Reading traps'), s:TR('Cinq lectures qui trompent','Five readings that mislead'), d:TR('Sel, charbon, roche compacte, trou éboulé et vrai réservoir : ce qui ressemble à des hydrocarbures sur un seul indice.','Salt, coal, tight rock, washed-out hole and a true reservoir: what looks like hydrocarbons on a single clue.'), q:()=>shuffle(['hc','evap','coal','tight','trou']).map((k,i)=>trapStep(k, i+1)) }
   };
   function menu(){
     S = null; $('dgTitle').textContent = TR('🧭 Atelier diagraphies','🧭 Well-log workshop'); $('dgPlay').style.display = 'none'; $('dgMenu').style.display = '';
-    $('dgMenu').innerHTML = Object.entries(PATHS).map(([k,p])=>{ let best = ''; try{ const v = localStorage.getItem('geoexplorer_dg_'+k); if(v) best = ` · ${TR('meilleur','best')} ${v} %`; }catch(e){} return `<button data-k="${k}"><b>${p.t}</b>${p.d}<br><span style="font-size:12.5px;color:var(--muted);">${TR('Interactif','Interactive')}${best}</span></button>`; }).join('') + `<div class="dg-hint" style="grid-column:1/-1;">${TR('Ici, pas de questions toutes faites : vous cliquez sur le log pour poser vos repères, vous réglez vos seuils, puis le jeu compare à la vérité du puits et explique. Chaque exercice vient d\'un puits tiré au hasard dans la géologie du jeu.','Here there are no ready-made questions: you click on the log to place your markers, you set your cutoffs, then the game compares with the well\'s truth and explains. Each exercise comes from a randomly drawn well in the game\'s geology.')}</div>`;
+    $('dgMenu').innerHTML = Object.entries(PATHS).map(([k,p])=>{ let best = ''; try{ const v = localStorage.getItem('geoexplorer_dg_'+k); if(v) best = ` · ${TR('meilleur','best')} ${v} %`; }catch(e){} return `<button data-k="${k}"><b>${p.t}</b>${p.s}<br><span style="font-size:12.5px;color:var(--muted);">${TR('Interactif','Interactive')}${best}</span></button>`; }).join('') + `<div class="dg-hint" style="grid-column:1/-1;">${tip('dg-intro', TR('Vous cliquez sur le log, le jeu compare à la vérité du puits.','You click on the log, the game compares with the well\'s truth.'), TR('Ici, pas de questions toutes faites : vous cliquez sur le log pour poser vos repères, vous réglez vos seuils, puis le jeu compare à la vérité du puits et explique. Chaque exercice vient d\'un puits tiré au hasard dans la géologie du jeu.','Here there are no ready-made questions: you click on the log to place your markers, you set your cutoffs, then the game compares with the well\'s truth and explains. Each exercise comes from a randomly drawn well in the game\'s geology.') + '<br><br>' + Object.values(PATHS).map(p=>'<b>'+p.t+'</b> : '+p.d).join('<br>'))}</div>`;
     [...$('dgMenu').querySelectorAll('button')].forEach(b=>{ b.onclick = ()=>start(b.dataset.k); });
   }
   function start(name){

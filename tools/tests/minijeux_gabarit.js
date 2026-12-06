@@ -41,6 +41,14 @@ const { chromium } = require('playwright'); const path = require('path');
     ok(C.open && C.tip && C.visibleLen <= 120 && C.bar==='0%' && C.barFull==='100%', w+' cartes : intro courte dépliable ('+C.visibleLen+' caractères), barre 0 puis 100 % avec 4 cartes');
     ok(!C.scrollX && C.drillH >= 44, w+' cartes : pas de débordement, bouton Forer >= 44 px ('+Math.round(C.drillH)+')');
     ok(C.res && C.resTip, w+' cartes : résultat coloré avec le détail du calcul replié');
+    const D = await pg.evaluate(async()=>{ const o = {}; const wait = ms=>new Promise(r=>setTimeout(r,ms)); document.getElementById('cardGameModal').classList.remove('open'); document.getElementById('dgOpenBtn').click(); await wait(300);
+      const m = document.getElementById('dgModal'); o.open = m.classList.contains('open'); o.bar = !!document.getElementById('dgBar'); const bs = [...m.querySelectorAll('#dgMenu button:not(.tip-b)')]; o.n = bs.length; o.minH = Math.min(...bs.map(b=>b.getBoundingClientRect().height)); o.tip = !!m.querySelector('#dgMenu .tip-b');
+      o.longest = Math.max(...bs.map(b=>b.textContent.length)); o.scrollX = document.documentElement.scrollWidth > innerWidth + 1 || m.scrollWidth > m.clientWidth + 1; o.closeH = document.getElementById('dgClose').getBoundingClientRect().height;
+      bs[0].click(); await wait(300); o.playBar = document.getElementById('dgBar').style.width; o.scrollXPlay = document.documentElement.scrollWidth > innerWidth + 1; return o; });
+    console.log(w, 'diagraphies', JSON.stringify(D));
+    ok(D.open && D.bar && D.n===5 && D.tip, w+' diagraphies : barre, 5 parcours, intro dépliable');
+    ok(D.longest <= 130, w+' diagraphies : une ligne courte par parcours ('+D.longest+' caractères au plus)');
+    ok(!D.scrollX && !D.scrollXPlay && D.minH >= 44 && D.closeH >= 36, w+' diagraphies : pas de débordement, cartes de parcours >= 44 px (min '+Math.round(D.minH)+')');
     await pg.close(); }
   ok(errs.length===0, 'aucune erreur JS '+errs.join('|'));
   await br.close(); console.log(ko?'ECHECS: '+ko:'TOUT OK'); process.exit(ko?1:0); })();

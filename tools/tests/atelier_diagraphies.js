@@ -11,7 +11,7 @@ const { chromium } = require('playwright'); const path = require('path');
     const choose=(pred)=>{ const bs=[...document.querySelectorAll('#dgCtl button')]; const b=bs.find(pred)||bs[0]; b.click(); };
     // accueil
     o.btn=!!document.querySelector('#quickTrain button[data-open="dg"]'); o.card=!!document.getElementById('dgOpenBtn'); o.chip=document.getElementById('quickMiniCount').textContent;
-    DG.open(); o.menu=document.querySelectorAll('#dgMenu button').length;
+    DG.open(); o.menu=document.querySelectorAll('#dgMenu button:not(.tip-b)').length;
     const play = async (name, brain)=>{ DG.start(name); const log=[]; for(let guard=0; guard<40; guard++){ const S=DG.S; if(!S || !S.step) break; const st=S.step; if(document.getElementById('dgPrompt').textContent.startsWith('Parcours terminé')) break; await brain(st, S); const fb=document.getElementById('dgFb').textContent; log.push((document.querySelector('#dgFb .dg-fb')||{}).className||''); if(!btn('dgNext')) { log.push('pas de suite'); break; } const last = btn('dgNext').textContent.startsWith('Voir'); next(); await wait(20); if(last) break; } const S=DG.S; return { pts:S.pts, max:S.max, n:log.length, log, done:document.getElementById('dgPrompt').textContent }; };
     // brain parfait par étape (selon le chip)
     const perfect = async (st,S)=>{ const t = (S.W||{}).truth, P=S.P, chip=st.chip;
