@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.112</title>
+<title>GeoExplorer V5.118</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -3470,7 +3470,7 @@ function dataOpen(){ let el = document.getElementById('dataModal'); if(!el){ el 
 function dataClose(){ DATA_VIEW = null; document.getElementById('dataModal')?.classList.remove('open'); }
 function dataRenderModal(){
   const el = document.getElementById('dataModal'); if(!el || !el.classList.contains('open')) return; if(DATA_VIEW){ el.innerHTML = dataViewHtml(); return; } const c = dataCatalog();
-  el.innerHTML = `<div class="lab-cal-box"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;"><b style="font-size:15px;">${TR('🗂️ Données des voisins','🗂️ Neighbours\' data')}</b><button class="study-btn study-btn-compact" onclick="dataClose()">${TR('Fermer','Close')}</button></div>
+  keepScroll(el); el.innerHTML = `<div class="lab-cal-box"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;"><b style="font-size:15px;">${TR('🗂️ Données des voisins','🗂️ Neighbours\' data')}</b><button class="study-btn study-btn-compact" onclick="dataClose()">${TR('Fermer','Close')}</button></div>
     <div style="margin:6px 0;">${tip('data-intro', c.zones.length ? TR(`${c.zones.length} zone(s) à vendre (ambre = disponible, vert = acheté).`,`${c.zones.length} zone(s) for sale (amber = available, green = bought).`) : TR(`Personne n'a rien à vendre : il faut sonder soi-même.`,`Nobody has anything to sell: you have to survey yourself.`),
       TR(`D'autres entreprises opèrent au-delà des bords de la carte et vendent des données acquises le long de leur frontière. Elles gardent leurs meilleurs blocs : ce qui est proposé penche vers le médiocre.`,`Other companies operate beyond the edges of the map and sell data acquired along their border. They keep their best blocks: what is offered leans towards the mediocre.`))}</div>
     ${c.zones.length ? dataMapSvg(c) + c.zones.map(dataZoneCardHtml).join('') : ''}</div>`;
@@ -6324,7 +6324,7 @@ function priceAlertAdd(){
 function priceAlertRemove(i){ (G.priceAlerts||[]).splice(i,1); priceAlertRefresh(); }
 function priceAlertRender(){
   const el = document.getElementById('priceAlertModal'); if(!el) return; const d = priceAlertDraft, list = G.priceAlerts||[];
-  el.innerHTML = `<div class="lab-cal-box"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;"><b style="font-size:15px;">${TR(`Alertes de prix du brut`,`Crude price alerts`)}</b><button class="lab-pick" onclick="priceAlertClose()">${TR(`Fermer`,`Close`)}</button></div>
+  keepScroll(el); el.innerHTML = `<div class="lab-cal-box"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;"><b style="font-size:15px;">${TR(`Alertes de prix du brut`,`Crude price alerts`)}</b><button class="lab-pick" onclick="priceAlertClose()">${TR(`Fermer`,`Close`)}</button></div>
     <div class="lab-note">${TR(`Cours actuel : `,`Current price: `)}<b>${G.price.toFixed(1)} $/bbl</b>${TR(`. Une alerte se déclenche quand le cours franchit le seuil dans le sens choisi. Elle peut mettre le jeu en pause.`,`. An alert fires when the price crosses the threshold in the chosen direction. It can pause the game.`)}</div>
     <div class="pa-form">
       <div class="pa-row"><span>${TR(`Me prévenir quand le prix passe`,`Notify me when the price goes`)}</span>
@@ -6410,7 +6410,7 @@ function informantRender(){
   const el = document.getElementById('informantModal'); if(!el) return; const st = infoState();
   const active = G.month <= st.subUntil, fmt = c => G.mode==='sandbox' ? 'gratuit' : formatM(c);
   const pending = st.briefs.filter(b=>!b.done && b.items.length).length;
-  el.innerHTML = `<div class="lab-cal-box"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;"><b style="font-size:15px;">${TR(`📡 Informateur de marché`,`📡 Market informant`)}</b><button class="lab-pick" onclick="informantClose()">${TR(`Fermer`,`Close`)}</button></div>
+  keepScroll(el); el.innerHTML = `<div class="lab-cal-box"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;"><b style="font-size:15px;">${TR(`📡 Informateur de marché`,`📡 Market informant`)}</b><button class="lab-pick" onclick="informantClose()">${TR(`Fermer`,`Close`)}</button></div>
     <div class="lab-note">${TR(`Cours actuel : `,`Current price: `)}<b>${G.price.toFixed(1)} $/bbl</b>${TR(`. Chocs de prix, embargo, récession, tempête sur les plateformes, taxe exceptionnelle : l'informateur connaît une partie de ce qui se prépare, pas tout, et se trompe parfois. À vous de juger s'il vaut son prix.`,`. Price shocks, embargo, recession, platform storms, extraordinary tax: the informant knows part of what is brewing, not all of it, and is sometimes wrong. It is up to you to judge whether it is worth its price.`)}</div>
     <div class="study-card"><div class="sc-name">${TR(`Briefing à `,`Briefing for `)}${INFO_BRIEF_H}${TR(`${TR(` mois`,` months`)}`,` months`)}</div><div class="sc-desc">${TR(`Liste des événements à venir sur `,`List of upcoming events over `)}${INFO_BRIEF_H}${TR(` mois, datés à un mois près. Chaque événement est repéré dans `,` months, dated to within a month. Each event is spotted in `)}${Math.round(INFO_BRIEF_DETECT*100)}${TR(` % des cas, et une fausse rumeur peut s'y glisser.`,` % of cases, and a false rumour may slip in.`)}</div>
       <button class="study-btn study-btn-compact" onclick="infoBuyBrief()" ${(G.budget>=infoCost(INFO_BRIEF_COST))?'':'disabled'}>${TR(`Demander un briefing · `,`Request a briefing · `)}${fmt(INFO_BRIEF_COST)}</button>
@@ -8260,16 +8260,38 @@ let SEC_ROUND = 0.22;
 let SEC_FLEX = 0.36; // part de l'intervalle prise par chaque poignée d'une flexure (plus petit = marche plus raide) // longueur des poignées de Bézier (1/6 = Catmull-Rom classique)
 let SEC_SHIFT_PASSES = 14; // passes du lissage de la structure (2 avant : charnières anguleuses)
 let SEC_AMP_MAX = 1.6;     // restitution maximale de l'amplitude des plis après lissage
+let SEC_FAULT_Y0 = 0, SEC_FAULT_PH = 1; // V5.116 : haut et hauteur du cadre de la coupe (pour incliner le plan de faille)
+// V5.116 : abscisse du plan de faille à la profondeur y. Le plan penche vers le compartiment abaissé (faille normale) : sp = [x0, x1, sens], sens = +1 si le bloc de droite est le plus bas.
+function secFaultPlaneX(sp, y){ const dx = sp[1]-sp[0], t = Math.max(0, Math.min(1, (y-SEC_FAULT_Y0)/SEC_FAULT_PH)); return sp[0] + dx*(0.5 + (sp[2]||1)*0.3*(2*t-1)); }
+let SEC_FAULT_SPANS = [];   // V5.115 : intervalles (x de deux blocs voisins) où le test de faille est positif : le rejet y est tracé en marche
 function secSmoothPath(pts, faultPx){
   const n = pts.length; let d = '';
   const f = v => v.toFixed(1);
-  const isFault = (a,b) => Math.abs(b.y-a.y) > faultPx;
+  // V5.117 : dans l'intervalle d'une faille détectée, toutes les limites sont coupées par le plan, même celles dont le saut est petit (sinon : triangles vides entre une limite coupée et une limite lissée)
+  const spanOf = (a,b) => SEC_FAULT_SPANS.find(sp => (Math.abs(a.x-sp[0]) < 1.5 && Math.abs(b.x-sp[1]) < 1.5) || (Math.abs(a.x-sp[1]) < 1.5 && Math.abs(b.x-sp[0]) < 1.5));
+  const isFault = (a,b) => Math.abs(b.y-a.y) > faultPx || !!spanOf(a,b);
   for(let i=0;i<n-1;i++){
     const p0 = pts[i], p1 = pts[i+1];
     // Saut important entre deux blocs (rejet de faille) : flexure en S, tangentes horizontales aux deux bouts. Avant,
     // une droite oblique raccordée à angle vif aux couches voisines donnait un profil en marches d'escalier.
     if(isFault(p0,p1)){
       const dx = p1.x - p0.x;
+      // V5.115 : le rejet d'une faille détectée (trait rouge) se voit : la couche reste à plat jusqu'au plan puis saute sur 20 % de l'intervalle. Un simple saut
+      // de pli, que le test ne retient pas, garde la flexure en S étalée sur l'intervalle.
+      const fsp = spanOf(p0,p1);
+      if(fsp){
+        // V5.117 : coupure nette le long du plan incliné (plus de triangles vides entre deux limites) et crochons de faille : près du plan, les couches du compartiment
+        // abaissé se relèvent vers le plan, celles du compartiment relevé s'abaissent (sens corrigé à la demande de Guy). Toutes les limites finissent sur la même droite.
+        // La base d'une couche est tracée de droite à gauche : on construit toujours le tracé de gauche à droite (q0 -> q1) puis on le parcourt à l'envers.
+        const rev = p0.x > p1.x, q0 = rev ? p1 : p0, q1 = rev ? p0 : p1, adx = q1.x - q0.x;
+        const wh = adx*0.18, h = Math.min(Math.abs(q1.y-q0.y)*0.1, 9), leftDown = q0.y > q1.y;
+        const yL = q0.y + (leftDown ? -h : h), yR = q1.y + (leftDown ? h : -h), xL = secFaultPlaneX(fsp, yL), xR = secFaultPlaneX(fsp, yR);
+        const P = (x,y) => `${f(x)},${f(y)}`;
+        const cA1 = P(xL-wh*0.45,q0.y), cA2 = P(xL-wh*0.1,q0.y+(yL-q0.y)*0.5), cB1 = P(xR+wh*0.1,q1.y+(yR-q1.y)*0.5), cB2 = P(xR+wh*0.45,q1.y);
+        d += rev
+          ? ` L${P(xR+wh,q1.y)} C${cB2} ${cB1} ${P(xR,yR)} L${P(xL,yL)} C${cA2} ${cA1} ${P(xL-wh,q0.y)} L${P(q0.x,q0.y)}`
+          : ` L${P(xL-wh,q0.y)} C${cA1} ${cA2} ${P(xL,yL)} L${P(xR,yR)} C${cB1} ${cB2} ${P(xR+wh,q1.y)} L${P(q1.x,q1.y)}`;
+        continue; }
       d += ` C${f(p0.x+dx*SEC_FLEX)},${f(p0.y)} ${f(p1.x-dx*SEC_FLEX)},${f(p1.y)} ${f(p1.x)},${f(p1.y)}`; continue;
     }
     const faultBefore = !(i>0 && !isFault(pts[i-1],p0)), faultAfter = !(i+2<n && !isFault(p1,pts[i+2]));
@@ -8338,6 +8360,16 @@ function labThickFactor(i, x, y, g, structureMap){
   return clamp(1 + 0.12*Math.tanh(structureMap/400)*sens + drift, 0.6, 1.4);
 }
 const LAB_DEFAULT_OPT = { calc:true, advfluids:false, rigprog:false, analyses:false, finance:true, thick:true, nolimit:false, mute:true, pick:true, cal:true, strati:true, dhi:true, real:true, cheat:true, locked:false };
+// V5.114 : les fenêtres à contenu réécrit (options, catalogue, etc.) gardent leur position de défilement quand on coche une option ou un preset
+// (le contenu est recréé : sans cela, la boîte revenait en haut à chaque clic). Installé une fois par élément, sur son réglage innerHTML.
+function keepScroll(el){
+  if(!el || el._keepScroll) return; el._keepScroll = true;
+  const d = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
+  Object.defineProperty(el, 'innerHTML', { configurable:true, get(){ return d.get.call(this); }, set(v){
+    const box = this.querySelector('.lab-cal-box'), top = box ? box.scrollTop : 0;
+    d.set.call(this, v);
+    if(top){ const nb = this.querySelector('.lab-cal-box'); if(nb) nb.scrollTop = top; } } });
+}
 const LAB_PRESETS = {
   decouverte: { label:TR('Découverte','Discovery'), d:TR('Coupe lisible comme dans les règles d\'origine, aucune contrainte.','Section readable as in the original rules, no constraint.'), o:{ mute:false, pick:false, cal:false, strati:true, dhi:false, real:false, thick:false, cheat:true } },
   inter:      { label:TR('Intermédiaire','Intermediate'), d:TR('Sismique muette et cible à désigner, calage non exigé.','Silent seismic and target to be designated, tie not required.'), o:{ mute:true, pick:true, cal:false, strati:true, dhi:false, real:false, thick:true, cheat:true } },
@@ -8373,7 +8405,7 @@ function labOptPreset(k){ labOptDraft = { ...labOptDraft, ...LAB_PRESETS[k].o };
 function labOptRender(){
   const el = document.getElementById('labOptModal'); if(!el) return; const o = labOptDraft;
   const row = (k, titre, desc, dis) => `<label class="lab-opt-row ${dis?'dis':''}"><input type="checkbox" ${o[k]?'checked':''} ${dis?'disabled':''} onchange="labOptSet('${k}', this.checked)"><span><b>${titre}</b><br><span class="lab-mut">${desc}</span></span></label>`;
-  el.innerHTML = `<div class="lab-cal-box"><b style="font-size:15px;">${TR(`Options de la partie`,`Game options`)}</b>
+  keepScroll(el); el.innerHTML = `<div class="lab-cal-box"><b style="font-size:15px;">${TR(`Options de la partie`,`Game options`)}</b>
     <div class="lab-note" style="margin-top:2px;">${TR(`Réglez les règles avancées avant de commencer. Vous pouvez les verrouiller pour toute la partie.`,`Set the advanced rules before starting. You can lock them for the whole game.`)}</div>
     <div class="lab-chips">${Object.entries(LAB_PRESETS).map(([k,p])=>`<button class="lab-pick" title="${p.d}" onclick="labOptPreset('${k}')">${p.label}</button>`).join('')}</div>
     ${row('finance', TR('Mode finance','Finance mode'), TR('Emprunts, stockage du pétrole, couverture du prix (hedging), récupération assistée, accidents. ','Loans, oil storage, price hedging, enhanced recovery, accidents. ') + (labOptMode==='start' ? TR('Désactivé : partie centrée sur la géologie et le budget.','Off: game focused on geology and the budget.') : TR('Choisi au lancement : non modifiable en cours de partie.','Chosen at launch: cannot be changed during the game.')), labOptMode!=='start')}
@@ -8805,7 +8837,7 @@ function labCalDraw(){
 }
 function labCalRender(){
   const S = labCalState, el = document.getElementById('labCalModal'); if(!S || !el) return; const b = blocks.find(x=>x.id===S.id);
-  el.innerHTML = `<div class="lab-cal-box"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;"><b style="font-size:14px;">${TR(`Calage puits-sismique · bloc (`,`Well-seismic tie · block (`)}${b.x}, ${b.y})</b><button class="lab-pick" onclick="labCalClose()">${TR(`Fermer`,`Close`)}</button></div>
+  keepScroll(el); el.innerHTML = `<div class="lab-cal-box"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;"><b style="font-size:14px;">${TR(`Calage puits-sismique · bloc (`,`Well-seismic tie · block (`)}${b.x}, ${b.y})</b><button class="lab-pick" onclick="labCalClose()">${TR(`Fermer`,`Close`)}</button></div>
     <div class="lab-note" style="margin-top:4px;">${TR(`La sismique est en temps, le puits en profondeur. À gauche, le sismogramme calculé depuis votre log avec une `,`Seismic is in time, the well in depth. On the left, the seismogram computed from your log with a constant `)}<b>${TR(`vitesse moyenne`,`average velocity`)}</b>${TR(` constante ; à droite, la trace réelle. Réglez la vitesse jusqu'à ce que les pics et les creux se superposent, surtout aux horizons marqués en ambre.`,` ; on the right, the real trace. Adjust the velocity until peaks and troughs line up, especially at the horizons marked in amber.`)}</div>
     <svg id="labCalSvg" viewBox="0 0 460 360" style="width:100%;max-width:520px;background:var(--panel);border:1px solid var(--line);border-radius:6px;margin-top:6px;"></svg>
     <div style="display:flex;align-items:center;gap:10px;margin-top:6px;"><span style="font-size:12.5px;">${TR(`Vitesse moyenne`,`Average velocity`)}</span><input id="labCalSlider" type="range" min="1500" max="7000" step="25" value="${S.V}" oninput="labCalSet(this.value)" style="flex:1;"><b id="labCalV" style="min-width:84px;text-align:right;font-size:12.5px;"></b></div>
@@ -8932,6 +8964,7 @@ function renderSection(){
   // études continuent de lire les données brutes (blockData).
   const dispData = blockData.map(bd => bd.layers ? { ...bd, layers: bd.layers.map(l=>({...l})) } : bd);
   (function smoothColumnShift(){
+    SEC_FAULT_SPANS = []; SEC_FAULT_Y0 = MARG.t; SEC_FAULT_PH = PH;
     const idxs = []; // blocs consécutifs avec données
     dispData.forEach((bd,i)=>{ if(bd.layers && bd.layers[0]) idxs.push(i); });
     if(idxs.length < 3) return;
@@ -8940,7 +8973,12 @@ function renderSection(){
     // Seul un trou de données coupe le lissage. Les failles ne le coupent plus : un rejet de plus de 120 m était
     // laissé tel quel (plateau, marche, plateau) et la coupe prenait l'allure d'un escalier. Il s'étale maintenant
     // en une flexure sur quelques blocs ; la faille probable reste signalée par son trait rouge.
-    const brk = (a,b) => (idxs[b]-idxs[a] !== 1); // trou de données
+    // V5.115 : une faille probable ou possible (même test que le trait rouge) coupe de nouveau le lissage : 14 passes de moyenne effaçaient un rejet de
+    // 230 m en une rampe étalée sur plusieurs blocs, et le trait rouge passait au travers de couches sans décalage. Les simples flancs de pli, que le test
+    // ne retient pas, restent lissés (c'était l'effet « escalier » d'origine).
+    const faultBetween = (a,b) => { if(idxs[b]-idxs[a] !== 1) return false; const i0 = idxs[a], i1 = idxs[b], d0 = dispData[i0], d1 = dispData[i1]; if(!d0.b || !d1.b) return false;
+      const ft = gsFaultTest(d0.b, d1.b, dispData[i0-1] && dispData[i0-1].b, dispData[i1+1] && dispData[i1+1].b); if(ft && ft.level){ SEC_FAULT_SPANS.push([xOf(d0.t), xOf(d1.t), (d1.layers[0].top >= d0.layers[0].top) ? 1 : -1]); return true; } return false; };
+    const brk = (a,b) => (idxs[b]-idxs[a] !== 1) || faultBetween(a,b); // trou de données ou faille
     for(let pass=0; pass<SEC_SHIFT_PASSES; pass++){
       shift = shift.map((v,k)=>{
         const l = (k>0 && !brk(k-1,k)) ? shift[k-1] : v;
@@ -9193,19 +9231,21 @@ function renderSection(){
         const x = xOf((bd.t + prev.t)/2);
         const conf = ft.level==='probable' ? 0.9 : 0.5, dash = ft.level==='possible' ? 'stroke-dasharray="5,3"' : '';
         const throwEst = Math.round(ft.jump);
-        svg += `<line x1="${x.toFixed(1)}" y1="${MARG.t}" x2="${x.toFixed(1)}" y2="${MARG.t+PH}"
-          stroke="var(--red)" stroke-width="1.5" ${dash} opacity=".75"/>`;
+        const fsp = SEC_FAULT_SPANS.find(sp => Math.abs(sp[0]-xOf(prev.t)) < 1.5 && Math.abs(sp[1]-xOf(bd.t)) < 1.5);
+        const xTop = fsp ? secFaultPlaneX(fsp, MARG.t) : x, xBot = fsp ? secFaultPlaneX(fsp, MARG.t+PH) : x;
+        svg += `<line x1="${xTop.toFixed(1)}" y1="${MARG.t}" x2="${xBot.toFixed(1)}" y2="${MARG.t+PH}"
+          stroke="var(--red)" stroke-width="2" ${dash} opacity=".85"/>`;
         // Le label reste hors des bandes de lithologie, dans une bande dédiée
         // juste au-dessus du profil, pour ne jamais chevaucher un nom de
         // couche. On alterne deux hauteurs si plusieurs failles sont proches.
-        const label = `F ~${throwEst}m${ft.level==='possible'?' ?':''}`;
+        const label = `${TR('Faille','Fault')} ~${throwEst} m${ft.level==='possible'?' ?':''}`;
         const ly = MARG.t - 4 - (faultLabelToggle ? 9 : 0);
         faultLabelToggle = !faultLabelToggle;
-        const estW = label.length*5.2;
-        svg += `<rect x="${(x-estW/2-2).toFixed(1)}" y="${(ly-7).toFixed(1)}"
-          width="${(estW+4).toFixed(1)}" height="9" rx="2" fill="var(--sec-paper)" opacity=".85"/>`;
+        const estW = label.length*6.1;
+        svg += `<rect x="${(x-estW/2-2).toFixed(1)}" y="${(ly-9).toFixed(1)}"
+          width="${(estW+4).toFixed(1)}" height="11" rx="2" fill="var(--sec-paper)" opacity=".9"/>`;
         svg += `<text x="${x.toFixed(1)}" y="${ly.toFixed(1)}"
-          font-size="7" fill="var(--red)" text-anchor="middle">${label}</text>`;
+          font-size="9" font-weight="700" fill="var(--red)" text-anchor="middle">${label}</text>`;
       }
     });
 
@@ -9253,9 +9293,9 @@ function renderSection(){
         const ly = MARG.t - 4 - (biseauToggle ? 9 : 0);
         biseauToggle = !biseauToggle;
         const label = 'Biseau';
-        const estW = label.length*5.2;
-        svg += `<rect x="${(x-estW/2-2).toFixed(1)}" y="${(ly-7).toFixed(1)}"
-          width="${(estW+4).toFixed(1)}" height="9" rx="2" fill="var(--sec-paper)" opacity=".85"/>`;
+        const estW = label.length*6.1;
+        svg += `<rect x="${(x-estW/2-2).toFixed(1)}" y="${(ly-9).toFixed(1)}"
+          width="${(estW+4).toFixed(1)}" height="11" rx="2" fill="var(--sec-paper)" opacity=".9"/>`;
         svg += `<text x="${x.toFixed(1)}" y="${ly.toFixed(1)}"
           font-size="7" fill="var(--amber)" text-anchor="middle">${label}</text>`;
       });
@@ -13730,14 +13770,14 @@ function _doStartGame(){
 .dg-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;}
 .dg-title{font-family:var(--serif);font-size:19px;font-weight:600;}
 .dg-menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-top:10px;}
-.dg-menu button{text-align:left;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);cursor:pointer;font-size:13px;line-height:1.5;}
+.dg-menu button{text-align:left;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);box-shadow:0 1px 0 rgba(0,0,0,.04),0 6px 18px rgba(60,40,10,.06);min-height:76px;transition:border-color .15s,transform .15s;color:var(--text);cursor:pointer;font-size:13px;line-height:1.5;}
 .dg-menu button b{display:block;font-size:14px;margin-bottom:3px;}
-.dg-menu button:hover{border-color:var(--amber);}
+.dg-menu button:hover{border-color:var(--amber);transform:translateY(-1px);}
 .dg-body{display:flex;gap:16px;flex-wrap:wrap;align-items:flex-start;}
 .dg-logs{flex:1 1 430px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center;min-width:290px;}
 .dg-logs svg{display:block;max-width:100%;height:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px;cursor:crosshair;touch-action:manipulation;}
 .dg-side{flex:1 1 330px;min-width:280px;max-width:430px;}
-.dg-chip{display:inline-block;font-size:12.5px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 9px;margin-bottom:8px;}
+.dg-chip{display:inline-block;font-size:12.5px;letter-spacing:.05em;color:var(--amber);font-weight:600;border:1px solid var(--amber);border-radius:999px;padding:2px 10px;margin-bottom:8px;}
 .dg-prompt{font-size:14px;line-height:1.55;margin-bottom:10px;}
 .dg-q{font-size:15.5px;font-weight:600;line-height:1.4;margin:0 0 6px;}
 .dg-ctx{font-size:13px;color:var(--muted);line-height:1.6;}
@@ -13753,10 +13793,10 @@ function _doStartGame(){
 .dg-act:disabled{opacity:.4;cursor:not-allowed;}
 .dg-sl{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:12.5px;align-items:center;}
 .dg-sl input[type=range]{grid-column:1/3;width:100%;}
-.dg-fb{margin-top:10px;padding:10px 12px;border-radius:8px;font-size:13px;line-height:1.55;border:1px solid var(--line);background:var(--panel);}
-.dg-fb.ok{border-color:var(--green);}
-.dg-fb.ko{border-color:var(--red);}
-.dg-fb.mid{border-color:var(--amber);}
+.dg-fb{margin-top:10px;padding:12px 14px;border-radius:12px;font-size:13.5px;line-height:1.55;border:1px solid var(--line);border-left:4px solid var(--line-strong);background:var(--panel2);}
+.dg-fb.ok{border-color:var(--green);border-left-color:var(--green);}
+.dg-fb.ko{border-color:var(--red);border-left-color:var(--red);}
+.dg-fb.mid{border-color:var(--amber);border-left-color:var(--amber);}
 .dg-score{font-size:12.5px;color:var(--muted);margin-top:8px;}
 .dg-hint{font-size:12.5px;color:var(--muted);line-height:1.5;margin-top:8px;}
 .dg-sum{width:100%;border-collapse:collapse;font-size:12.5px;margin:8px 0;}
@@ -13765,7 +13805,8 @@ function _doStartGame(){
 </style>
 <div id="dgModal" role="dialog" aria-modal="true" aria-label="Atelier diagraphies">
   <div class="dg-wrap">
-    <div class="dg-head"><div class="dg-title" id="dgTitle"></div><button class="cg-close" id="dgClose">✕</button></div>
+    <div class="dg-head"><div class="dg-title" id="dgTitle"></div><button class="cg-close" id="dgClose">✕ Fermer</button></div>
+    <div class="qz-progress"><i id="dgBar"></i></div>
     <div id="dgMenu" class="dg-menu"></div>
     <div id="dgPlay" style="display:none;">
       <div class="dg-body">
@@ -13935,6 +13976,7 @@ function _doStartGame(){
     $('dgNext').onclick = nextStep;
   }
   function nextStep(){
+    $('dgBar').style.width = Math.round(100*S.i/S.queue.length) + '%';
     if(S.i >= S.queue.length){ summary(); return; }
     const mk = S.queue[S.i++]; const def = mk(S); if(def) showStep(def); else nextStep();
   }
@@ -14148,22 +14190,24 @@ function _doStartGame(){
   function summary(){
     $('dgChip').textContent = TR('Bilan','Summary'); $('dgLogs').innerHTML = ''; $('dgRead').innerHTML = ''; $('dgCalc').innerHTML = ''; $('dgCtl').innerHTML = ''; $('dgHint').innerHTML = '';
     const pct = S.max ? Math.round(S.pts/S.max*100) : 0;
-    $('dgPrompt').innerHTML = `<b>${TR('Parcours terminé','Path completed')} : ${S.pts} / ${S.max} (${pct} %)</b>`;
+    $('dgBar').style.width = '100%';
+    let dgPrev = 0; try{ dgPrev = +(localStorage.getItem('geoexplorer_dg_'+S.name)||0); }catch(e){}
+    $('dgPrompt').innerHTML = mgResultHtml({ score:pct, max:100, kicker:TR('Parcours terminé','Path completed'), verdict:`${S.pts} / ${S.max} ${TR('points','points')}`, best: Math.max(dgPrev, pct)+' %', record: pct > dgPrev });
     setFb(`<div class="dg-fb ${pct>=75?'ok':pct>=50?'mid':'ko'}">${pct>=75?TR('Lecture solide : vous croisez bien les courbes.','Solid reading: you cross the curves well.'):pct>=50?TR('Correct, mais certains indices vous échappent : relisez les explications des étapes ratées.','Fair, but some clues escape you: reread the explanations of the missed steps.'):TR('Beaucoup d\'erreurs : recommencez en lisant les valeurs au curseur avant de répondre.','Many mistakes: start again, reading the values at the cursor before answering.')}</div><div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;"><button class="dg-act" id="dgAgain">${TR('Rejouer ce parcours','Replay this path')}</button><button class="dg-act" id="dgBack" style="background:var(--panel);color:var(--text);">${TR('Autres parcours','Other paths')}</button></div>`);
     $('dgAgain').onclick = () => start(S.name); $('dgBack').onclick = menu;
     try{ localStorage.setItem('geoexplorer_dg_'+S.name, String(Math.max(+(localStorage.getItem('geoexplorer_dg_'+S.name)||0), pct))); }catch(e){}
     if(typeof quickRefresh==='function') quickRefresh();
   }
   const PATHS = {
-    outils:{ t:TR('Un exercice par outil','One exercise per tool'), d:TR('GR, résistivité, densité-neutron, sonique et caliper : un exercice court chacun, où vous pointez sur la courbe.','GR, resistivity, density-neutron, sonic and caliper: a short exercise each, where you point on the curve.'), q:()=>[stepGR, stepRT, stepDN, stepDT, stepCAL] },
-    az:{ t:TR('Interpréter un puits de A à Z','Interpret a well from A to Z'), d:TR('Lithologie, zonage, seuils et épaisseur utile, fluide, verdict : vous dirigez toute l\'analyse.','Lithology, zoning, cutoffs and net pay, fluid, verdict: you drive the whole analysis.'), q:()=>[az1, az2, az3, az4, az5] },
-    correl:{ t:TR('Corréler deux puits','Correlate two wells'), d:TR('Retrouver le même réservoir dans un puits voisin, puis expliquer la différence : faille, biseau ou rien.','Find the same reservoir in a neighbouring well, then explain the difference: fault, pinch-out or nothing.'), q:()=>shuffle(['structure','biseau','aucun']).flatMap((k,i)=>corrSteps(k, i+1)) },
-    sw:{ t:TR('Saturation en eau et épaisseur utile','Water saturation and net pay'), d:TR('Calibrer Rw sur une zone aquifère, calculer Sw avec Archie, mesurer l\'effet d\'une erreur sur Rw, puis fixer les seuils de coupure (examen final).','Calibrate Rw on a water zone, compute Sw with Archie, measure the effect of an Rw error, then set the cutoffs (final exam).'), q:()=>[sw1, sw2, sw3, sw4] },
-    pieges:{ t:TR('Pièges de lecture','Reading traps'), d:TR('Sel, charbon, roche compacte, trou éboulé et vrai réservoir : ce qui ressemble à des hydrocarbures sur un seul indice.','Salt, coal, tight rock, washed-out hole and a true reservoir: what looks like hydrocarbons on a single clue.'), q:()=>shuffle(['hc','evap','coal','tight','trou']).map((k,i)=>trapStep(k, i+1)) }
+    outils:{ t:TR('Un exercice par outil','One exercise per tool'), s:TR('Cinq outils, un exercice court chacun','Five tools, a short exercise each'), d:TR('GR, résistivité, densité-neutron, sonique et caliper : un exercice court chacun, où vous pointez sur la courbe.','GR, resistivity, density-neutron, sonic and caliper: a short exercise each, where you point on the curve.'), q:()=>[stepGR, stepRT, stepDN, stepDT, stepCAL] },
+    az:{ t:TR('Interpréter un puits de A à Z','Interpret a well from A to Z'), s:TR('Toute l\'analyse d\'un puits, en cinq étapes','A whole well analysis, in five steps'), d:TR('Lithologie, zonage, seuils et épaisseur utile, fluide, verdict : vous dirigez toute l\'analyse.','Lithology, zoning, cutoffs and net pay, fluid, verdict: you drive the whole analysis.'), q:()=>[az1, az2, az3, az4, az5] },
+    correl:{ t:TR('Corréler deux puits','Correlate two wells'), s:TR('Même réservoir dans un puits voisin','Same reservoir in a neighbouring well'), d:TR('Retrouver le même réservoir dans un puits voisin, puis expliquer la différence : faille, biseau ou rien.','Find the same reservoir in a neighbouring well, then explain the difference: fault, pinch-out or nothing.'), q:()=>shuffle(['structure','biseau','aucun']).flatMap((k,i)=>corrSteps(k, i+1)) },
+    sw:{ t:TR('Saturation en eau et épaisseur utile','Water saturation and net pay'), s:TR('Rw, Archie et seuils de coupure','Rw, Archie and cutoffs'), d:TR('Calibrer Rw sur une zone aquifère, calculer Sw avec Archie, mesurer l\'effet d\'une erreur sur Rw, puis fixer les seuils de coupure (examen final).','Calibrate Rw on a water zone, compute Sw with Archie, measure the effect of an Rw error, then set the cutoffs (final exam).'), q:()=>[sw1, sw2, sw3, sw4] },
+    pieges:{ t:TR('Pièges de lecture','Reading traps'), s:TR('Cinq lectures qui trompent','Five readings that mislead'), d:TR('Sel, charbon, roche compacte, trou éboulé et vrai réservoir : ce qui ressemble à des hydrocarbures sur un seul indice.','Salt, coal, tight rock, washed-out hole and a true reservoir: what looks like hydrocarbons on a single clue.'), q:()=>shuffle(['hc','evap','coal','tight','trou']).map((k,i)=>trapStep(k, i+1)) }
   };
   function menu(){
     S = null; $('dgTitle').textContent = TR('🧭 Atelier diagraphies','🧭 Well-log workshop'); $('dgPlay').style.display = 'none'; $('dgMenu').style.display = '';
-    $('dgMenu').innerHTML = Object.entries(PATHS).map(([k,p])=>{ let best = ''; try{ const v = localStorage.getItem('geoexplorer_dg_'+k); if(v) best = ` · ${TR('meilleur','best')} ${v} %`; }catch(e){} return `<button data-k="${k}"><b>${p.t}</b>${p.d}<br><span style="font-size:12.5px;color:var(--muted);">${TR('Interactif','Interactive')}${best}</span></button>`; }).join('') + `<div class="dg-hint" style="grid-column:1/-1;">${TR('Ici, pas de questions toutes faites : vous cliquez sur le log pour poser vos repères, vous réglez vos seuils, puis le jeu compare à la vérité du puits et explique. Chaque exercice vient d\'un puits tiré au hasard dans la géologie du jeu.','Here there are no ready-made questions: you click on the log to place your markers, you set your cutoffs, then the game compares with the well\'s truth and explains. Each exercise comes from a randomly drawn well in the game\'s geology.')}</div>`;
+    $('dgMenu').innerHTML = Object.entries(PATHS).map(([k,p])=>{ let best = ''; try{ const v = localStorage.getItem('geoexplorer_dg_'+k); if(v) best = ` · ${TR('meilleur','best')} ${v} %`; }catch(e){} return `<button data-k="${k}"><b>${p.t}</b>${p.s}<br><span style="font-size:12.5px;color:var(--muted);">${TR('Interactif','Interactive')}${best}</span></button>`; }).join('') + `<div class="dg-hint" style="grid-column:1/-1;">${tip('dg-intro', TR('Vous cliquez sur le log, le jeu compare à la vérité du puits.','You click on the log, the game compares with the well\'s truth.'), TR('Ici, pas de questions toutes faites : vous cliquez sur le log pour poser vos repères, vous réglez vos seuils, puis le jeu compare à la vérité du puits et explique. Chaque exercice vient d\'un puits tiré au hasard dans la géologie du jeu.','Here there are no ready-made questions: you click on the log to place your markers, you set your cutoffs, then the game compares with the well\'s truth and explains. Each exercise comes from a randomly drawn well in the game\'s geology.') + '<br><br>' + Object.values(PATHS).map(p=>'<b>'+p.t+'</b> : '+p.d).join('<br>'))}</div>`;
     [...$('dgMenu').querySelectorAll('button')].forEach(b=>{ b.onclick = ()=>start(b.dataset.k); });
   }
   function start(name){

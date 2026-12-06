@@ -954,3 +954,24 @@ Le jeu « Interpréter une coupe sismique » reprend le style des quiz : barre d
 
 ## V5.112 : jeu de cartes au gabarit commun
 « Assemble ton prospect » : en-tête commun, intro réduite à une ligne (48 caractères) avec le détail replié, barre de progression qui avance de 25 % par carte choisie, cartes arrondies à survol, résultat à liseré vert ou rouge avec verdict en premier et détail du calcul (facteurs, synergies, maillon faible) replié. Le test `minijeux_gabarit` couvre aussi les cartes à 320 et 390 px.
+
+## V5.113 : atelier diagraphies au gabarit commun
+Le menu de l'atelier ne montre plus qu'une ligne par parcours (de 33 à 49 caractères, par exemple « Cinq outils, un exercice court chacun ») ; les descriptions complètes et l'explication générale sont dans une intro repliée. Barre de progression par étape dans un parcours, puce d'étape en ambre, carte de correction à liseré coloré (vert, ambre, rouge), bilan commun (pourcentage du parcours, points, meilleur score, record). Le test `atelier_diagraphies` exclut le bouton de dépliage du compte des parcours ; `minijeux_gabarit` couvre l'atelier à 320 et 390 px. Reste la console de forage, à refaire avec le forage en direct, et les quiz qui ont déjà le style commun.
+
+## V5.114 : les fenêtres d'options gardent leur position de défilement
+Choisir un preset (Découverte, etc.) ou cocher une option dans « Options de la partie » renvoyait en haut de la fenêtre, parce que le contenu est recréé à chaque clic. Cause mesurée : `scrollTop` passait de 160 à 0. `keepScroll(el)` installe une fois par fenêtre un réglage `innerHTML` qui relève la position de la boîte (`.lab-cal-box`) avant la réécriture et la rétablit après ; appliqué aux 5 fenêtres de ce type (options, catalogue des voisins et autres). Test `options_defilement` à 390 et 1100 px. Les presets de difficulté du menu principal (Facile, Réaliste, Difficile) ne réécrivent rien et n'étaient pas concernés.
+
+## V5.115 : le rejet d'une faille se voit sur la coupe
+Signalé : le bloc affiche « rejet ~230 m » mais la coupe ne montre aucun décalage. Cause trouvée dans `smoothColumnShift` : 14 passes de moyenne glissante sur la profondeur des colonnes, sans coupure aux failles (retirée en V5.40 pour éviter l'effet « escalier »). Un rejet de 230 m était étalé en rampe sur plusieurs blocs et le trait rouge traversait des couches sans décalage. Corrections : (1) une faille probable ou possible, selon le même test `gsFaultTest` que le trait rouge, coupe de nouveau le lissage ; (2) à cet endroit seulement, `secSmoothPath` trace la couche à plat puis en marche sur 20 % de l'intervalle (les sauts de pli que le test ne retient pas gardent la flexure en S) ; (3) étiquette « Faille ~230 m » en 9 px gras au lieu de « F ~230m » en 7 px. Test `coupe_rejet_visible` (rejet de 230 m : 17 limites de couches en marche et étiquette ; sans saut : 0). `failles_lisibles` adapté au nouveau libellé.
+
+## V5.116 : plan de faille incliné et couches infléchies
+
+Le trait rouge d'une faille détectée n'est plus vertical : il penche vers le compartiment abaissé (faille normale), et chaque limite de couche franchit le plan à l'endroit où le plan passe à sa profondeur. La marche s'étale sur 25 % de l'intervalle entre blocs (entraînement de faille) au lieu d'un cran vertical. L'inclinaison est visuelle : l'axe horizontal n'est pas à l'échelle, donc l'angle n'est pas un pendage mesuré. Le rejet reste le même à toutes les profondeurs (pas de faille de croissance). Test : `coupe_rejet_visible` (trait oblique).
+
+## V5.117 : crochons de faille, plus de triangles vides
+
+Toutes les limites de couches qui franchissent une faille détectée sont coupées le long du même plan incliné, même celles dont le saut est petit, y compris la base des couches (tracée de droite à gauche). Près du plan, les couches du compartiment abaissé s'infléchissent vers le bas et celles du compartiment relevé vers le haut (entraînement normal, 9 px au plus). Avant, une limite coupée voisine d'une limite lissée laissait des triangles blancs.
+
+## V5.118 : sens des crochons inversé
+
+Les crochons de faille (V5.117) étaient dans le mauvais sens de l apparence voulue : maintenant les couches du compartiment abaissé se relèvent vers le plan et celles du compartiment relevé s abaissent.
