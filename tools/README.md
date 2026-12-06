@@ -975,3 +975,7 @@ Toutes les limites de couches qui franchissent une faille détectée sont coupé
 ## V5.118 : sens des crochons inversé
 
 Les crochons de faille (V5.117) étaient dans le mauvais sens de l apparence voulue : maintenant les couches du compartiment abaissé se relèvent vers le plan et celles du compartiment relevé s abaissent.
+
+## V5.119 : discordance
+
+Une carte sur trois à une sur deux (selon le bassin, table UNC_P) porte une surface d érosion tirée sur un flux propre (graine + discordance) : les cartes sans discordance sont identiques à la V5.118. Les couches sous la surface sont arrachées sur les crêtes (quantité = part du pli antérieure à la surface), celles du dessus se redéposent à plat. Le réservoir ne bouge pas. Une couverture arrachée est remplacée par la couverture suivante au dessus de la surface (facteur 0,8) ou par rien (0,45). Test : discordance. Limite connue : pas encore de piège sous discordance où le réservoir lui-même est tronqué.

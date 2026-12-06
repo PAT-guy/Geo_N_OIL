@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.118</title>
+<title>GeoExplorer V5.119</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -2519,6 +2519,12 @@ function generateGeology(gridSize, basinType, offshore, seed){
   const pinchDir = {x:Math.cos(rng()*Math.PI*2), y:Math.sin(rng()*Math.PI*2)};
   const pinchOrg = 0.2 + rng()*0.6;
 
+  // V5.119 : discordance. Une surface d'érosion coupe le haut des couches plissées : ce qui est au-dessus se dépose à plat, et sur la crête des anticlinaux la couverture est amincie, voire arrachée.
+  // Tirage sur un flux propre : les autres tirages de la graine ne bougent pas. UNC_P : probabilité par bassin ; la part du pli antérieure à la surface (kU) fixe la quantité érodée.
+  const UNC_P = { foreland:.6, rift:.5, north_sea:.5, paris:.4, aquitaine:.4, permian:.35, passive:.3, random:.3, fluvial:.25, reef:.2, gulf_coast:.15, hydrogen:.2, helium:.2 };
+  const uncRng = makeRng(seedToInt(seed+'|discordance')), uncDraw = [uncRng(), uncRng(), uncRng()];
+  const unconf = (reservoirIdx>=3 && uncDraw[0] < (UNC_P[basinType] ?? .3)) ? { iu: 1 + Math.floor(uncDraw[1]*(reservoirIdx-1)), kU: 0.55 + 0.4*uncDraw[2] } : null;
+
   // Pendage régional
   const dipK = gridSize > 12 ? 12/gridSize : 1;   // V5.86 : la dénivelée totale du pendage régional reste celle de la carte de 12 (± 360 m) : à 60 m par km, une carte de 30 couvrait ± 900 m et sortait en grande partie de la fenêtre de maturation, donc plus pauvre. Même tirage, pente plus douce (de 60 à 24 m par km au plus).
   const dipX = (rng()-.5)*120*dipK, dipY = (rng()-.5)*120*dipK;
@@ -2640,6 +2646,18 @@ function generateGeology(gridSize, basinType, offshore, seed){
         for(let i=reservoirIdx-1;i>=0;i--){ const th = Math.min(nextTop, th0[i]>0 ? Math.max(0.2*th0[i], th0[i] + (adj[i+1]||0) - adj[i]) : 0); horizons[i].thicknessLocal = th; horizons[i].top = nextTop - th; horizons[i].base = nextTop; nextTop = horizons[i].top; }   // contiguïté garantie : une couche peut être amincie jusqu'à disparaître sous la surface
       }
 
+      // V5.119 : surface d'érosion. Elle se trouve à la base de la couche iu, plus haut que ce que la structure donnerait sur une crête : tout ce qui est sous elle et dépasse est arraché (épaisseur réduite, nulle si la couche disparaît).
+      // Au-dessus, les couches se redéposent à plat entre le sommet de la colonne et la surface (elles s'épaississent dans les creux). Le réservoir reste intact : seule la couverture est touchée.
+      let uncInfo = null;
+      if(unconf && !inSalt && horizons[unconf.iu]){
+        const iu = unconf.iu, top0 = horizons[0].top, resTop = horizons[reservoirIdx].top, es = clamp(horizons[iu].top + unconf.kU*(anticlineUplift + saltUplift), Math.min(top0 + 20, horizons[iu].top), resTop);
+        let removed = 0;
+        for(let i=iu;i<reservoirIdx;i++){ const h = horizons[i], t0 = h.top, b0 = h.base; h.top = Math.max(h.top, es); h.base = Math.max(h.base, es); h.thicknessLocal = h.base - h.top; removed += (b0 - t0) - h.thicknessLocal; if(h.thicknessLocal < 0.5 && (b0 - t0) > 0.5) h.eroded = true; }
+        const above = horizons.slice(0, iu), sumA = above.reduce((t,h)=>t+h.thicknessLocal, 0), room = Math.max(0, es - top0);
+        if(sumA > 0 && Math.abs(room - sumA) > 0.5){ let t = top0; above.forEach(h=>{ const th = h.thicknessLocal*room/sumA; h.top = t; h.base = t + th; h.thicknessLocal = th; t += th; }); }
+        if(removed > 5){ uncInfo = { depth: Math.round(es), removed: Math.round(removed), iu, sealGone: horizons.slice(iu, reservoirIdx).some(h=>h.role==='seal' && h.eroded) }; horizons[iu].unconf = true; }
+      }
+
       // Température et pression au réservoir
       const tempAtRes  = 14 + topOfReservoir/1000*gradient;
       const tempAtSrc  = sourceIdx>=0 ? 14 + horizons[sourceIdx]?.top/1000*gradient : tempAtRes+20;
@@ -2698,7 +2716,7 @@ function generateGeology(gridSize, basinType, offshore, seed){
       // V5.34 : une faille étanche arrête la migration contre son plan et forme un piège côté abaissé ; une faille qui fuit (petit rejet sans argile, ou réactivée et ouverte) vide la couverture voisine.
       let faultTrap = 0, leakMult = 1, faultRole = null, faultInfo = null, faultAz = null, faultAzT = 0;   // faultAz : azimut de la plus grande faille à moins d'une case (rejet de 40 m ou plus), lu par la sismique 3D
       faults.forEach(f=>{ const d = (x-f.px)*f.nx + (y-f.py)*f.ny, T = faultThrowAt(f, x, y); if(Math.abs(d)<=1.0 && T>=40 && T>faultAzT){ faultAzT = T; faultAz = f.az; } });
-      const sealTop = reservoirIdx>0 ? horizons.slice(0, reservoirIdx).reverse().find(h=>h.role==='seal') : null, hSeal = sealTop ? horizons[reservoirIdx].top - sealTop.top : 0;
+      const sealTop = reservoirIdx>0 ? horizons.slice(0, reservoirIdx).reverse().find(h=>h.role==='seal' && !h.eroded) : null, hSeal = sealTop ? horizons[reservoirIdx].top - sealTop.top : 0;
       faults.forEach(f=>{ const d = (x-f.px)*f.nx + (y-f.py)*f.ny; if(Math.abs(d)>0.75 || inSalt) return; const T = faultThrowAt(f, x, y); if(T<20) return;
         const sc = faultSealCore(horizons, T, f.gouge, f.open); if(!sc) return; const lowered = f.throw>0 ? d>0 : d<0, breach = faultTaper(f, hSeal, colH) > 0.35;   // V5.36 : une faille ne vide la couverture que si elle la traverse
         if(sc.s>=0.6){ if(lowered){ const ft = FAULT_TRAP_A + FAULT_TRAP_B*sc.s*Math.min(1, T/80); if(ft>faultTrap){ faultTrap = ft; faultRole = 'piege'; faultInfo = { T:Math.round(T), s:+sc.s.toFixed(2), open:false, blind:!!f.tipFrac, breach }; } } }
@@ -2709,11 +2727,11 @@ function generateGeology(gridSize, basinType, offshore, seed){
       const resFactor      = inSalt ? .01 : clamp(.2+resFaciesVal*.75, .05, .95);
       // La lithologie de la couverture compte : sel et anhydrite scellent mieux qu'une argile, et
       // une argile pure mieux qu'une siltite. Avant, le facteur ne dépendait que du faciès spatial.
-      const sealH = reservoirIdx>0 ? horizons.slice(0, reservoirIdx).reverse().find(h=>h.role==='seal') : null;
+      const sealH = reservoirIdx>0 ? horizons.slice(0, reservoirIdx).reverse().find(h=>h.role==='seal' && !h.eroded) : null;
       const sealLith = !sealH ? 1
         : /anhydrit|gypse|halite|évaporit|\bsel\b/i.test(`${FRN(sealH.name)} ${FRN(sealH.lith)||''}`) ? 1.18
         : clamp(1 + ((sealH.vshale ?? 77) - 77)/35*0.35, 0.78, 1.15);
-      const sealFactor     = clamp((.15+sealFaciesVal*.8)*sealLith*leakMult, .08, .95);
+      const sealFactor     = clamp((.15+sealFaciesVal*.8)*sealLith*leakMult*(uncInfo && uncInfo.sealGone ? (sealH ? 0.8 : 0.45) : 1), .08, .95);   // V5.119 : couverture arrachée par la discordance : la couverture de remplacement (au-dessus de la surface) ferme moins bien (×0,8), aucune (×0,45)
       // Force de génération locale : quantité d'HC que CE point produirait s'il
       // était lui-même une kitchen (richesse en matière organique × maturité).
       // Ce n'est pas encore la charge du piège — voir la migration en 2e passe
@@ -2753,7 +2771,7 @@ function generateGeology(gridSize, basinType, offshore, seed){
         maturity, maturityClass, isGas, res: RESOURCE_BASINS[basinType] || null,
         gradient, exhumation, paleoTemp, srcTopDepth, // exposés pour les quiz générés (Rock-Eval, Maturation) : aucun effet sur la géologie
         trapFactor, trapKind, resFactor, sealFactor, genStrength, trueQuality, upperGen, faultJuxt, faultRole, faultInfo, faultAz, chan:chanInfo,
-        resThicknessLocal, inSalt, faultThrow, isOffshore, provinceIdx, srcAbsent,
+        resThicknessLocal, inSalt, faultThrow, isOffshore, provinceIdx, srcAbsent, unconf: uncInfo,
       });
     }
   }
@@ -2915,7 +2933,7 @@ function generateGeology(gridSize, basinType, offshore, seed){
       horizons:b.horizons, systems:b.systems,
       topOfReservoir:b.topOfReservoir, tempAtRes:b.tempAtRes, tempAtSrc:b.tempAtSrc, pressureRes:b.pressureRes,
       maturity:b.maturity, maturityClass:b.maturityClass,
-      gradient:b.gradient, exhumation:b.exhumation, paleoTemp:b.paleoTemp, srcTopDepth:b.srcTopDepth,
+      unconf:b.unconf, gradient:b.gradient, exhumation:b.exhumation, paleoTemp:b.paleoTemp, srcTopDepth:b.srcTopDepth,
       trapFactor:b.trapFactor, trapKind:b.trapKind, resFactor:b.resFactor, sealFactor:b.sealFactor, srcFactor:b.srcFactor,
       genStrength:b.genStrength,
       resThicknessLocal:b.resThicknessLocal, inSalt:b.inSalt, faultThrow:b.faultThrow, provinceIdx:b.provinceIdx, srcAbsent:b.srcAbsent, chargeFrom:b.chargeFrom, viaFault:b.viaFault, upperGen:b.upperGen, faultRole:b.faultRole, faultInfo:b.faultInfo, faultAz:b.faultAz,
@@ -10583,6 +10601,7 @@ const GLOSSARY_ENTRIES = [
   {term:TR('Maturité (immature / fenêtre à huile / fenêtre à gaz)','Maturity (immature / oil window / gas window)'), def:TR('Stade de transformation de la matière organique en hydrocarbures, piloté par la température atteinte au cours de l\'enfouissement le plus profond, pas par la profondeur actuelle.','Stage of transformation of organic matter into hydrocarbons, driven by the temperature reached during deepest burial, not by present depth.')},
   {term:'Exhumation', def:TR('Remontée et érosion d\'un bassin depuis son enfouissement maximal. Un bassin fortement exhumé peut avoir une roche-mère mature à faible profondeur actuelle.','Uplift and erosion of a basin since its maximum burial. A strongly exhumed basin can have a mature source rock at shallow present depth.')},
   {term:'Anticlinal', def:TR('Pli convexe vers le haut ; un des pièges structuraux les plus classiques quand il est associé à une couverture continue.','Upward-convex fold; one of the most classic structural traps when combined with a continuous seal.')},
+  {term:'Discordance', def:TR('Surface d\'érosion qui coupe des couches plus anciennes, plissées ou basculées, sous des couches plus récentes déposées à plat. Sur la crête d\'un anticlinal, la couverture peut être amincie ou arrachée avant d\'être recouverte : si la couche qui la remplace est étanche, le piège tient ; sinon il fuit. Dans le jeu, la discordance se lit sur la coupe comme un contact où les couches du dessous s\'amincissent vers les crêtes et celles du dessus restent à plat.','Erosion surface that cuts older, folded or tilted layers beneath younger layers laid down flat. On an anticline crest the seal can be thinned or stripped before being buried again: if the layer that replaces it is tight, the trap holds; if not, it leaks. In the game an unconformity reads on the section as a contact where the layers below thin towards the crests and the ones above stay flat.')},
   {term:'Faille', def:TR('Cassure avec rejet vertical des couches : d\'un côté le toit du réservoir est plus haut (compartiment relevé), de l\'autre plus bas. Dans le jeu, une faille de plus de 60 m barre la migration depuis une roche-mère profonde, mais sert de conduit si une roche-mère se trouve au-dessus du réservoir ; elle peut aussi sceller un piège (juxtaposition contre une couche imperméable) ou faire fuir. Sur la carte, un trait plein signale une faille probable, un trait en pointillé une faille possible : le saut de profondeur entre deux blocs voisins n\'est retenu que s\'il dépasse le bruit de la mesure.','Fracture with vertical offset of the layers: on one side the reservoir top is higher (raised block), on the other lower. In the game, a fault of more than 60 m blocks migration from a deep source rock, but acts as a conduit if a source rock lies above the reservoir; it can also seal a trap (juxtaposition against an impermeable layer) or leak. On the map, a solid line marks a probable fault and a dashed line a possible fault: a depth step between two neighbouring blocks is only kept if it exceeds the measurement noise.')},
   {term:TR('Krigeage','Kriging'), def:TR('Méthode qui interpole une grandeur (ici la qualité ou la profondeur du réservoir) entre des blocs mesurés en pondérant chaque mesure selon sa distance et son erreur. Elle donne à la fois une valeur et un écart-type : l\'incertitude croît avec la distance à une mesure.','Method that interpolates a quantity (here reservoir quality or depth) between measured blocks, weighting each measurement by its distance and its error. It gives both a value and a standard deviation: the uncertainty grows with the distance to a measurement.')},
   {term:TR('Écart-type et intervalle à 90 %','Standard deviation and 90 % interval'), def:TR('L\'écart-type mesure la dispersion probable d\'une estimation. L\'intervalle à 90 % vaut ± 1,64 écart-type : sur beaucoup de blocs, environ 9 sur 10 doivent y tomber. La validation croisée et le compteur « prévu contre réel » vérifient si c\'est vrai sur votre carte.','The standard deviation measures the probable spread of an estimate. The 90 % interval is ± 1.64 standard deviations: over many blocks, about 9 in 10 should fall inside. Cross-validation and the "predicted vs actual" counter check whether that holds on your map.')},
