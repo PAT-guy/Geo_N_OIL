@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.120</title>
+<title>GeoExplorer V5.121</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -3865,7 +3865,11 @@ function gsFaultTest(b1, b2, bPrev, bNext){
   // V5.36 : une faille est une MARCHE, pas une rampe. Un pendage ou un entraînement donne des sauts du même ordre de bloc en bloc ; une faille donne un saut isolé, au moins deux fois plus grand que ceux de ses voisins le long de la ligne.
   // Mesure (16 cartes, 302 paires) : marche vérifiée 67 % de vraies failles, rampe 0 %, saut entre 1,5 et 2,5 écarts-types 0 %. Sans voisin mesuré on ne peut pas trancher : faille « possible » (à vérifier).
   let level = null, contrast = null;
-  if(jump>=80 && z>=GS_FAULT_Z){ const jp = bPrev ? gsJump(bPrev, b1) : null, jq = bNext ? gsJump(b2, bNext) : null;
+  if(jump>=80 && z>=GS_FAULT_Z){
+    // V5.121 : un voisin qui bouge dans le sens opposé n'est pas une rampe : c'est l'autre bord d'un graben ou d'un horst. Seuls les voisins de même sens (une pente qui continue) servent de référence ; sinon deux failles
+    // proches s'annulaient l'une l'autre (contraste < 2) et un fossé net ne montrait aucune faille.
+    const sg = Math.sign(e2.depth - e1.depth), sj = (a, b) => { if(!a || !b || !a.estimate || !b.estimate || a.estimate.depth===undefined || b.estimate.depth===undefined) return null; const d = b.estimate.depth - a.estimate.depth; return Math.sign(d)===sg ? Math.abs(d) : 0; };
+    const jp = bPrev ? sj(bPrev, b1) : null, jq = bNext ? sj(b2, bNext) : null;
     if(jp!==null && jq!==null){ contrast = jump/Math.max(jp, jq, 1e-9); level = contrast>=2 ? 'probable' : null; } else level = 'possible'; }
   return { jump, sd, z, level, contrast, same2d, raised: e1.depth<e2.depth ? b1.id : b2.id, lowered: e1.depth<e2.depth ? b2.id : b1.id };
 }

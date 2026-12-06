@@ -983,3 +983,7 @@ Deux failles parallèles de même normale et de rejets opposés forment un grabe
 ## V5.120 : horsts et grabens
 
 Deux failles parallèles de même normale et de rejets opposés forment un graben (le bloc encadré descend) ou un horst (il monte) ; au-delà, les deux rejets s'annulent. Paires ajoutées après les failles isolées, sur un flux propre (graine + horstgraben) : les cartes sans paire sont inchangées. Probabilité par bassin (HG_P) : rift 80 %, Mer du Nord 35 %, autres 10 à 20 %. Le panneau du bloc mentionne le graben ou le horst, et le glossaire a deux entrées. Test : horst_graben.
+
+## V5.121 : détection de faille et grabens
+
+`gsFaultTest` : seuls les voisins qui bougent dans le même sens que le saut testé servent de référence de rampe. Un voisin de sens opposé est l'autre bord d'un graben ou d'un horst et ne dilue plus le contraste. Test `failles_finies_aveugles` : les blocs en discordance sont exclus du comptage des couches très amincies.
