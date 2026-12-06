@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.104</title>
+<title>GeoExplorer V5.105</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -7767,6 +7767,8 @@ function renderStudiesPanel(b){
   let html=`<div style="color:var(--amber);font-size:12.5px;margin-bottom:10px;">${TR(`Études : Bloc (`,`Studies: Block (`)}${b.x},${b.y})${b.isOffshore?' 🌊':''}</div>`;
 
   html += dataStudyCardHtml(b);   // V5.75 : données des voisins
+  // V5.105 : rejouer ce puits dans la console de forage (vraie colonne du bloc, sans effet sur la partie)
+  if(!G.simple && (b.well || b.dryHole || b.strati) && window.__rig) html += `<div class="study-card"><div class="sc-name">${TR('🏗 Console de forage','🏗 Drilling console')}</div><div class="sc-desc">${TR(`Rejouez ce puits dans la console avec la vraie colonne du bloc. Sans effet sur votre partie : le résultat du puits est déjà décidé.`,`Replay this well in the console with the block's real column. No effect on your game: the well's outcome is already decided.`)}</div><button class="study-btn study-btn-compact" onclick="if(!window.__rig.openBlock(${b.id})) toast(TR('Pas de scénario jouable pour ce bloc.','No playable scenario for this block.'))">${TR('Rejouer en console','Replay in the console')}</button></div>`;
 
   // GRAVIMÉTRIE RÉGIONALE
   const gravDone=blocks.some(bl=>bl.studies.some(s=>s.type==='gravity'));
@@ -15353,13 +15355,17 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
     finally { ROSE_SEAL_POW = keep.sp; blocks = keep.blocks; STRAT = keep.STRAT; STRAT_PROVINCES = keep.STRAT_PROVINCES; GS = keep.GS; buildStratigraphy.lastVariant = keep.lv; wlZoom = keep.wlz; }
   }
   // ---------- scénario : formations du moteur + profil de pression ----------
-  function rigScenario(){
-    return rigIsolated(()=>{
-      for(let tries=0; tries<400; tries++){
-        generateGeology(12, BT[Math.floor(Math.random()*BT.length)], false, (Math.random()*1e9)|0);
-        const cand = blocks.filter(b=>!b.inSalt && b.topOfReservoir>=1400 && b.topOfReservoir<=3200 && b.horizons.length>=6 && b.horizons.some(h=>h.role==='reservoir' && (h.thicknessLocal??h.thickness)>=20));
+  // V5.105 : sans argument, scénario aléatoire (mini-jeu isolé, comportement inchangé). Avec un bloc de la partie, la console rejoue SON puits :
+  // vraie colonne du bloc, aléas tirés d'un flux à graine fixe (SR) pour que ce soit reproductible, filtre de contraste gamma ray levé (le géologue lit aussi
+  // les déblais et le gaz), profil de pression réparé jusqu'à obtenir une fenêtre de boue jouable, pas de drain horizontal (il exige un contact connu).
+  function rigScenario(real){
+    const R = real ? SR('rig', 'sc|'+real.id) : Math.random, rnd = (a,b)=>a+R()*(b-a);
+    const body = ()=>{
+      for(let tries=0; tries<(real ? 60 : 400); tries++){
+        if(!real) generateGeology(12, BT[Math.floor(R()*BT.length)], false, (R()*1e9)|0);
+        const cand = real ? [real] : blocks.filter(b=>!b.inSalt && b.topOfReservoir>=1400 && b.topOfReservoir<=3200 && b.horizons.length>=6 && b.horizons.some(h=>h.role==='reservoir' && (h.thicknessLocal??h.thickness)>=20));
         if(!cand.length) continue;
-        const b = cand[Math.floor(Math.random()*cand.length)];
+        const b = cand[Math.floor(R()*cand.length)];
         const layers = b.horizons.map(h=>{ const th = h.thicknessLocal ?? h.thickness, a = labAcoustic(h, h.top + th/2); const cls = wlLithClass(h);
           // GR de la couche : mêmes lois que les diagraphies du jeu (argile 115, roche propre selon sa part d'argile, évaporites et socle fixes)
           const vsh = clamp((h.vshale ?? 20)/100, 0, 1), toc = parseFloat(h.toc)||3, L = WL_LITH[cls];
@@ -15372,16 +15378,16 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
         const all = [soft, ...layers];
         // la cible doit être détectable au GR : un toit argileux net (GR >= 95 sur au moins 60 m) au-dessus d'un réservoir propre (GR <= 60)
         const ri = all.indexOf(res), above = all[ri-1];
-        if(!above || above.gr0 < 95 || above.th < 60 || res.gr0 > 60) continue;
+        if(!real && (!above || above.gr0 < 95 || above.th < 60 || res.gr0 > 60)) continue;
         const maxZ = Math.round((res.top + 150)/10)*10;
         // tops prévus (sismique) : écart de l'ordre de 3 % de la profondeur, plafonné à 60 m
-        all.forEach(l=>{ const u = Math.min(60, 0.03*l.top + 10); l.unc = Math.round(u/10)*10; l.pred = Math.max(0, Math.round((l.top + (Math.random()*2-1)*u)/10)*10); });
+        all.forEach(l=>{ const u = Math.min(60, 0.03*l.top + 10); l.unc = Math.round(u/10)*10; l.pred = Math.max(0, Math.round((l.top + (R()*2-1)*u)/10)*10); });
         const grAt = z => { const l = layerAt(z), i = all.indexOf(l); return clamp(l.gr0 + (labHash(z*0.173 + i*7.1) - 0.5)*16, 5, 300); };
         const layerAt = z => { for(let i=all.length-1;i>=0;i--) if(z >= all[i].top) return all[i]; return all[0]; };
         // contrainte verticale : densité moyenne au-dessus de z (en sg)
         const gsArr = []; let acc = 0; for(let z=0; z<=TD+60; z+=DZ){ if(z>0) acc += layerAt(z-DZ/2).rho*DZ; gsArr.push(z===0 ? layerAt(5).rho : acc/z); }
         const gs = z => gsArr[Math.min(gsArr.length-1, Math.max(0, Math.round(z/DZ)))];
-        const zop = Math.round(rnd(0.38,0.62)*TD/DZ)*DZ, ramp = 200, Gmax = rnd(1.25, 1.55), delta = rnd(-0.03, 0.06);
+        const zop = Math.round(rnd(0.38,0.62)*TD/DZ)*DZ, ramp = 200, Gmax = rnd(1.25, 1.55) - (real ? 0.004*tries : 0), delta = rnd(-0.03, 0.06);
         const gpPred = z => z<=zop ? 1.0 : 1.0 + (Gmax-1.0)*Math.min(1,(z-zop)/ramp);
         const gp = z => gpPred(z) + (z>zop ? delta*Math.min(1,(z-zop)/ramp) : 0);
         const gf = z => { const p = gp(z); return p + KF*(gs(z) - p); };
@@ -15389,6 +15395,8 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
         // jouable : tubage possible avant la rampe, et fenêtre assez large au fond
         if(gfPred(zop-150) < Gmax + 0.17) continue;
         if(gf(maxZ) < Gmax + delta + 0.15) continue;
+        const mk = dr => ({ TD, maxZ, drain:dr, resTop:res.top, resPred:res.pred, resUnc:res.unc, gr:grAt, zop, ramp, Gmax, delta, layers:all, layerAt, gs, gp, gpPred, gf, gfPred, ucs: z => clamp(1277*Math.exp(-0.036*layerAt(z).dt), 15, 300), blockName:TR(`bloc (${b.x}, ${b.y})`,`block (${b.x}, ${b.y})`), blockId: real ? real.id : null });
+        if(real) return mk(null);
         // ---- drain horizontal : réservoir et contact connus au talon (le puits vertical vient de les traverser), structure latérale inconnue ----
         b.well = {status:'producing'}; b.dryHole = false; b.isGas = false; wlZoom = false;
         const gg = wlGrid(b, false); if(!gg || gg.firstRes<0 || gg.hcBase===null) continue;
@@ -15398,7 +15406,7 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
         const rtPay = gmean(topR+4, zc-4), rtW0 = zc+6 < baseR-4 ? gmean(zc+6, baseR-4) : 5, rtWater = Number.isFinite(rtW0) ? rtW0 : 5; if(!(rtPay >= 11) || rtWater > 0.7*rtPay) continue;   // la résistivité doit distinguer nettement la zone à hydrocarbures de la zone aquifère
         const Ld = 700; let dr = null;
         for(let k2=0; k2<400 && !dr; k2++){
-          const dipDeg = Math.random()<0.7 ? rnd(0.8, 3.8) : rnd(-3, -0.8), dip = Math.tan(dipDeg*Math.PI/180), A = rnd(0.10,0.22)*thR, lam = rnd(250,450), ph = rnd(0,6.28), xf = rnd(220, Ld-120), thF = (Math.random()<0.7?1:-1)*rnd(0.25,0.5)*thR;
+          const dipDeg = R()<0.7 ? rnd(0.8, 3.8) : rnd(-3, -0.8), dip = Math.tan(dipDeg*Math.PI/180), A = rnd(0.10,0.22)*thR, lam = rnd(250,450), ph = rnd(0,6.28), xf = rnd(220, Ld-120), thF = (R()<0.7?1:-1)*rnd(0.25,0.5)*thR;
           const off = x => dip*x + A*Math.sin(2*Math.PI*x/lam+ph) - A*Math.sin(ph) + (x>xf ? thF : 0);
           let okc = true; for(let x=0; x<=Ld+200; x+=10){ if(zc - (topR+off(x)) < 18 || topR+off(x) < 0) okc = false; }
           // le puits doit être exigeant : une trajectoire horizontale sort de la zone (de plus de 6 m) entre 120 et 340 m, et y reste au moins 120 m
@@ -15406,10 +15414,11 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
           if(okc && xExit >= 120 && xExit <= 340) dr = { L:Ld, maxMD:Ld+200, top:topR, zc, base:baseR, thr:thR, off, dipDeg, xf, throw:thF, rtPay, rtWater, grPay:res.gr0, grAbove:above.gr0, grBelow:(all[ri+1] ? all[ri+1].gr0 : 115), heelZ: topR + 0.35*(zc-topR), ucs: clamp(1277*Math.exp(-0.036*res.dt), 15, 300) };
         }
         if(!dr) continue;
-        return { TD, maxZ, drain:dr, resTop:res.top, resPred:res.pred, resUnc:res.unc, gr:grAt, zop, ramp, Gmax, delta, layers:all, layerAt, gs, gp, gpPred, gf, gfPred, ucs: z => clamp(1277*Math.exp(-0.036*layerAt(z).dt), 15, 300), blockName:TR(`bloc (${b.x}, ${b.y})`,`block (${b.x}, ${b.y})`) };
+        return mk(dr);
       }
       return null;
-    });
+    };
+    return real ? body() : rigIsolated(body);
   }
   // ---------- simulation ----------
   const rigNew = sc => ({ sc, brief:false, gr:[], tdKind:null, tdOver:0, lag:false, mwTarget:1.08, mwQ:[], z:0, shoe:0, strings:0, mw:1.08, wob:100, rpm:120, q:1500, drilling:false, wear:0, clean:0, gain:0, shut:false, loss:0, lossActive:false, lcm:0,
@@ -15804,7 +15813,7 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
     on('rgDrOne', ()=>{ S.dr.auto = false; stop(); drStep(S); renderDrain(); });
     on('rgDrSpeed', ()=>{ speed = speed===1 ? 3 : 1; renderDrain(); });
     on('rgDrEnd', ()=>{ S.dr.status = 'done'; S.dr.auto = false; stop(); renderDrain(); });
-    on('rgAgain', ()=>openRig());
+    on('rgAgain', ()=>openRig(S && S.sc.blockId!=null ? blocks[S.sc.blockId] : undefined));
   }
 
   function loop(){ stop(); if(S.status==='run' && S.drilling) timer = setInterval(()=>{ for(let i=0;i<speed;i++){ if(!S.drilling) break; const b0=S.block; tick(S); if(S.block && S.block!==b0) S.drilling=false; if(S.status!=='run') break; } render(); if(S.status!=='run' || !S.drilling) stop(); }, 380); }
@@ -15828,15 +15837,15 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
     on('rgPill', ()=>{ act(S,'pill'); render(); });
     on('rgJar', ()=>{ act(S,'jar'); render(); });
     on('rgCircMax', ()=>{ S.q = 3200; act(S,'circ'); render(); });
-    on('rgAgain', ()=>openRig());
+    on('rgAgain', ()=>openRig(S && S.sc.blockId!=null ? blocks[S.sc.blockId] : undefined));
   }
-  function openRig(){
-    stop(); const sc = rigScenario(); if(!sc) return; S = rigNew(sc); S.lag = true; S.brief = true; S.phase = null; speed = 1;
-    $('rigModal').classList.add('open'); render();
+  function openRig(real){
+    stop(); const sc = rigScenario(real); if(!sc) return false; S = rigNew(sc); S.lag = true; S.brief = true; S.phase = null; speed = 1;
+    $('rigModal').classList.add('open'); render(); return true;
   }
-  $('rigOpenBtn').addEventListener('click', openRig);
+  $('rigOpenBtn').addEventListener('click', ()=>openRig());
   $('rgClose').addEventListener('click', ()=>{ stop(); $('rigModal').classList.remove('open'); });
-  window.__rig = { drNew, drStep, drAct, drRaise, drScore, drZone, drMeasure, drainBot, grSaysReservoir, bottomsUp, rigScenario, rigNew, tick, act, playBot, scoreOf, ropOf, qMin, gfOpen, gfOpenPred, get S(){ return S; }, render: ()=>render(), openRig, DZ, MARGIN, G0 };
+  window.__rig = { openBlock: id => openRig(blocks[id]), drNew, drStep, drAct, drRaise, drScore, drZone, drMeasure, drainBot, grSaysReservoir, bottomsUp, rigScenario, rigNew, tick, act, playBot, scoreOf, ropOf, qMin, gfOpen, gfOpenPred, get S(){ return S; }, render: ()=>render(), openRig, DZ, MARGIN, G0 };
 })();
 </script>
 <script>

@@ -915,3 +915,9 @@ Demande de Guy : moins de texte, seulement le nécessaire, détails au toucher. 
 ## V5.104 : texte replié, quatrième écran : Finance
 
 `tipifyMuted(html, prefix)` (généralisation de `tipifyBlock`) s'applique au panneau Finance. Seule une explication y dépassait le seuil (la ligne sur les emprunts : taux, durée, capacité) : elle est repliée ; boutons d'emprunt, de couverture, cours et chiffres restent en clair. Test : `texte_replie_finance.js`. Reste : la coupe (V5.105), où se pose aussi la question de la masse verte.
+
+## V5.105 : la console de forage rejoue un vrai bloc (étape 1 du suivi de forage)
+
+Contexte : la console de forage (V4.51) était un mini-jeu isolé qui générait sa propre géologie au hasard et ne gardait que les scénarios jouables. Mesure sur 9 bassins avant ce travail : un vrai bloc passait ses filtres (réservoir entre 1 400 et 3 200 m, toit argileux net au gamma ray) dans 100 % des cas en mer du Nord et en Aquitaine, 24 % fluviatile, 28 % rift, 5 % Permien, 10 % golfe, 0 % Paris et récif. Brancher la console sur les vrais puits imposait donc de lever ces filtres.
+
+`rigScenario(bloc)` : colonne réelle du bloc, aléas tirés de `SR('rig','sc|id')` (reproductible à graine égale), filtre de contraste gamma ray levé (le géologue lit aussi les déblais et le gaz), profil de pression réparé (maximum de surpression abaissé de 0,004 sg par essai, 60 essais) jusqu'à une fenêtre de boue jouable, pas de drain horizontal (il exige un contact connu). Sans argument, le scénario aléatoire historique est inchangé. Carte « Rejouer en console » dans le panneau d'études d'un puits foré ; aucun effet sur la partie (budget, puits, études), le résultat du puits étant déjà décidé. Test : `console_vrai_bloc.js` (scénario jouable pour 1296 blocs à réservoir sur 9 bassins, déterminisme, bloc non modifié, mode historique intact, robot sans erreur). Suite prévue : couche géologue de sonde (V5.106), puis lien avec les coûts de la partie (V5.107).
