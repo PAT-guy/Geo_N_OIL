@@ -1029,3 +1029,6 @@ Test `couches_sans_vide` : sondage en grille de 18 coupes (6 cartes, 3 rangées)
 ### V5.130 : couche de sel et diapir en un seul corps (affichage)
 Le fût était un dessin posé sur la couche de sel (base plate, pointillés de racines dans la couche, remplissage translucide d'un côté et opaque de l'autre). Désormais : les racines de chaque flanc finissent sur le toit réel de la couche de sel (qui peut être plus profond d'un côté que de l'autre), la couche de sel est opaque comme le fût, le corps ne descend pas plus bas que ses racines, et le pointillé du flanc s'arrête là où le sel touche la couverture. Affichage seul : aucun effet sur les calculs (voir V5.131).
 Test `sel_un_corps` : écart racine / toit de la couche (≤ 5 px), pas de base plate (≤ 4 px de dépassement), couche de sel opaque.
+
+### V5.131 : le réservoir s'amincit contre le flanc d'un diapir (calcul)
+Jusqu'ici l'amincissement des couches contre le fût n'existait qu'à l'écran. Le générateur amincit maintenant le réservoir entre 0,4 et 1,1 rayon du dôme (25 % de l'épaisseur au contact, 100 % à 1,1 rayon, lissé) : forage et volume voient ce que la coupe dessine. Les autres couches (couverture, roche-mère), le synclinal de bordure et le champignon restent de l'affichage. Les cartes sans dôme sont inchangées ; les empreintes des cartes à dôme sont à redéfinir (voir le message de commit).

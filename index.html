@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.130</title>
+<title>GeoExplorer V5.131</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -2643,7 +2643,9 @@ function generateGeology(gridSize, basinType, offshore, seed){
       // Biseau réservoir
       const proj = ((x-gridSize/2)*pinchDir.x + (y-gridSize/2)*pinchDir.y)/GEO_REF;   // V5.74 : zone de biseau de largeur fixe en km
       const pinchT = clamp((proj + pinchOrg + .5)*2, 0, 1); // 0=biseau total, 1=épaisseur max
-      const resThicknessLocal = inSalt ? 0 : localStrat[reservoirIdx>=0?reservoirIdx:0].thickness * Math.min(1,pinchT*2);
+      // V5.131 : contre le flanc d'un diapir le réservoir s'amincit (25 % de l'épaisseur au contact, retour à 100 % à 1,1 rayon), comme sur la coupe : ce que l'on dessine est ce que le forage et le volume voient
+      let saltThin = 1; saltDomes.forEach(sd=>{ const dr = Math.hypot(x-sd.x, y-sd.y)/sd.r; if(dr > 0.4 && dr < 1.1){ const u = (dr-0.4)/0.7; saltThin = Math.min(saltThin, 0.25 + 0.75*u*u*(3-2*u)); } });
+      const resThicknessLocal = inSalt ? 0 : localStrat[reservoirIdx>=0?reservoirIdx:0].thickness * Math.min(1,pinchT*2) * saltThin;
 
       // Construire la pile de profondeurs (toit de chaque horizon), à partir
       // de la colonne de CETTE province, pas de la colonne globale
