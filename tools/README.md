@@ -1035,3 +1035,8 @@ Jusqu'ici l'amincissement des couches contre le fût n'existait qu'à l'écran. 
 
 ### V5.132 : zone verte de fermeture selon le mode
 En Senior et en Grande exploration, la zone verte de la coupe (point de fuite et fermeture) n'est plus dessinée : repérer la fermeture fait partie du travail du géologue. Elle reste en Découverte, Junior, TP et bac à sable. Le texte d'interprétation sous la coupe, lui, n'est pas modifié. Test `coupe_fermeture` : absence de zone en `expert` et `expedition`.
+
+### V5.133 : étanchéité variable le long d'une faille
+Vérification de quatre points : (1) l'ouverture et la gouge étaient constantes sur toute la faille : corrigé ; (2) la charge traversait une faille ouverte avec un facteur fixe de 1,3 : il suit maintenant l'ouverture locale ; (3) aucun modèle de moment critique n'existe dans le jeu, donc pas d'incohérence à corriger (fonction nouvelle, non faite) ; (4) les failles de croissance scellent comme les autres (78 % contre 80 % de blocs étanches), rien à corriger.
+Changement : le coefficient de gouge varie en douceur le long de la trace (rapport max/min moyen de 1,5), et une faille réactivée n'est ouverte que sur 60 à 100 % de sa longueur, à une position quelconque, bords adoucis sur 0,6 case. La force d'étanchéité passe continûment de l'étanche (1) au drain (0,05). Flux aléatoire propre `failleVar` : les tirages d'avant ne sont pas décalés. Conséquence : un peu moins de drains (environ 20 % de blocs de faille qui fuient, contre 25 % avant).
+Test `faille_variable`.

@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.132</title>
+<title>GeoExplorer V5.133</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -2346,13 +2346,18 @@ function faultTaper(f, h, colH){ return f.tipFrac ? clamp(1 - h/faultTipH(f, col
 // ÉTANCHÉITÉ PHYSIQUE D'UNE FAILLE (V5.33, appliquée à la génération en V5.34) : juxtaposition (part du réservoir qui fait face à un autre réservoir de l'autre côté, colonne décalée du rejet T)
 // et Shale Gouge Ratio (argile des couches qui ont glissé devant le toit du réservoir sur la hauteur T, multipliée par le coefficient de gouge de la faille). Force d'étanchéité s dans [0 ; 1] : 1 si le réservoir fait
 // face à autre chose, ou si l'argile entraînée colmate (SGR de 25 % et plus) ; une faille ouverte (réactivée) ne retient rien. H : colonne (horizons du bloc).
+// V5.133 : une faille n'est pas la même partout le long de son plan. Position le long de la direction (en cases), coefficient de gouge qui varie en douceur le long de la trace, et ouverture PARTIELLE : une faille réactivée
+// ne reste ouverte que sur une partie de sa longueur (f.oc centre, f.ow demi-longueur, bords adoucis sur 0,6 case). Les paramètres viennent d'un flux aléatoire propre : les cartes sans ouverture ni gouge ne changent pas de géologie de base.
+function faultU(f, x, y){ return -(x-f.px)*f.ny + (y-f.py)*f.nx; }
+function faultGougeAt(f, x, y){ if(!f.sv) return f.gouge; const u = faultU(f, x, y); return clamp(f.gouge*Math.exp(0.22*(0.6*Math.sin(f.sv[0]*u + f.sv[1]) + 0.4*Math.sin(f.sv[2]*u + f.sv[3]))), 0.4, 2.2); }
+function faultOpenAt(f, x, y){ if(!f.open) return 0; if(f.ow === undefined) return 1; return clamp((f.ow - Math.abs(faultU(f, x, y) - f.oc))/0.6, 0, 1); }
 function faultSealCore(H, T, gouge, open){
   const ri = H.findIndex(h=>h.role==='reservoir'); if(ri<0) return null;
   const rt = H[ri].top, hr = Math.max(1, H[ri].thicknessLocal); let leak = 0;
   H.forEach(l=>{ if(l.role!=='reservoir') return; leak += Math.max(0, Math.min(rt+hr, l.top+l.thicknessLocal+T) - Math.max(rt, l.top+T)); });
   const leakFrac = clamp(leak/hr, 0, 1); let sh = 0, len = 0;
   H.forEach(l=>{ const ov = Math.max(0, Math.min(rt, l.top+l.thicknessLocal) - Math.max(rt-T, l.top)); sh += ov*(l.vshale/100); len += ov; });
-  const sgr = (len>0 ? sh/len : 0)*(gouge||1), s = open ? 0.05 : clamp(Math.max(1-leakFrac, Math.min(1, sgr/0.25)), 0, 1);
+  const sgr = (len>0 ? sh/len : 0)*(gouge||1), wOpen = open === true ? 1 : clamp(+open || 0, 0, 1), s = (1-wOpen)*clamp(Math.max(1-leakFrac, Math.min(1, sgr/0.25)), 0, 1) + wOpen*0.05;
   return { leakFrac, sgr, s, rt, hr };
 }
 let LAST_FAULTS = [], LAST_STRESS = 0, LAST_SALT = [];   // LAST_STRESS : azimut (radians, de 0 à π) de la contrainte horizontale maximale de la dernière carte générée
@@ -2534,6 +2539,11 @@ function generateGeology(gridSize, basinType, offshore, seed){
   // Les ids 'salt'/'evaporite' n'existent plus dans les listes de lithologies
   // depuis les provinces : le test ne trouvait jamais de sel et aucune carte
   // n'avait de diapir. On repère maintenant le sel mobile par son drapeau.
+  // V5.133 : variation le long du plan de chaque faille (y compris horsts, grabens et failles de croissance), tirée sur un flux propre à chaque faille : gouge qui varie en douceur le long de la trace, et ouverture
+  // partielle des failles réactivées (de 60 à 100 % de leur longueur, à une position quelconque). Les tirages d'avant ne sont pas décalés.
+  faults.forEach((f,i)=>{ const rv = makeRng(seedToInt(seed+'|failleVar|'+i)), half = f.len || gridSize;
+    f.sv = [Math.PI*2/(2.5 + rv()*3), rv()*Math.PI*2, Math.PI*2/(1.2 + rv()*1.5), rv()*Math.PI*2];
+    const frac = 0.6 + rv()*0.4, pos = rv(); if(f.open){ f.ow = frac*half; f.oc = (pos - 0.5)*2*(half - f.ow); } });
   const hasSalt = STRAT_PROVINCES.some(col => col.some(l=>l.mobileSalt && l.thickness > 50));
   const saltDomes = hasSalt && rng()<bp.saltP ? Array.from({length:Math.round((1+Math.floor(rng()*bp.saltMax))*structScale)}, ()=>({
     x:rng()*gridSize, y:rng()*gridSize, r:0.8+rng()*0.8, uplift:400+rng()*600,
@@ -2744,13 +2754,13 @@ function generateGeology(gridSize, basinType, offshore, seed){
       faults.forEach(f=>{ const d = (x-f.px)*f.nx + (y-f.py)*f.ny, T = faultThrowAt(f, x, y); if(Math.abs(d)<=1.0 && T>=40 && T>faultAzT){ faultAzT = T; faultAz = f.az; } });
       const sealTop = reservoirIdx>0 ? horizons.slice(0, reservoirIdx).reverse().find(h=>h.role==='seal' && !h.eroded) : null, hSeal = sealTop ? horizons[reservoirIdx].top - sealTop.top : 0;
       faults.forEach(f=>{ const d = (x-f.px)*f.nx + (y-f.py)*f.ny; if(Math.abs(d)>0.75 || inSalt) return; const T = faultThrowAt(f, x, y); if(T<20) return;
-        const sc = faultSealCore(horizons, T, f.gouge, f.open); if(!sc) return; const lowered = f.throw>0 ? d>0 : d<0, breach = faultTaper(f, hSeal, colH) > 0.35;   // V5.36 : une faille ne vide la couverture que si elle la traverse
+        const wO = faultOpenAt(f, x, y), sc = faultSealCore(horizons, T, faultGougeAt(f, x, y), wO); if(!sc) return; const lowered = f.throw>0 ? d>0 : d<0, breach = faultTaper(f, hSeal, colH) > 0.35;   // V5.36 : une faille ne vide la couverture que si elle la traverse
         if(sc.s>=0.6){ if(lowered){ const ft = FAULT_TRAP_A + FAULT_TRAP_B*sc.s*Math.min(1, T/80); if(ft>faultTrap){ faultTrap = ft; faultRole = 'piege'; faultInfo = { T:Math.round(T), s:+sc.s.toFixed(2), open:false, blind:!!f.tipFrac, breach, hg:f.hg || null }; } } }
-        else if(sc.s<0.3 && breach){ leakMult *= 0.55 + 0.45*(sc.s/0.3); if(faultTrap<0.35){ faultRole = 'drain'; faultInfo = { T:Math.round(T), s:+sc.s.toFixed(2), open:!!f.open, blind:!!f.tipFrac, breach:true }; } } });
+        else if(sc.s<0.3 && breach){ leakMult *= 0.55 + 0.45*(sc.s/0.3); if(faultTrap<0.35){ faultRole = 'drain'; faultInfo = { T:Math.round(T), s:+sc.s.toFixed(2), open:wO >= 0.5, blind:!!f.tipFrac, breach:true }; } } });
       // V5.123 : piège de roll-over : fermeture contre le plan d'une faille de croissance, sur son compartiment abaissé, à condition que la faille ferme (sinon la charge s'échappe par le plan)
       let rollTrap = 0;
       if(!inSalt) faults.forEach(f=>{ if(!f.growth) return; const side = (x-f.px)*f.nx + (y-f.py)*f.ny, dd = side*(f.throw>0 ? 1 : -1); if(dd<=0.1 || dd>2.4) return; const T = faultThrowAt(f, x, y); if(T<60) return;
-        const sc = faultSealCore(horizons, T, f.gouge, f.open); if(!sc || sc.s<0.5) return; rollTrap = Math.max(rollTrap, 0.78*Math.exp(-Math.pow((dd-f.d0)/(f.wr*1.1), 2))*Math.min(1, T/120)); });
+        const sc = faultSealCore(horizons, T, faultGougeAt(f, x, y), faultOpenAt(f, x, y)); if(!sc || sc.s<0.5) return; rollTrap = Math.max(rollTrap, 0.78*Math.exp(-Math.pow((dd-f.d0)/(f.wr*1.1), 2))*Math.min(1, T/120)); });
       const reefTrap = (chanInfo && chanInfo.style==='reef') ? 0.6*chanInfo.sand : 0;   // V5.66 : la construction récifale est elle-même le piège (stratigraphique), enveloppé de sédiment fin étanche
       const trapFactor     = clamp(Math.max(anticlineTop, pinchTrap, saltFlank, faultTrap, reefTrap, rollTrap), .03, .97);
       const trapKind = (() => { const parts = { anticlinal:Math.max(anticlineTop, rollTrap), biseau:pinchTrap, sel:saltFlank, faille:faultTrap, récifal:reefTrap }, k = Object.keys(parts).sort((u,w)=>parts[w]-parts[u])[0]; return parts[k] >= 0.3 ? k : null; })();   // V5.51 : type du piège dominant (mesure et bilan ; aucun tirage)
@@ -2855,7 +2865,7 @@ function generateGeology(gridSize, basinType, offshore, seed){
       if(sideB===0 || sideK===0 || Math.sign(sideB)===Math.sign(sideK)) return; // la faille ne coupe pas le trajet
       const tc = sideB/(sideB-sideK), throwAbs = faultThrowAt(f, b.x+tc*(k.x-b.x), b.y+tc*(k.y-b.y));   // V5.36 : rejet à l'endroit où le trajet croise le plan (nul au-delà de l'extrémité)
       if(throwAbs <= 0) return;
-      if(f.open){ factor *= 1.3; return; }   // V5.34 : faille ouverte (réactivée), drain : la charge la traverse
+      { const wO = faultOpenAt(f, b.x+tc*(k.x-b.x), b.y+tc*(k.y-b.y)); if(wO >= 0.5){ factor *= 1 + 0.3*wO; return; } }   // V5.34 : faille ouverte (réactivée), drain : la charge la traverse ; V5.133 : seulement là où elle est ouverte
       if(throwAbs > 60) factor *= sourceAbove ? 1.3 : 0.35;      // faille majeure : barrière (conduit si la roche-mère est au-dessus)
       else if(throwAbs > 20) factor *= sourceAbove ? 1.15 : 0.7; // faille moyenne : gêne partiellement (aide si la roche-mère est au-dessus)
       else factor *= 1.25;                                       // faille mineure : drain secondaire, favorise la migration
