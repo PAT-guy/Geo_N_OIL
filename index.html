@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.113</title>
+<title>GeoExplorer V5.114</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -3470,7 +3470,7 @@ function dataOpen(){ let el = document.getElementById('dataModal'); if(!el){ el 
 function dataClose(){ DATA_VIEW = null; document.getElementById('dataModal')?.classList.remove('open'); }
 function dataRenderModal(){
   const el = document.getElementById('dataModal'); if(!el || !el.classList.contains('open')) return; if(DATA_VIEW){ el.innerHTML = dataViewHtml(); return; } const c = dataCatalog();
-  el.innerHTML = `<div class="lab-cal-box"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;"><b style="font-size:15px;">${TR('🗂️ Données des voisins','🗂️ Neighbours\' data')}</b><button class="study-btn study-btn-compact" onclick="dataClose()">${TR('Fermer','Close')}</button></div>
+  keepScroll(el); el.innerHTML = `<div class="lab-cal-box"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;"><b style="font-size:15px;">${TR('🗂️ Données des voisins','🗂️ Neighbours\' data')}</b><button class="study-btn study-btn-compact" onclick="dataClose()">${TR('Fermer','Close')}</button></div>
     <div style="margin:6px 0;">${tip('data-intro', c.zones.length ? TR(`${c.zones.length} zone(s) à vendre (ambre = disponible, vert = acheté).`,`${c.zones.length} zone(s) for sale (amber = available, green = bought).`) : TR(`Personne n'a rien à vendre : il faut sonder soi-même.`,`Nobody has anything to sell: you have to survey yourself.`),
       TR(`D'autres entreprises opèrent au-delà des bords de la carte et vendent des données acquises le long de leur frontière. Elles gardent leurs meilleurs blocs : ce qui est proposé penche vers le médiocre.`,`Other companies operate beyond the edges of the map and sell data acquired along their border. They keep their best blocks: what is offered leans towards the mediocre.`))}</div>
     ${c.zones.length ? dataMapSvg(c) + c.zones.map(dataZoneCardHtml).join('') : ''}</div>`;
@@ -6324,7 +6324,7 @@ function priceAlertAdd(){
 function priceAlertRemove(i){ (G.priceAlerts||[]).splice(i,1); priceAlertRefresh(); }
 function priceAlertRender(){
   const el = document.getElementById('priceAlertModal'); if(!el) return; const d = priceAlertDraft, list = G.priceAlerts||[];
-  el.innerHTML = `<div class="lab-cal-box"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;"><b style="font-size:15px;">${TR(`Alertes de prix du brut`,`Crude price alerts`)}</b><button class="lab-pick" onclick="priceAlertClose()">${TR(`Fermer`,`Close`)}</button></div>
+  keepScroll(el); el.innerHTML = `<div class="lab-cal-box"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;"><b style="font-size:15px;">${TR(`Alertes de prix du brut`,`Crude price alerts`)}</b><button class="lab-pick" onclick="priceAlertClose()">${TR(`Fermer`,`Close`)}</button></div>
     <div class="lab-note">${TR(`Cours actuel : `,`Current price: `)}<b>${G.price.toFixed(1)} $/bbl</b>${TR(`. Une alerte se déclenche quand le cours franchit le seuil dans le sens choisi. Elle peut mettre le jeu en pause.`,`. An alert fires when the price crosses the threshold in the chosen direction. It can pause the game.`)}</div>
     <div class="pa-form">
       <div class="pa-row"><span>${TR(`Me prévenir quand le prix passe`,`Notify me when the price goes`)}</span>
@@ -6410,7 +6410,7 @@ function informantRender(){
   const el = document.getElementById('informantModal'); if(!el) return; const st = infoState();
   const active = G.month <= st.subUntil, fmt = c => G.mode==='sandbox' ? 'gratuit' : formatM(c);
   const pending = st.briefs.filter(b=>!b.done && b.items.length).length;
-  el.innerHTML = `<div class="lab-cal-box"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;"><b style="font-size:15px;">${TR(`📡 Informateur de marché`,`📡 Market informant`)}</b><button class="lab-pick" onclick="informantClose()">${TR(`Fermer`,`Close`)}</button></div>
+  keepScroll(el); el.innerHTML = `<div class="lab-cal-box"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;"><b style="font-size:15px;">${TR(`📡 Informateur de marché`,`📡 Market informant`)}</b><button class="lab-pick" onclick="informantClose()">${TR(`Fermer`,`Close`)}</button></div>
     <div class="lab-note">${TR(`Cours actuel : `,`Current price: `)}<b>${G.price.toFixed(1)} $/bbl</b>${TR(`. Chocs de prix, embargo, récession, tempête sur les plateformes, taxe exceptionnelle : l'informateur connaît une partie de ce qui se prépare, pas tout, et se trompe parfois. À vous de juger s'il vaut son prix.`,`. Price shocks, embargo, recession, platform storms, extraordinary tax: the informant knows part of what is brewing, not all of it, and is sometimes wrong. It is up to you to judge whether it is worth its price.`)}</div>
     <div class="study-card"><div class="sc-name">${TR(`Briefing à `,`Briefing for `)}${INFO_BRIEF_H}${TR(`${TR(` mois`,` months`)}`,` months`)}</div><div class="sc-desc">${TR(`Liste des événements à venir sur `,`List of upcoming events over `)}${INFO_BRIEF_H}${TR(` mois, datés à un mois près. Chaque événement est repéré dans `,` months, dated to within a month. Each event is spotted in `)}${Math.round(INFO_BRIEF_DETECT*100)}${TR(` % des cas, et une fausse rumeur peut s'y glisser.`,` % of cases, and a false rumour may slip in.`)}</div>
       <button class="study-btn study-btn-compact" onclick="infoBuyBrief()" ${(G.budget>=infoCost(INFO_BRIEF_COST))?'':'disabled'}>${TR(`Demander un briefing · `,`Request a briefing · `)}${fmt(INFO_BRIEF_COST)}</button>
@@ -8338,6 +8338,16 @@ function labThickFactor(i, x, y, g, structureMap){
   return clamp(1 + 0.12*Math.tanh(structureMap/400)*sens + drift, 0.6, 1.4);
 }
 const LAB_DEFAULT_OPT = { calc:true, advfluids:false, rigprog:false, analyses:false, finance:true, thick:true, nolimit:false, mute:true, pick:true, cal:true, strati:true, dhi:true, real:true, cheat:true, locked:false };
+// V5.114 : les fenêtres à contenu réécrit (options, catalogue, etc.) gardent leur position de défilement quand on coche une option ou un preset
+// (le contenu est recréé : sans cela, la boîte revenait en haut à chaque clic). Installé une fois par élément, sur son réglage innerHTML.
+function keepScroll(el){
+  if(!el || el._keepScroll) return; el._keepScroll = true;
+  const d = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
+  Object.defineProperty(el, 'innerHTML', { configurable:true, get(){ return d.get.call(this); }, set(v){
+    const box = this.querySelector('.lab-cal-box'), top = box ? box.scrollTop : 0;
+    d.set.call(this, v);
+    if(top){ const nb = this.querySelector('.lab-cal-box'); if(nb) nb.scrollTop = top; } } });
+}
 const LAB_PRESETS = {
   decouverte: { label:TR('Découverte','Discovery'), d:TR('Coupe lisible comme dans les règles d\'origine, aucune contrainte.','Section readable as in the original rules, no constraint.'), o:{ mute:false, pick:false, cal:false, strati:true, dhi:false, real:false, thick:false, cheat:true } },
   inter:      { label:TR('Intermédiaire','Intermediate'), d:TR('Sismique muette et cible à désigner, calage non exigé.','Silent seismic and target to be designated, tie not required.'), o:{ mute:true, pick:true, cal:false, strati:true, dhi:false, real:false, thick:true, cheat:true } },
@@ -8373,7 +8383,7 @@ function labOptPreset(k){ labOptDraft = { ...labOptDraft, ...LAB_PRESETS[k].o };
 function labOptRender(){
   const el = document.getElementById('labOptModal'); if(!el) return; const o = labOptDraft;
   const row = (k, titre, desc, dis) => `<label class="lab-opt-row ${dis?'dis':''}"><input type="checkbox" ${o[k]?'checked':''} ${dis?'disabled':''} onchange="labOptSet('${k}', this.checked)"><span><b>${titre}</b><br><span class="lab-mut">${desc}</span></span></label>`;
-  el.innerHTML = `<div class="lab-cal-box"><b style="font-size:15px;">${TR(`Options de la partie`,`Game options`)}</b>
+  keepScroll(el); el.innerHTML = `<div class="lab-cal-box"><b style="font-size:15px;">${TR(`Options de la partie`,`Game options`)}</b>
     <div class="lab-note" style="margin-top:2px;">${TR(`Réglez les règles avancées avant de commencer. Vous pouvez les verrouiller pour toute la partie.`,`Set the advanced rules before starting. You can lock them for the whole game.`)}</div>
     <div class="lab-chips">${Object.entries(LAB_PRESETS).map(([k,p])=>`<button class="lab-pick" title="${p.d}" onclick="labOptPreset('${k}')">${p.label}</button>`).join('')}</div>
     ${row('finance', TR('Mode finance','Finance mode'), TR('Emprunts, stockage du pétrole, couverture du prix (hedging), récupération assistée, accidents. ','Loans, oil storage, price hedging, enhanced recovery, accidents. ') + (labOptMode==='start' ? TR('Désactivé : partie centrée sur la géologie et le budget.','Off: game focused on geology and the budget.') : TR('Choisi au lancement : non modifiable en cours de partie.','Chosen at launch: cannot be changed during the game.')), labOptMode!=='start')}
@@ -8805,7 +8815,7 @@ function labCalDraw(){
 }
 function labCalRender(){
   const S = labCalState, el = document.getElementById('labCalModal'); if(!S || !el) return; const b = blocks.find(x=>x.id===S.id);
-  el.innerHTML = `<div class="lab-cal-box"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;"><b style="font-size:14px;">${TR(`Calage puits-sismique · bloc (`,`Well-seismic tie · block (`)}${b.x}, ${b.y})</b><button class="lab-pick" onclick="labCalClose()">${TR(`Fermer`,`Close`)}</button></div>
+  keepScroll(el); el.innerHTML = `<div class="lab-cal-box"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;"><b style="font-size:14px;">${TR(`Calage puits-sismique · bloc (`,`Well-seismic tie · block (`)}${b.x}, ${b.y})</b><button class="lab-pick" onclick="labCalClose()">${TR(`Fermer`,`Close`)}</button></div>
     <div class="lab-note" style="margin-top:4px;">${TR(`La sismique est en temps, le puits en profondeur. À gauche, le sismogramme calculé depuis votre log avec une `,`Seismic is in time, the well in depth. On the left, the seismogram computed from your log with a constant `)}<b>${TR(`vitesse moyenne`,`average velocity`)}</b>${TR(` constante ; à droite, la trace réelle. Réglez la vitesse jusqu'à ce que les pics et les creux se superposent, surtout aux horizons marqués en ambre.`,` ; on the right, the real trace. Adjust the velocity until peaks and troughs line up, especially at the horizons marked in amber.`)}</div>
     <svg id="labCalSvg" viewBox="0 0 460 360" style="width:100%;max-width:520px;background:var(--panel);border:1px solid var(--line);border-radius:6px;margin-top:6px;"></svg>
     <div style="display:flex;align-items:center;gap:10px;margin-top:6px;"><span style="font-size:12.5px;">${TR(`Vitesse moyenne`,`Average velocity`)}</span><input id="labCalSlider" type="range" min="1500" max="7000" step="25" value="${S.V}" oninput="labCalSet(this.value)" style="flex:1;"><b id="labCalV" style="min-width:84px;text-align:right;font-size:12.5px;"></b></div>
