@@ -23,7 +23,7 @@ const { chromium } = require('playwright'); const path = require('path');
     out.raised = blocks[e.raised].estimate.depth < blocks[e.lowered].estimate.depth;
     selectedBlock=e.a; renderGeoPanel(blocks[e.a]); out.card=/Faille (probable|possible) entre ce bloc et \(\d+,\d+\)/.test(document.getElementById('geoContent').textContent) && /compartiment (relevé|abaissé)/.test(document.getElementById('geoContent').textContent);
     out.legend=!!document.querySelector('#mapLegend .lg-mk') && /Faille probable \(trait plein\) ou possible \(pointillé\)/.test(document.getElementById('mapLegend').textContent);
-    const ry=blocks[e.a].y; G.sectionA=idOf(1,ry); G.sectionB=idOf(n-2,ry); renderSection(); out.secFault=/F ~\d+m/.test(document.getElementById('sectionSvg').innerHTML); out.secText=/Faille (probable|possible)|failles détectées/.test(document.getElementById('sectionInterpret').textContent);
+    const ry=blocks[e.a].y; G.sectionA=idOf(1,ry); G.sectionB=idOf(n-2,ry); renderSection(); out.secFault=/(Faille|Fault) ~\d+ m/.test(document.getElementById('sectionSvg').innerHTML); out.secText=/Faille (probable|possible)|failles détectées/.test(document.getElementById('sectionInterpret').textContent);
     // profils différents : erreurs indépendantes, le test est plus prudent
     const b1=blocks.find(b=>b.studies.some(s=>s.type==='seismic2d')); const c1=blocks.find(b=>b.id!==b1.id && b.studies.some(s=>s.type==='seismic2d') && b.studies.find(s=>s.type==='seismic2d').result.profile!==b1.studies.find(s=>s.type==='seismic2d').result.profile);
     if(c1){ const t=gsFaultTest(b1,c1); out.cross = t && t.same2d===false; }

@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.114</title>
+<title>GeoExplorer V5.115</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -8260,6 +8260,7 @@ let SEC_ROUND = 0.22;
 let SEC_FLEX = 0.36; // part de l'intervalle prise par chaque poignée d'une flexure (plus petit = marche plus raide) // longueur des poignées de Bézier (1/6 = Catmull-Rom classique)
 let SEC_SHIFT_PASSES = 14; // passes du lissage de la structure (2 avant : charnières anguleuses)
 let SEC_AMP_MAX = 1.6;     // restitution maximale de l'amplitude des plis après lissage
+let SEC_FAULT_SPANS = [];   // V5.115 : intervalles (x de deux blocs voisins) où le test de faille est positif : le rejet y est tracé en marche
 function secSmoothPath(pts, faultPx){
   const n = pts.length; let d = '';
   const f = v => v.toFixed(1);
@@ -8270,6 +8271,10 @@ function secSmoothPath(pts, faultPx){
     // une droite oblique raccordée à angle vif aux couches voisines donnait un profil en marches d'escalier.
     if(isFault(p0,p1)){
       const dx = p1.x - p0.x;
+      // V5.115 : le rejet d'une faille détectée (trait rouge) se voit : la couche reste à plat jusqu'au plan puis saute sur 20 % de l'intervalle. Un simple saut
+      // de pli, que le test ne retient pas, garde la flexure en S étalée sur l'intervalle.
+      if(SEC_FAULT_SPANS.some(sp => Math.abs(p0.x-sp[0]) < 1.5 && Math.abs(p1.x-sp[1]) < 1.5)){
+        d += ` L${f(p0.x+dx*0.4)},${f(p0.y)} C${f(p0.x+dx*0.5)},${f(p0.y)} ${f(p0.x+dx*0.5)},${f(p1.y)} ${f(p0.x+dx*0.6)},${f(p1.y)} L${f(p1.x)},${f(p1.y)}`; continue; }
       d += ` C${f(p0.x+dx*SEC_FLEX)},${f(p0.y)} ${f(p1.x-dx*SEC_FLEX)},${f(p1.y)} ${f(p1.x)},${f(p1.y)}`; continue;
     }
     const faultBefore = !(i>0 && !isFault(pts[i-1],p0)), faultAfter = !(i+2<n && !isFault(p1,pts[i+2]));
@@ -8942,6 +8947,7 @@ function renderSection(){
   // études continuent de lire les données brutes (blockData).
   const dispData = blockData.map(bd => bd.layers ? { ...bd, layers: bd.layers.map(l=>({...l})) } : bd);
   (function smoothColumnShift(){
+    SEC_FAULT_SPANS = [];
     const idxs = []; // blocs consécutifs avec données
     dispData.forEach((bd,i)=>{ if(bd.layers && bd.layers[0]) idxs.push(i); });
     if(idxs.length < 3) return;
@@ -8950,7 +8956,12 @@ function renderSection(){
     // Seul un trou de données coupe le lissage. Les failles ne le coupent plus : un rejet de plus de 120 m était
     // laissé tel quel (plateau, marche, plateau) et la coupe prenait l'allure d'un escalier. Il s'étale maintenant
     // en une flexure sur quelques blocs ; la faille probable reste signalée par son trait rouge.
-    const brk = (a,b) => (idxs[b]-idxs[a] !== 1); // trou de données
+    // V5.115 : une faille probable ou possible (même test que le trait rouge) coupe de nouveau le lissage : 14 passes de moyenne effaçaient un rejet de
+    // 230 m en une rampe étalée sur plusieurs blocs, et le trait rouge passait au travers de couches sans décalage. Les simples flancs de pli, que le test
+    // ne retient pas, restent lissés (c'était l'effet « escalier » d'origine).
+    const faultBetween = (a,b) => { if(idxs[b]-idxs[a] !== 1) return false; const i0 = idxs[a], i1 = idxs[b], d0 = dispData[i0], d1 = dispData[i1]; if(!d0.b || !d1.b) return false;
+      const ft = gsFaultTest(d0.b, d1.b, dispData[i0-1] && dispData[i0-1].b, dispData[i1+1] && dispData[i1+1].b); if(ft && ft.level){ SEC_FAULT_SPANS.push([xOf(d0.t), xOf(d1.t)]); return true; } return false; };
+    const brk = (a,b) => (idxs[b]-idxs[a] !== 1) || faultBetween(a,b); // trou de données ou faille
     for(let pass=0; pass<SEC_SHIFT_PASSES; pass++){
       shift = shift.map((v,k)=>{
         const l = (k>0 && !brk(k-1,k)) ? shift[k-1] : v;
@@ -9204,18 +9215,18 @@ function renderSection(){
         const conf = ft.level==='probable' ? 0.9 : 0.5, dash = ft.level==='possible' ? 'stroke-dasharray="5,3"' : '';
         const throwEst = Math.round(ft.jump);
         svg += `<line x1="${x.toFixed(1)}" y1="${MARG.t}" x2="${x.toFixed(1)}" y2="${MARG.t+PH}"
-          stroke="var(--red)" stroke-width="1.5" ${dash} opacity=".75"/>`;
+          stroke="var(--red)" stroke-width="2" ${dash} opacity=".85"/>`;
         // Le label reste hors des bandes de lithologie, dans une bande dédiée
         // juste au-dessus du profil, pour ne jamais chevaucher un nom de
         // couche. On alterne deux hauteurs si plusieurs failles sont proches.
-        const label = `F ~${throwEst}m${ft.level==='possible'?' ?':''}`;
+        const label = `${TR('Faille','Fault')} ~${throwEst} m${ft.level==='possible'?' ?':''}`;
         const ly = MARG.t - 4 - (faultLabelToggle ? 9 : 0);
         faultLabelToggle = !faultLabelToggle;
-        const estW = label.length*5.2;
-        svg += `<rect x="${(x-estW/2-2).toFixed(1)}" y="${(ly-7).toFixed(1)}"
-          width="${(estW+4).toFixed(1)}" height="9" rx="2" fill="var(--sec-paper)" opacity=".85"/>`;
+        const estW = label.length*6.1;
+        svg += `<rect x="${(x-estW/2-2).toFixed(1)}" y="${(ly-9).toFixed(1)}"
+          width="${(estW+4).toFixed(1)}" height="11" rx="2" fill="var(--sec-paper)" opacity=".9"/>`;
         svg += `<text x="${x.toFixed(1)}" y="${ly.toFixed(1)}"
-          font-size="7" fill="var(--red)" text-anchor="middle">${label}</text>`;
+          font-size="9" font-weight="700" fill="var(--red)" text-anchor="middle">${label}</text>`;
       }
     });
 
@@ -9263,9 +9274,9 @@ function renderSection(){
         const ly = MARG.t - 4 - (biseauToggle ? 9 : 0);
         biseauToggle = !biseauToggle;
         const label = 'Biseau';
-        const estW = label.length*5.2;
-        svg += `<rect x="${(x-estW/2-2).toFixed(1)}" y="${(ly-7).toFixed(1)}"
-          width="${(estW+4).toFixed(1)}" height="9" rx="2" fill="var(--sec-paper)" opacity=".85"/>`;
+        const estW = label.length*6.1;
+        svg += `<rect x="${(x-estW/2-2).toFixed(1)}" y="${(ly-9).toFixed(1)}"
+          width="${(estW+4).toFixed(1)}" height="11" rx="2" fill="var(--sec-paper)" opacity=".9"/>`;
         svg += `<text x="${x.toFixed(1)}" y="${ly.toFixed(1)}"
           font-size="7" fill="var(--amber)" text-anchor="middle">${label}</text>`;
       });

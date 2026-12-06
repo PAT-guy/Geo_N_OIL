@@ -1,0 +1,21 @@
+// V5.115 : un rejet détecté (trait rouge) se voit sur la coupe comme une marche, pas comme une rampe lissée sur plusieurs blocs.
+const { chromium } = require('playwright'); const path = require('path');
+(async()=>{ const br = await chromium.launch(); let ko = 0; const ok = (c,m)=>{ if(!c){ ko++; console.log('ECHEC', m); } else console.log('ok', m); }; const errs = [];
+  const pg = await br.newPage({ viewport:{ width:430, height:900 } }); pg.on('pageerror', e=>errs.push(e.message));
+  await pg.addInitScript(()=>{ try{ localStorage.setItem('geoexplorer_tutorialSeen','1'); localStorage.setItem('geoexplorer_played','1'); }catch(e){} });
+  await pg.goto('file://'+path.resolve(__dirname,'../../index.html')); await pg.waitForTimeout(500);
+  const R = await pg.evaluate(async()=>{ const wait = ms=>new Promise(r=>setTimeout(r,ms)); const o = {};
+    document.getElementById('geoSeed').value='31'; menuConfig.mode='expert'; menuConfig.basinType='aquitaine'; menuConfig.seed='31'; menuConfig.gridSize=12; labOptLaunch(); await wait(600); setSpeed(0);
+    const A = blocks.find(b=>b.x===1&&b.y===7), B = blocks.find(b=>b.x===9&&b.y===7); secRemember(A.id,B.id); secReopen(A.id,B.id); await wait(200);
+    [...document.querySelectorAll('button')].find(b=>/Lancer sismique 2D/.test(b.textContent))?.click(); await wait(400); for(let i=0;i<14;i++) monthTick();
+    const prof = getProfileBlocks(A.id,B.id); const setDepth = step => prof.forEach(p=>{ const b = p.b; if(!b.estimate) b.estimate = {}; b.estimate.depth = 1750 + (b.x>=5 ? -step : 0) + (b.x%2)*8; b.estimate.depthErr = 20; });
+    const steps = () => [...document.querySelectorAll('#sectionSvg path')].filter(p=>/ L[\d.]+,[\d.]+ C[\d.]+,[\d.]+ [\d.]+,[\d.]+ [\d.]+,[\d.]+ L/.test(p.getAttribute('d')||'')).length;
+    setDepth(230); renderSection(); await wait(200); o.ft = gsFaultTest(blocks.find(b=>b.x===4&&b.y===7), blocks.find(b=>b.x===5&&b.y===7), blocks.find(b=>b.x===3&&b.y===7), blocks.find(b=>b.x===6&&b.y===7));
+    o.stepsFault = steps(); o.label = /(Faille|Fault) ~\d+ m/.test(document.getElementById('sectionSvg').innerHTML);
+    setDepth(0); renderSection(); await wait(200); o.stepsFlat = steps(); o.labelFlat = /(Faille|Fault) ~\d+ m/.test(document.getElementById('sectionSvg').innerHTML);
+    return o; });
+  console.log(JSON.stringify(R));
+  ok(R.ft && R.ft.level==='probable', 'le test de faille reconnaît le saut de 230 m');
+  ok(R.stepsFault >= 3 && R.label, 'rejet de 230 m : plusieurs limites de couches en marche, étiquette « Faille ~N m » ('+R.stepsFault+')');
+  ok(R.stepsFlat === 0 && !R.labelFlat, 'sans saut : aucune marche ni étiquette ('+R.stepsFlat+')');
+  ok(errs.length===0, 'aucune erreur JS '+errs.join('|')); await br.close(); console.log(ko?'ECHECS: '+ko:'TOUT OK'); process.exit(ko?1:0); })();
