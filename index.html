@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.124</title>
+<title>GeoExplorer V5.125</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -9072,6 +9072,11 @@ function renderSection(){
     const info = dispData.map((bd,di)=>{ const b = bd.b; if(!b || !bd.layers) return null; const col = STRAT_PROVINCES[b.provinceIdx ?? 0] || STRAT; return { di, bd, u: upAt(b.x, b.y), iS: col.findIndex((l,i)=> l.mobileSalt && bd.layers[i] && bd.layers[i].thickness > 50) }; }).filter(Boolean);
     // tendance régionale d'une surface (base du sel, toit des couches sous le sel) : droite des moindres carrés sur les blocs hors influence des dômes
     const fitOf = (get) => { const pts = info.filter(o=>o.u < 30 && o.iS >= 0).map(o=>[o.di, get(o)]).filter(q=>isFinite(q[1])); if(pts.length < 2) return null; const n = pts.length, mx = pts.reduce((t,q)=>t+q[0],0)/n, my = pts.reduce((t,q)=>t+q[1],0)/n; let sxy = 0, sxx = 0; pts.forEach(q=>{ sxy += (q[0]-mx)*(q[1]-my); sxx += (q[0]-mx)**2; }); const sl = sxx>0 ? sxy/sxx : 0; return di => my + sl*(di-mx); };
+    // V5.125 : synclinal périphérique. Le sel aspiré vers le fût manque autour : à 1 à 2 rayons du centre le sel s'amincit et la couverture s'affaisse (le dépôt s'épaissit vers le bas, la surface ne bouge pas).
+    info.forEach(o=>{ if(o.iS < 0) return; const b = o.bd.b; let rw = 0; LAST_SALT.forEach(d=>{ const q = Math.hypot(b.x-d.x, b.y-d.y)/d.r; rw = Math.max(rw, Math.exp(-Math.pow((q-1.5)/0.5, 2))*(d.uplift/maxU)); }); if(rw < 0.05) return;
+      const L = o.bd.layers, sag = Math.min(0.3*maxU*rw, 0.5*L[o.iS].thickness); if(sag < 5) return;
+      for(let k=1;k<=o.iS;k++){ const dk = sag*k/o.iS, dn = sag*(k+1)/Math.max(o.iS,1); L[k].top += dk; if(k<o.iS) L[k].thickness += dn - dk; else L[k].thickness -= sag; }
+      if(L[0]) L[0].thickness += sag/Math.max(o.iS,1); });
     const fitBase = fitOf(o=>o.bd.layers[o.iS].top + o.bd.layers[o.iS].thickness), fitsBelow = {};
     info.forEach(o=>{ if(o.u < 30 || o.iS < 0) return; const w = clamp(o.u/(0.6*maxU), 0, 1), L = o.bd.layers, sTop = L[o.iS].top, baseNow = sTop + L[o.iS].thickness;
       const baseReg = fitBase ? fitBase(o.di) : baseNow + o.u, baseNew = baseNow + w*(baseReg - baseNow);
@@ -9340,10 +9345,14 @@ function renderSection(){
           // (anhydrite, gypse, calcaire résiduels) en trait épais sur la couronne. Les couches de couverture viennent buter contre lui au lieu de le traverser.
           const f = v => v.toFixed(1), hw = Math.max(12, (x2-x1)/2), yC = Math.min(...capPts.map(q=>q.y)) - 7;
           const lc = capPts.reduce((m,q)=> q.y<m.y ? q : m, capPts[0]), cD = SEC_SALT_CAP.find(c=>c.di>=saltStart && c.di<=endIdx && Math.abs(xOf(dispData[c.di].t)-lc.x)<1), cL = cD ? dispData[cD.di].layers[cD.iS] : null;
-          const yB = cL ? yOf(Math.min(cL.top + cL.thickness, dMax)) : MARG.t+PH, hwB = hw*2.1, ym = yC + (yB-yC)*0.45;
-          const body = `M${f(cx-hwB)},${f(yB)} C${f(cx-hwB)},${f(ym+(yB-ym)*.4)} ${f(cx-hw)},${f(ym+(yB-ym)*.2)} ${f(cx-hw)},${f(ym)} C${f(cx-hw)},${f(yC+(ym-yC)*.35)} ${f(cx-hw*.55)},${f(yC)} ${f(cx)},${f(yC)} C${f(cx+hw*.55)},${f(yC)} ${f(cx+hw)},${f(yC+(ym-yC)*.35)} ${f(cx+hw)},${f(ym)} C${f(cx+hw)},${f(ym+(yB-ym)*.2)} ${f(cx+hwB)},${f(ym+(yB-ym)*.4)} ${f(cx+hwB)},${f(yB)} Z`;
-          saltOverlay += `<g clip-path="url(#sectionPlotClip)"><path d="${body}" fill="#f0e8f8" fill-opacity="1" stroke="none"/><path d="${body.replace(/ Z$/, '').replace(/^M[^C]*C/, `M${f(cx-hwB)},${f(yB)} C`)}" fill="none" stroke="#8a7a96" stroke-width="1"/>`
-            + `<path d="M${f(cx-hw)},${f(ym)} C${f(cx-hw)},${f(yC+(ym-yC)*.35)} ${f(cx-hw*.55)},${f(yC)} ${f(cx)},${f(yC)} C${f(cx+hw*.55)},${f(yC)} ${f(cx+hw)},${f(yC+(ym-yC)*.35)} ${f(cx+hw)},${f(ym)}" fill="none" stroke="#8a7a96" stroke-width="3" stroke-linecap="round"><title>${TR('Chapeau du dôme : anhydrite, gypse et calcaire laissés par la dissolution du sel','Dome cap rock: anhydrite, gypsum and limestone left by salt dissolution')}</title></path></g>`;
+          const yB = cL ? yOf(Math.min(cL.top + cL.thickness, dMax)) : MARG.t+PH, hwB = hw*1.9;
+          // V5.125 : profil d'un diapir : base évasée dans la couche mère, fût plus étroit, tête en champignon un peu plus large que le fût, couronne arrondie. Courbe de Catmull-Rom sur les points d'un flanc, puis son miroir.
+          const H = yB - yC, left = [[-hwB,1],[-hw*1.15,0.78],[-hw*0.82,0.52],[-hw*0.88,0.3],[-hw*1.18,0.17],[-hw*0.8,0.06],[-hw*0.32,0.005]].map(([dx,t])=>[cx+dx, yC + H*t]);
+          const pts = left.concat([[cx, yC]], left.slice().reverse().map(q=>[2*cx-q[0], q[1]]));
+          const cr = (P) => { let d = `M${f(P[0][0])},${f(P[0][1])}`; for(let i=0;i<P.length-1;i++){ const p0 = P[Math.max(0,i-1)], p1 = P[i], p2 = P[i+1], p3 = P[Math.min(P.length-1,i+2)]; d += ` C${f(p1[0]+(p2[0]-p0[0])/6)},${f(p1[1]+(p2[1]-p0[1])/6)} ${f(p2[0]-(p3[0]-p1[0])/6)},${f(p2[1]-(p3[1]-p1[1])/6)} ${f(p2[0])},${f(p2[1])}`; } return d; };
+          const edge = cr(pts), capPath = cr(pts.slice(3, pts.length-3));
+          saltOverlay += `<g clip-path="url(#sectionPlotClip)"><path d="${edge} Z" fill="#f0e8f8" fill-opacity="1" stroke="none"/><path d="${edge}" fill="none" stroke="#8a7a96" stroke-width="1"/>`
+            + `<path d="${capPath}" fill="none" stroke="#8a7a96" stroke-width="3" stroke-linecap="round"><title>${TR('Chapeau du dôme : anhydrite, gypse et calcaire laissés par la dissolution du sel','Dome cap rock: anhydrite, gypsum and limestone left by salt dissolution')}</title></path></g>`;
           saltOverlay += `<text x="${f(cx)}" y="${f(yC-5)}" font-size="7.5" fill="#7a5a8c" text-anchor="middle" font-weight="700">${TR('Dôme de sel','Salt dome')}</text>`;
         }
         saltStart = null;
@@ -9448,7 +9457,8 @@ function renderSection(){
     // V5.122 : la bande d'incertitude brune en pointillés du toit du réservoir est retirée (demande de Guy) ; l'intervalle à 90 % reste lisible dans la fiche du bloc.
     // V5.52 : zone fermée sur ce profil, d'après les profondeurs affichées : le toit sous le point de fuite (le plus bas des deux sommets de flanc), ombré, avec la ligne de fuite en pointillés
     { const rI = secTargetIdx(), pts2 = blockData.filter(d=>d.layers && d.layers[rI] && d.layers[rI].top>0).map(d=>({ x:xOf(d.t), top:d.layers[rI].top })), ci = secCrestInfo(pts2.map(q=>q.top));
-      if(ci){ const seg = pts2.slice(ci.a, ci.b+1), up = seg.map(q=>`${q.x.toFixed(1)},${yOf(q.top).toFixed(1)}`), ys2 = yOf(ci.spill).toFixed(1);
+      const saltSpan = ci && SEC_SALT_CAP.some(c=>{ const x = xOf(dispData[c.di].t); return x >= pts2[ci.a].x - 1 && x <= pts2[ci.b].x + 1; });   // V5.125 : pas de zone fermée sur le fût de sel (son toit n'est pas un réservoir)
+      if(ci && !saltSpan){ const seg = pts2.slice(ci.a, ci.b+1), up = seg.map(q=>`${q.x.toFixed(1)},${yOf(q.top).toFixed(1)}`), ys2 = yOf(ci.spill).toFixed(1);
         svg += `<g clip-path="url(#sectionPlotClip)"><polygon class="sec-closure" points="${up.join(' ')} ${seg[seg.length-1].x.toFixed(1)},${ys2} ${seg[0].x.toFixed(1)},${ys2}" fill="var(--green)" fill-opacity="0.28" stroke="none" pointer-events="none"><title>${TR(`Fermeture sur ce profil : ${Math.round(ci.closure)} m (sous le point de fuite à ${Math.round(ci.spill)} m). Non prouvée latéralement.`,`Closure on this profile: ${Math.round(ci.closure)} m (below the spill point at ${Math.round(ci.spill)} m). Not proven laterally.`)}</title></polygon><line x1="${(seg[0].x-14).toFixed(1)}" y1="${ys2}" x2="${(seg[seg.length-1].x+14).toFixed(1)}" y2="${ys2}" stroke="var(--green)" stroke-width="1.1" stroke-dasharray="5 3" pointer-events="none"/></g>`; } }
   }
   svg += saltOverlay;   // V5.124
