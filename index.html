@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.128</title>
+<title>GeoExplorer V5.129</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -9174,6 +9174,7 @@ function renderSection(){
   // ── Remplir les horizons par bloc ──
   // On trace couche par couche, avec des polygones reliant les blocs contigus connus
   if(STRAT.length > 0){
+    const WELD = [];   // V5.129 : par couche, fragments de la base (x, y) après calcul des points
     for(let li=0; li<STRAT.length; li++){
       // Grouper les blocs contigus qui ont des données pour cette couche ET
       // partagent la même lithologie précise. Avant, le groupe ne se coupait
@@ -9208,9 +9209,13 @@ function renderSection(){
         const asBand = (b, ly) => ({ x:xOf(b.t), top:yOf(ly.top), base:yOf(Math.min(ly.top+ly.thickness, dMax)) });
 
         // Bord gauche : trois cas selon ce que porte le bloc voisin à cette position.
+        // V5.129 : si une faille sépare les deux blocs, les points de transition (biseau) sont omis : le tracé doit aller d'un bord de l'intervalle de faille à l'autre pour être coupé par le plan, comme la limite voisine (sinon : coin vide entre une base lissée et un toit coupé)
+        const faultAt = (i,j) => { const xa = xOf(dispData[i].t), xb = xOf(dispData[j].t); return SEC_FAULT_SPANS.some(sp => (Math.abs(xa-sp[0]) < 1.5 && Math.abs(xb-sp[1]) < 1.5) || (Math.abs(xa-sp[1]) < 1.5 && Math.abs(xb-sp[0]) < 1.5)); };
         if(firstIdx > 0){
           const nb = dispData[firstIdx-1], nl = nb.layers?.[li], f = pts[0];
-          if(nb.layers && nl && nl.thickness > 1){
+          if(nb.layers && nl && nl.thickness > 1 && faultAt(firstIdx-1, firstIdx)){
+            pts.unshift({x:xOf(nb.t), yTop:yOf(clamp(nl.top, dMin, dMax)), yBase:yOf(Math.min(nl.top+nl.thickness, dMax))});
+          } else if(nb.layers && nl && nl.thickness > 1){
             // autre lithologie (changement de province) : biseau opposé
             pts.unshift(...interTrans(li, asBand(nb,nl), {x:f.x, top:f.yTop, base:f.yBase}).startB);
           } else if(nb.layers && nl){
@@ -9225,7 +9230,9 @@ function renderSection(){
         // Bord droit : même logique en miroir.
         if(lastIdx < dispData.length-1){
           const nb = dispData[lastIdx+1], nl = nb.layers?.[li], l = pts[pts.length-1];
-          if(nb.layers && nl && nl.thickness > 1){
+          if(nb.layers && nl && nl.thickness > 1 && faultAt(lastIdx, lastIdx+1)){
+            pts.push({x:xOf(nb.t), yTop:yOf(clamp(nl.top, dMin, dMax)), yBase:yOf(Math.min(nl.top+nl.thickness, dMax))});
+          } else if(nb.layers && nl && nl.thickness > 1){
             pts.push(...interTrans(li, {x:l.x, top:l.yTop, base:l.yBase}, asBand(nb,nl)).endA);
           } else if(nb.layers && nl){
             const y = yOf(clamp(nl.top, dMin, dMax));
@@ -9243,20 +9250,39 @@ function renderSection(){
           const blockAt = x => { let best = -1, bd = 1.5; dispData.forEach((d,i)=>{ if(d.layers){ const dd = Math.abs(xOf(d.t) - x); if(dd < bd){ bd = dd; best = i; } } }); return best; };
           SEC_STEMS.forEach(st=>{
             const xl = st.cx - st.hw*0.85, xr = st.cx + st.hw*0.85;
+            const inFault = (xa, xb) => SEC_FAULT_SPANS.some(sp => Math.min(sp[0],sp[1]) <= xa + 1.5 && Math.max(sp[0],sp[1]) >= xb - 1.5);   // V5.129 : un intervalle de faille reste coupé net : pas de point de contact dedans
             let iL = -1; pts.forEach((q,i)=>{ if(q.x < xl - 1) iL = i; });
             if(iL >= 0 && iL+1 < pts.length && pts[iL+1].x > xl - 1){ const q0 = pts[iL], di = blockAt(q0.x), span = xl - q0.x;
-              if(di >= 0 && span > 6 && q0.yBase > st.yCr - 6){ const D = Math.min(18, 0.4*span), add = [0.3,0.55,0.75,0.9,1].map(sf=>({ x:q0.x + span*sf, yTop:stemY(di, li, Math.pow(sf,2), Math.pow(sf,2), D, st.yCr), yBase:stemY(di, li+1, Math.pow(sf,2), Math.pow(sf,2), D, st.yCr) })); { let n = 0; for(let k=iL+1;k<pts.length && pts[k].x < xl + 1;k++) n++; pts.splice(iL+1, n, ...add); } SEC_STEM_INS += add.length; } }
+              if(di >= 0 && span > 6 && q0.yBase > st.yCr - 6 && !inFault(q0.x, xl)){ const D = Math.min(18, 0.4*span), add = [0.3,0.55,0.75,0.9,1].map(sf=>({ x:q0.x + span*sf, yTop:stemY(di, li, Math.pow(sf,2), Math.pow(sf,2), D, st.yCr), yBase:stemY(di, li+1, Math.pow(sf,2), Math.pow(sf,2), D, st.yCr) })); { let n = 0; for(let k=iL+1;k<pts.length && pts[k].x < xl + 1;k++) n++; pts.splice(iL+1, n, ...add); } SEC_STEM_INS += add.length; } }
             const iR = pts.findIndex(q=>q.x > xr + 1);
             if(iR >= 1 && pts[iR-1].x < xr + 1){ const q1 = pts[iR], di = blockAt(q1.x), span = q1.x - xr;
-              if(di >= 0 && span > 6 && q1.yBase > st.yCr - 6){ const D = Math.min(18, 0.4*span), add = [0,0.1,0.25,0.45,0.7].map(u=>({ x:xr + span*u, yTop:stemY(di, li, Math.pow(1-u,2), Math.pow(1-u,2), D, st.yCr), yBase:stemY(di, li+1, Math.pow(1-u,2), Math.pow(1-u,2), D, st.yCr) })); { let k0 = iR; while(k0 > 0 && pts[k0-1].x > xr - 1) k0--; pts.splice(k0, iR - k0, ...add); } SEC_STEM_INS += add.length; } }
+              if(di >= 0 && span > 6 && q1.yBase > st.yCr - 6 && !inFault(xr, q1.x)){ const D = Math.min(18, 0.4*span), add = [0,0.1,0.25,0.45,0.7].map(u=>({ x:xr + span*u, yTop:stemY(di, li, Math.pow(1-u,2), Math.pow(1-u,2), D, st.yCr), yBase:stemY(di, li+1, Math.pow(1-u,2), Math.pow(1-u,2), D, st.yCr) })); { let k0 = iR; while(k0 > 0 && pts[k0-1].x > xr - 1) k0--; pts.splice(k0, iR - k0, ...add); } SEC_STEM_INS += add.length; } }
             // sous la couronne, les couches passent d'un contact à l'autre en drapant le fût (au lieu de garder la bosse brute du bloc salifère)
             const cl = pts.find(q=>Math.abs(q.x - xl) < 0.6), cr2 = pts.find(q=>Math.abs(q.x - xr) < 0.6);
             // fût à cheval sur le bord de la coupe : un seul contact existe, les points restés dans le fût prennent sa valeur (sinon marche brutale entre le bord et le contact)
             if(!cl && cr2 && cr2.yBase > st.yCr - 6) pts.forEach(q=>{ if(q.x < xr - 0.6){ q.yTop = cr2.yTop; q.yBase = cr2.yBase; } });
             if(!cr2 && cl && cl.yBase > st.yCr - 6) pts.forEach(q=>{ if(q.x > xl + 0.6){ q.yTop = cl.yTop; q.yBase = cl.yBase; } });
-            if(cl && cr2 && cl !== cr2 && cl.yBase > st.yCr - 6){ pts.forEach(q=>{ if(q.x > xl + 0.6 && q.x < xr - 0.6){ const f = (q.x - xl)/(xr - xl); q.yTop = cl.yTop + (cr2.yTop - cl.yTop)*f; q.yBase = cl.yBase + (cr2.yBase - cl.yBase)*f; } }); }
+            // V5.129 : critère par limite (et non par couche) : la base d'une couche et le toit de la suivante sont la même limite, ils doivent être lissés ou laissés bruts ensemble (sinon : lentille vide sous la couverture)
+            if(cl && cr2 && cl !== cr2 && cl.yBase > st.yCr - 6){ pts.forEach(q=>{ if(q.x > xl + 0.6 && q.x < xr - 0.6){ const f = (q.x - xl)/(xr - xl); if(cl.yTop > st.yCr - 6) q.yTop = cl.yTop + (cr2.yTop - cl.yTop)*f; q.yBase = cl.yBase + (cr2.yBase - cl.yBase)*f; } }); }
           });
         }
+
+        // V5.129 : la dernière couche de la pile (socle) n'a pas de base : elle descend jusqu'au bas du profil (sinon : vide sous le socle quand l'épaisseur du jeu de données s'arrête avant le fond)
+        if(group.every(({bd})=>li === bd.layers.length-1)) pts.forEach(q=>{ if(!q.skipBase) q.yBase = Math.max(q.yBase, yOf(dMax)); });
+        // V5.129 : soudure des limites. La base d'une couche et le toit de la suivante sont UNE limite, mais chaque couche calculait ses points de son côté (contacts de fût, transitions, coupe de faille) : deux courbes
+        // légèrement différentes laissaient des lentilles vides. Le toit reprend désormais exactement les points de la base de la couche du dessus (et ses points manquants), sur leur étendue commune.
+        if(li > 0 && WELD[li-1] && WELD[li-1].length){
+          const prevG = WELD[li-1], TOL = 60;   // plusieurs fragments de la couche du dessus peuvent se chevaucher (transition de lithologie) : on soude au plus proche
+          const yOnG = (G, x) => { if(x < G[0].x - 0.6 || x > G[G.length-1].x + 0.6) return null; const h = G.find(b=>Math.abs(b.x-x) < 0.6); if(h) return h.y; const k = G.findIndex(b=>b.x > x); if(k < 1) return null; const a = G[k-1], b = G[k]; return a.y + (b.y-a.y)*(x-a.x)/(b.x-a.x); };
+          const nearest = (x, y0) => { let best = null; prevG.forEach(G=>{ const y = yOnG(G, x); if(y !== null && Math.abs(y - y0) < TOL && (best === null || Math.abs(y - y0) < Math.abs(best - y0))) best = y; }); return best; };
+          pts.forEach(q=>{ if(q.skipTop) return; const y = nearest(q.x, q.yTop); if(y !== null) q.yTop = y; });
+          const tops = pts.filter(q=>!q.skipTop); if(tops.length >= 2){ const xa = tops[0].x, xb = tops[tops.length-1].x, add = [];
+            const ownTop = x => { const k = tops.findIndex(q=>q.x > x); if(k < 1) return null; const a = tops[k-1], b = tops[k]; return a.yTop + (b.yTop-a.yTop)*(x-a.x)/(b.x-a.x); };
+            prevG.forEach(G=>G.forEach(b=>{ if(b.x > xa + 0.6 && b.x < xb - 0.6 && !tops.some(q=>Math.abs(q.x-b.x) < 0.6)){ const y0 = ownTop(b.x); if(y0 !== null && Math.abs(y0 - b.y) < TOL && !add.some(c=>Math.abs(c.x-b.x) < 0.6)) add.push({ x:b.x, yTop:b.y, yBase:b.y, skipBase:true }); } }));
+            if(add.length){ pts.push(...add); pts.sort((u,v)=>u.x-v.x); } }
+          pts.forEach(q=>{ if(!q.skipBase && q.yBase < q.yTop) q.yBase = q.yTop; });
+        }
+        WELD[li] = WELD[li] || []; { const G = pts.filter(q=>!q.skipBase).map(q=>({ x:q.x, y:q.yBase })); if(G.length >= 2) WELD[li].push(G); }
 
         // Tracé : toit et mur en courbes lisses (plis arrondis), failles en droites
         const topC  = pts.filter(p=>!p.skipTop).map(p=>({x:p.x, y:p.yTop}));
