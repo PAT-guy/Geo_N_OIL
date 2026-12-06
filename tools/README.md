@@ -945,3 +945,6 @@ Le graphique du géologue de sonde est maintenant une fenêtre glissante de 400 
 
 ## V5.109 : gabarit visuel commun des mini-jeux (premier lot)
 Le jeu « Lire un log » et le géologue de sonde partagent maintenant le langage visuel des quiz : barre de progression (profondeur pour le géologue, question pour le log), cartes à coins arrondis avec ombre douce et liseré ambre pour les alertes, boutons à survol, et un bilan commun `mgResultHtml` (grand score, verdict, meilleur score mémorisé, mention de record). À migrer ensuite, un jeu par PR : diagraphies, coupe sismique, variogramme, cartes, console de forage, puis les quiz.
+
+## V5.110 : coupe sismique au gabarit commun
+Le jeu « Interpréter une coupe sismique » reprend le style des quiz : barre de progression, carte de question avec puce (« Suivre un réflecteur » / « Repérer la faille »), une seule ligne visible (environ 80 caractères) et la consigne complète repliée, carte de correction à liseré vert ou rouge, bilan commun `mgResultHtml`. Marge basse de 84 px (sismique et variogramme) pour que la calculatrice flottante ne recouvre plus le bouton « Suite ». Nouveau test `minijeux_gabarit` à 320 et 390 px : barre, puce, question courte et dépliable, pas de défilement horizontal, cibles de 40 px minimum, bilan commun. À réutiliser pour chaque jeu migré ensuite (variogramme, cartes, diagraphies).
