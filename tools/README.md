@@ -971,3 +971,7 @@ Le trait rouge d'une faille détectée n'est plus vertical : il penche vers le c
 ## V5.117 : crochons de faille, plus de triangles vides
 
 Toutes les limites de couches qui franchissent une faille détectée sont coupées le long du même plan incliné, même celles dont le saut est petit, y compris la base des couches (tracée de droite à gauche). Près du plan, les couches du compartiment abaissé s'infléchissent vers le bas et celles du compartiment relevé vers le haut (entraînement normal, 9 px au plus). Avant, une limite coupée voisine d'une limite lissée laissait des triangles blancs.
+
+## V5.118 : sens des crochons inversé
+
+Les crochons de faille (V5.117) étaient dans le mauvais sens de l apparence voulue : maintenant les couches du compartiment abaissé se relèvent vers le plan et celles du compartiment relevé s abaissent.
