@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.137</title>
+<title>GeoExplorer V5.138</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -715,6 +715,14 @@ body.mobile-layout #guideBar{padding:8px 12px; gap:6px; margin:6px 12px 0;}
 body.mobile-layout .guide-mini{min-height:28px;}
 body.mobile-layout .guide-act{min-height:40px; padding:9px 14px;}
 body.mobile-layout #mapWrap{padding-bottom:72px;}
+/* V5.138 : texte courant justifié, avec césure automatique (la langue de la page suit le choix FR/EN) pour éviter les rivières de blancs. Seuls les blocs de prose sont concernés : pas les boutons, lignes de tableau, titres ni textes centrés. */
+.guide-text,#mapLegend p,.pc-note,.kcard .k-txt,.ps-detail,.wl-read,.wl-note,.study-card .sc-desc,.drill-summary,.log-entry,.ld-msg,.mode-desc,.q-brief,.est-hint,.bv-cap,#alertMsg,#drillRevealDetail,.mg-grp .mg-d,#confirmMsg,.glossary-term,.end-line,.debrief-entry,.debrief-summary,.tip-l,#basinBrief,#lmText,#tutoSlideBody,#sectionInterpret div,#krgLegend,.msheet .ms-sum,
+div[style*="line-height:1.5"]:not([style*="text-align"]):not([style*="display:flex"]):not([style*="grid"]),
+div[style*="line-height:1.55"]:not([style*="text-align"]):not([style*="display:flex"]):not([style*="grid"]),
+div[style*="line-height:1.6"]:not([style*="text-align"]):not([style*="display:flex"]):not([style*="grid"]),
+div[style*="line-height:1.7"]:not([style*="text-align"]):not([style*="display:flex"]):not([style*="grid"]),
+div[style*="line-height:1.75"]:not([style*="text-align"]):not([style*="display:flex"]):not([style*="grid"]){text-align:justify;text-justify:inter-word;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word;}
+#sectionInterpret button,#sectionInterpret summary,#secNewTrace,#secActions>div:first-child{text-align:left;hyphens:manual;}
 </style>
 </head>
 <body>
@@ -4184,8 +4192,8 @@ function lmPaint(cv, L, P, mode, anim){
         else if(gt==='ooid'){ const th = Math.atan2(y-sd.y, x-sd.x), cross = 0.3+0.7*Math.abs(Math.sin(2*th+t*6)), pc = PAST[Math.floor(h2*PAST.length)]; c = [pc[0]*cross, pc[1]*cross, pc[2]*cross]; }   // croix d'extinction des oolithes
         else c = [86+nz*.8, 80+nz*.8, 72+nz*.8];
         c = c.map(v=>v*eb); }
-    } else if(mode==='fluid'){   // vue schématique des fluides en place : eau bleue, huile ambre, gaz rouge (la fluorescence UV ne montre pas le gaz)
-      if(st===1){ const f=(anim && anim.prog!==undefined && L.fluid[q]>1 && L.hcRank[q]>anim.prog) ? 1 : L.fluid[q], h=0.85+0.15*lmHash(q*5); c = f===2 ? [190*h,118*h,24*h] : f===3 ? [232*h,74*h,64*h] : [92,156,236]; }
+    } else if(mode==='fluid'){   // vue schématique des fluides en place : eau bleue, huile verte, gaz rouge (la fluorescence UV ne montre pas le gaz)
+      if(st===1){ const f=(anim && anim.prog!==undefined && L.fluid[q]>1 && L.hcRank[q]>anim.prog) ? 1 : L.fluid[q], h=0.85+0.15*lmHash(q*5); c = f===2 ? [44*h,150*h,72*h] : f===3 ? [232*h,74*h,64*h] : [92,156,236]; }
       else if(st===2) c = P.cem.k==='silice' ? [232,232,228] : [236,196,206];
       else if(st===3) c=[150+nz,120+nz,92];
       else { const base = PPL[gt]; c=[base[0]+(t-.5)*10, base[1]+(t-.5)*10, base[2]+(t-.5)*10]; }
@@ -4291,7 +4299,7 @@ function lmLegendHtml(P, mode){
         : sw('linear-gradient(90deg,#ececE8,#faee96,#bebec4,#eec88c)', TR('Quartz','Quartz'), TR('gris à jaune pâle selon l\'orientation','grey to pale yellow by orientation')) + sw(tart, TR('Feldspath potassique','K-feldspar'), TR('quadrillage','tartan pattern')) + sw(lam, TR('Plagioclase','Plagioclase'), TR('macles rayées','striped twins')) + sw(rgb([70,66,64]), TR('Fragment de roche','Rock fragment'), TR('sombre','dark')))
       + (P.cem.k==='silice' ? sw(rgb([150,150,155]), TR('Ciment siliceux','Silica cement'), TR('gris','grey')) : P.cem.k==='calcite' ? sw(rgb([196,186,228]), TR('Ciment calcitique','Calcite cement'), TR('violet pâle vif','bright pale violet')) : sw(rgb([78,66,58]), TR('Argile','Clay'), TR('brun sombre','dark brown'))) + scale;
   } else if(mode==='fluid'){
-    h = `<div class="lm-ttl">${TR('Légende · fluides en place','Legend · fluids in place')}</div>` + sw(rgb([92,156,236]), TR('Eau','Water'), TR('dans les pores','in the pores')) + (P.hc>0 ? sw(P.gas ? rgb([232,74,64]) : rgb([190,118,24]), P.gas ? TR('Gaz','Gas') : TR('Huile','Oil'), TR('dans les plus gros pores','in the largest pores')) : '') + sw(rgb(grains[0][0]), TR('Grains','Grains'), TR('non colorés par nature','not coloured by type')) + sw(rgb(cem[0]), cem[1]) + scale;
+    h = `<div class="lm-ttl">${TR('Légende · fluides en place','Legend · fluids in place')}</div>` + sw(rgb([92,156,236]), TR('Eau','Water'), TR('dans les pores','in the pores')) + (P.hc>0 ? sw(P.gas ? rgb([232,74,64]) : rgb([44,150,72]), P.gas ? TR('Gaz','Gas') : TR('Huile','Oil'), TR('dans les plus gros pores','in the largest pores')) : '') + sw(rgb(grains[0][0]), TR('Grains','Grains'), TR('non colorés par nature','not coloured by type')) + sw(rgb(cem[0]), cem[1]) + scale;
   } else if(mode==='uv'){
     const hcc = P.api>=40 ? [190,220,255] : P.api>=25 ? [205,222,60] : [196,112,30], nmHc = P.api>=40 ? TR('bleu-blanc : huile légère','blue-white: light oil') : P.api>=25 ? TR('jaune-vert : huile moyenne','yellow-green: medium oil') : TR('orange : huile lourde','orange: heavy oil');
     h = `<div class="lm-ttl">${TR('Légende · fluorescence UV','Legend · UV fluorescence')}</div>` + (P.hc>0 && !P.gas ? sw(rgb(hcc), TR('Huile','Oil'), nmHc) : '') + sw(rgb([8,12,40]), TR('Eau','Water'), TR('reste noire','stays black')) + (P.gas && P.hc>0 ? sw(rgb([10,10,14]), TR('Gaz','Gas'), TR('ne fluoresce pas','does not fluoresce')) : '') + sw(rgb([18,18,26]), TR('Grains et ciment','Grains and cement'), TR('noirs','black')) + scale;
@@ -4309,7 +4317,7 @@ function lmRender(){
   const txt = {
     ppl: TR(`Lumière naturelle. L'époxy bleu remplit les vides : on voit la porosité (${pc(st.phi)} de l'image). Le ciment est coloré (rose : calcite teinte à l'alizarine), l'argile est brune.`,`Plane light. The blue epoxy fills the voids: the porosity is visible (${pc(st.phi)} of the image). The cement is stained (pink: calcite stained with alizarin), the clay is brown.`),
     xpl: TR(`Polars croisés. Chaque grain prend sa couleur d'interférence (certains sont à l'extinction), le ciment calcite est vif, les pores restent noirs. Sert à distinguer grains, ciment et argile.`,`Crossed polars. Each grain takes its interference colour (some are at extinction), calcite cement is bright, the pores stay black. It tells grains, cement and clay apart.`),
-    fluid: TR(`Fluides dans les pores (vue schématique) : eau en bleu${P.hc>0 ? `, ${P.gas?'gaz en rouge':'huile en ambre'}` : ''}. ${P.hc>0 ? `${P.gas?'Gaz':'Huile'} : ${pc(st.hcSeen)} des pores, eau : ${pc(1-st.hcSeen)} (la carotte donne ${Math.round(P.hc*100)} % d'hydrocarbures). Dans une roche mouillée à l'eau, l'hydrocarbure occupe les plus gros pores et l'eau reste dans les petits pores et sur les parois.` : 'Aucun hydrocarbure dans cet échantillon : tous les pores sont pleins d\'eau.'}`,`Fluids in the pores (schematic view): water in blue${P.hc>0 ? `, ${P.gas?'gas in red':'oil in amber'}` : ''}. ${P.hc>0 ? `${P.gas?'Gas':'Oil'}: ${pc(st.hcSeen)} of the pores, water: ${pc(1-st.hcSeen)} (the core gives ${Math.round(P.hc*100)} % hydrocarbons). In a water-wet rock, the hydrocarbon fills the largest pores and water stays in the small pores and along the walls.` : 'No hydrocarbon in this sample: all the pores are water-filled.'}`),
+    fluid: TR(`Fluides dans les pores (vue schématique) : eau en bleu${P.hc>0 ? `, ${P.gas?'gaz en rouge':'huile en vert'}` : ''}. ${P.hc>0 ? `${P.gas?'Gaz':'Huile'} : ${pc(st.hcSeen)} des pores, eau : ${pc(1-st.hcSeen)} (la carotte donne ${Math.round(P.hc*100)} % d'hydrocarbures). Dans une roche mouillée à l'eau, l'hydrocarbure occupe les plus gros pores et l'eau reste dans les petits pores et sur les parois.` : 'Aucun hydrocarbure dans cet échantillon : tous les pores sont pleins d\'eau.'}`,`Fluids in the pores (schematic view): water in blue${P.hc>0 ? `, ${P.gas?'gas in red':'oil in green'}` : ''}. ${P.hc>0 ? `${P.gas?'Gas':'Oil'}: ${pc(st.hcSeen)} of the pores, water: ${pc(1-st.hcSeen)} (the core gives ${Math.round(P.hc*100)} % hydrocarbons). In a water-wet rock, the hydrocarbon fills the largest pores and water stays in the small pores and along the walls.` : 'No hydrocarbon in this sample: all the pores are water-filled.'}`),
     uv: P.hc>0 ? TR(`Fluorescence UV. ${P.gas?'Le gaz ne fluoresce pas : les pores restent noirs.':`L'huile fluoresce (${P.api>=40?'bleu-blanc : huile légère':P.api>=25?'jaune-vert : huile moyenne':'orange : huile lourde'}), l'eau reste noire.`} Fraction des pores occupée par ${hcTxt} : ${pc(st.hcSeen)} (la carotte donne ${Math.round(P.hc*100)} %). Elle occupe les plus gros pores d'abord, l'eau reste dans les plus petits.`,`UV fluorescence. ${P.gas?'Gas does not fluoresce: the pores stay black.':`Oil fluoresces (${P.api>=40?'blue-white: light oil':P.api>=25?'yellow-green: medium oil':'orange: heavy oil'}), water stays black.`} Share of the pores occupied by ${hcTxt}: ${pc(st.hcSeen)} (the core gives ${Math.round(P.hc*100)} %). It fills the largest pores first, water stays in the smallest.`)
         : TR(`Fluorescence UV. Aucun hydrocarbure dans cet échantillon : tous les pores sont pleins d'eau et restent noirs.`,`UV fluorescence. No hydrocarbon in this sample: all the pores are water-filled and stay black.`),
     flow: TR(`Écoulement simulé de gauche (pression forte) à droite (pression nulle) : couleur du violet au jaune = flux croissant dans les pores reliés d'un bord à l'autre ; gris = pores isolés, sans écoulement. Le flux passe par les gorges larges ; le ciment les bouche d'abord.`,`Simulated flow from left (high pressure) to right (zero pressure): colour from purple to yellow = increasing flux in the pores linked from one edge to the other; grey = isolated pores, no flow. Flow goes through the wide throats; cement plugs them first.`) };
@@ -6200,7 +6208,7 @@ function renderEndGisementsPanel(){
   wells.slice().sort((a,z)=>(z.status==='producing')-(a.status==='producing')).forEach(w=>{
     const b = blocks[w.blockId];
     if(!b) return;
-    const color = w.status==='producing' && w.isGas ? 'var(--blue)' : (statusColor[w.status]||'var(--muted)');
+    const color = w.status==='producing' && w.isGas ? 'var(--red)' : (statusColor[w.status]||'var(--muted)');
     html += `<div style="display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;padding:5px 0;border-bottom:1px solid var(--line);">
       <span>${TR(`${TR(`Bloc (`,`Block (`)}`,`Block (`)}${b.x},${b.y})${b.isOffshore?' 🌊':''}</span>
       <span style="color:${color};">${statusLabel[w.status]||w.status}${w.status==='producing'?` · ${Math.round(w.production)} ${w.isGas?'Mcf':'bbl'}${TR(`${TR(`/mois`,`/month`)}`,`/month`)}`:''}</span>
@@ -6228,7 +6236,7 @@ function renderGisementsPanel(){
     const econ0 = w.status==='producing' ? wellEconomics(w) : null;
     const marginal = !!econ0 && econ0.net<0;
     const label = marginal ? TR('▲ Marginal (net négatif)','▲ Marginal (negative net)') : (statusLabel[w.status] || w.status);
-    const color = marginal ? 'var(--amber)' : (w.status==='producing' && w.isGas ? 'var(--blue)' : (statusColor[w.status]||'var(--muted)'));
+    const color = marginal ? 'var(--amber)' : (w.status==='producing' && w.isGas ? 'var(--red)' : (statusColor[w.status]||'var(--muted)'));
     let body = '';
     if(w.status==='producing'){
       const econ = econ0;
@@ -7346,7 +7354,7 @@ function anaPanelHtml(b){
 }
 function renderGeoPanel(b){
   const el=document.getElementById('geoContent');
-  if(!b){el.innerHTML=TR('<div style="color:var(--muted);font-size:12.5px;padding:16px 0;">Cliquez un bloc sur la carte pour voir ce que vous savez de lui.</div>','<div style="color:var(--muted);font-size:12.5px;padding:16px 0;">Click a block on the map to see what you know about it.</div>');return;}
+  if(!b){el.innerHTML=TR('<div style="color:var(--muted);font-size:12.5px;padding:16px 0;">Cliquez un bloc sur la carte pour voir ce que vous savez de lui.</div>','<div style="color:var(--muted);font-size:12.5px;padding:16px 0;">Click a block on the map to see what you know about it.</div>')+nextStepsHtml();return;}
   const e=b.estimate;
   const drilled = !!(b.well || b.dryHole);
 
@@ -7753,7 +7761,7 @@ function systemsHtml(b){
   if(!logged && !seen) return '';
   const td = wellTd(b), reached = q => logged && q.top < td;
   const rows = S.map(q=>{ const h = b.horizons[q.ri], r = reached(q), est = (!r && seen) ? sysEstimate(b, q) : null;
-    const fl = r ? (q.hc ? `<b style="color:${q.gas?'var(--blue)':'var(--amber)'};">${q.gas?TR('gaz','gas'):TR('huile','oil')}</b>` : `<span style="color:var(--muted);">${TR('eau','water')}</span>`)
+    const fl = r ? (q.hc ? `<b style="color:${q.gas?'var(--red)':'var(--green)'};">${q.gas?TR('gaz','gas'):TR('huile','oil')}</b>` : `<span style="color:var(--muted);">${TR('eau','water')}</span>`)
       : `<span style="color:var(--muted);">${logged ? TR('non atteint','not reached') : TR('contenu inconnu','content unknown')}${est ? ` · ${TR('probabilité estimée','estimated probability')} ${Math.round(est.p*100)} % (${Math.round(est.lo*100)} ${TR('à','to')} ${Math.round(est.hi*100)} %)` : ''}</span>`;
     return `<tr><td>${q.top} m</td><td>${h ? h.name : ''}${h && layerAgeText(h) ? `<br><span style="color:var(--muted);">${layerAgeText(h)}</span>` : ''}</td><td>${q.thick} m · φ ${String(q.porosity).replace('.',DEC)} %</td><td>${fl}</td></tr>`; }).join('');
   const nR = S.filter(reached).length;
@@ -7876,9 +7884,25 @@ const tipifyDescs = html => tipifyText(html, /(<div class="sc-desc">)([^<]*)(<\/
 // panneau de bloc : lignes explicatives grises (les avertissements en ambre restent visibles)
 const tipifyMuted = (html, prefix) => tipifyText(html, /(<div style="(?:font-size:12\.5px;color:var\(--muted\)|color:var\(--muted\);font-size:12\.5px)[^"]*">)([^<]*)(<\/div>)/g, prefix, t => '<div style="margin:2px 0 4px;">'+t+'</div>');
 const tipifyBlock = html => tipifyMuted(html, 'bp');
+// V5.138 : écran vide guidé. Avant : « Sélectionnez un bloc. » sans rien d'autre. Maintenant : où en est la campagne et quoi faire ensuite (4 étapes, la première non faite est mise en avant, un bouton au plus).
+function nextStepsHtml(){
+  const has = t => blocks.some(b=>b.studies && b.studies.some(q=>q.type===t));
+  const grav = has('gravity'), seis = has('seismic2d') || has('seismic3d'), drilled = blocks.some(b=>b.well || b.dryHole);
+  const cost = (STUDIES.gravity.cost*(G.offshore ? STUDIES.gravity.offMult : 1)*(G.mode==='sandbox'?0:1));
+  const steps = [
+    { ok:grav, t:TR('Levé gravimétrique régional','Regional gravity survey'), d:TR('Une seule fois pour toute la concession : repère les hauts structuraux.','Once for the whole licence: spots the structural highs.'), btn: grav ? '' : `<button class="study-btn study-btn-compact" onclick="performStudy(0,'gravity')">${TR('Lancer','Run')} · ${formatM(cost)}</button>` },
+    { ok:seis, t:TR('Sismique sur un bloc prometteur','Seismic on a promising block'), d:TR('Cliquez un bloc de la carte, puis lancez une sismique 2D.','Click a block on the map, then run 2D seismic.'), btn:'' },
+    { ok:blocks.some(b=>b.studyLevel>=2), t:TR('Coupe structurale','Structural section'), d:TR('Dans l\'onglet Coupe : tracez deux points A et B, lisez la fermeture.','In the Section tab: draw two points A and B, read the closure.'), btn:'' },
+    { ok:drilled, t:TR('Forage','Drilling'), d:TR('Quand la fermeture et le budget le permettent.','When closure and budget allow it.'), btn:'' }
+  ];
+  const cur = steps.findIndex(x=>!x.ok);
+  return `<div style="padding:8px 0;"><div style="color:var(--amber);font-size:12.5px;margin-bottom:6px;">${TR('Par où continuer ?','Where to next?')}</div>`
+    + steps.map((x,i)=>`<div style="display:flex;gap:8px;align-items:flex-start;margin:6px 0;opacity:${x.ok?0.55:1};"><span style="min-width:20px;text-align:center;font-weight:700;color:${x.ok?'var(--green)':(i===cur?'var(--amber)':'var(--muted)')};">${x.ok?'✓':(i+1)}</span><div style="flex:1;"><div style="color:var(--text);${i===cur?'font-weight:600;':''}">${x.t}</div><div style="color:var(--muted);font-size:12.5px;text-align:justify;hyphens:auto;">${x.d}</div>${i===cur && x.btn ? `<div style="margin-top:4px;">${x.btn}</div>` : ''}</div></div>`).join('')
+    + `</div>`;
+}
 function renderStudiesPanel(b){
   const el=document.getElementById('studiesContent');
-  if(!b){el.innerHTML=TR('<div style="color:var(--muted);font-size:12.5px;padding:8px;">Sélectionnez un bloc.</div>','<div style="color:var(--muted);font-size:12.5px;padding:8px;">Select a block.</div>');return;}
+  if(!b){el.innerHTML=`<div style="color:var(--muted);font-size:12.5px;padding:8px 8px 0;">${TR('Sélectionnez un bloc pour ses études.','Select a block for its studies.')}</div>`+nextStepsHtml();return;}
 
   let html=`<div style="color:var(--amber);font-size:12.5px;margin-bottom:10px;">${TR(`Études : Bloc (`,`Studies: Block (`)}${b.x},${b.y})${b.isOffshore?' 🌊':''}</div>`;
 
