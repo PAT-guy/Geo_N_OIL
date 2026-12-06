@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.127</title>
+<title>GeoExplorer V5.128</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -9087,15 +9087,17 @@ function renderSection(){
   // V5.127 : fûts du profil, calculés avant le tracé des couches pour que leurs bandes viennent buter contre eux (même formule que le tracé du fût plus bas)
   SEC_STEMS = []; SEC_STEM_INS = 0;
   { const ds = SEC_SALT_CAP.map(c=>c.di).sort((u,v)=>u-v); let run = [];
-    const close = () => { if(!run.length) return; const x1 = xOf(dispData[run[0]].t) - 6, x2 = xOf(dispData[run[run.length-1]].t) + 6; SEC_STEMS.push({ cx:(x1+x2)/2, hw:Math.max(11, (x2-x1)/2*0.9) }); run = []; };
+    const close = () => { if(!run.length) return; const x1 = xOf(dispData[run[0]].t) - 6, x2 = xOf(dispData[run[run.length-1]].t) + 6; const caps = run.map(d=>{ const c = SEC_SALT_CAP.find(q=>q.di===d); return c ? dispData[d].layers[c.iS].top : Infinity; }), minTop = Math.min(...caps), bR0 = dispData[run[0]].b, dm = LAST_SALT.reduce((m,d)=> (!m || Math.hypot(bR0.x-d.x, bR0.y-d.y) < Math.hypot(bR0.x-m.x, bR0.y-m.y)) ? d : m, null);
+      const yC0 = Math.max(MARG.t + 14, yOf(Math.max(dMin, minTop - (dm ? 0.75*dm.uplift : 300)))), yCr0 = Math.min(yC0, yOf(minTop) - 14);   // même formule que la couronne tracée plus bas
+      SEC_STEMS.push({ cx:(x1+x2)/2, hw:Math.max(11, (x2-x1)/2*0.9), yCr:yCr0 }); run = []; };
     ds.forEach(d=>{ if(run.length && d !== run[run.length-1] + 1) close(); run.push(d); }); close(); }
   SEC_STEM_IS = SEC_SALT_CAP.length ? SEC_SALT_CAP[0].iS : -1;
   // limite b (0 = surface, iS = toit du sel, iS+1 = base du sel) de la pile du bloc di, à la fraction de contact : redressement wl et amincissement wt (0 loin du fût, 1 au contact), D en px
-  const stemY = (di, b, wl, wt, D) => { const L = dispData[di].layers, iS = SEC_STEM_IS, yb = k => k < L.length ? yOf(L[k].top) : yOf(L[L.length-1].top + L[L.length-1].thickness);
-    if(b > iS + 1) return yb(b); if(b === iS + 1) return yb(b);   // base du sel et dessous : inchangées
-    const surf = yb(0), ySalt = yb(iS), den = Math.max(1, ySalt - surf); let thin = 0;
-    for(let j=0;j<b;j++){ const r = L[j].role || '', kj = r==='seal' ? 0.85 : r==='reservoir' ? 0.25 : r==='source' ? 0.6 : 0.7, th = yb(j+1) - yb(j); thin += th*(1-kj)*wt; }
-    return yb(b) - thin - D*wl*clamp((yb(b) - surf)/den, 0, 1); };
+  const stemY = (di, b, wl, wt, D, yCr) => { const L = dispData[di].layers, iS = SEC_STEM_IS, yb = k => k < L.length ? yOf(L[k].top) : yOf(L[L.length-1].top + L[L.length-1].thickness);
+    if(b >= iS + 1) return yb(b);   // base du sel et dessous : inchangées
+    const surf = yb(0), ySalt = yb(iS), den = Math.max(1, ySalt - surf), pw = k => clamp((yb(k) - yCr)/45, 0, 1); let thin = 0;   // pw : poids de percement, 0 au-dessus de la couronne du fût, 1 à 45 px en dessous
+    for(let j=0;j<b;j++){ const r = L[j].role || '', kj = r==='seal' ? 0.85 : r==='reservoir' ? 0.25 : r==='source' ? 0.6 : 0.7, th = yb(j+1) - yb(j); thin += th*(1-kj)*wt*pw(j+1); }
+    return yb(b) - thin - D*wl*clamp((yb(b) - surf)/den, 0, 1)*pw(b); };
   const LAB_ON = !LAB.truth && LABOPT.mute;
   const labLv = LAB_ON ? labLevels(dispData) : dispData.map(()=>0);
   const labVisibleAtX = x => { if(!LAB_ON) return true; let best = 0, bd = Infinity; dispData.forEach((d,i)=>{ const dd = Math.abs(xOf(d.t)-x); if(dd<bd){ bd = dd; best = i; } }); return labLv[best] >= 0; };
@@ -9243,13 +9245,16 @@ function renderSection(){
             const xl = st.cx - st.hw*0.85, xr = st.cx + st.hw*0.85;
             let iL = -1; pts.forEach((q,i)=>{ if(q.x < xl - 1) iL = i; });
             if(iL >= 0 && iL+1 < pts.length && pts[iL+1].x > xl - 1){ const q0 = pts[iL], di = blockAt(q0.x), span = xl - q0.x;
-              if(di >= 0 && span > 6){ const D = Math.min(24, 0.5*span), add = [0.3,0.55,0.75,0.9,1].map(sf=>({ x:q0.x + span*sf, yTop:stemY(di, li, Math.pow(sf,3), Math.pow(sf,2.5), D), yBase:stemY(di, li+1, Math.pow(sf,3), Math.pow(sf,2.5), D) })); { let n = 0; for(let k=iL+1;k<pts.length && pts[k].x < xl + 1;k++) n++; pts.splice(iL+1, n, ...add); } SEC_STEM_INS += add.length; } }
+              if(di >= 0 && span > 6 && q0.yBase > st.yCr - 6){ const D = Math.min(18, 0.4*span), add = [0.3,0.55,0.75,0.9,1].map(sf=>({ x:q0.x + span*sf, yTop:stemY(di, li, Math.pow(sf,2), Math.pow(sf,2), D, st.yCr), yBase:stemY(di, li+1, Math.pow(sf,2), Math.pow(sf,2), D, st.yCr) })); { let n = 0; for(let k=iL+1;k<pts.length && pts[k].x < xl + 1;k++) n++; pts.splice(iL+1, n, ...add); } SEC_STEM_INS += add.length; } }
             const iR = pts.findIndex(q=>q.x > xr + 1);
             if(iR >= 1 && pts[iR-1].x < xr + 1){ const q1 = pts[iR], di = blockAt(q1.x), span = q1.x - xr;
-              if(di >= 0 && span > 6){ const D = Math.min(24, 0.5*span), add = [0,0.1,0.25,0.45,0.7].map(u=>({ x:xr + span*u, yTop:stemY(di, li, Math.pow(1-u,3), Math.pow(1-u,2.5), D), yBase:stemY(di, li+1, Math.pow(1-u,3), Math.pow(1-u,2.5), D) })); { let k0 = iR; while(k0 > 0 && pts[k0-1].x > xr - 1) k0--; pts.splice(k0, iR - k0, ...add); } SEC_STEM_INS += add.length; } }
+              if(di >= 0 && span > 6 && q1.yBase > st.yCr - 6){ const D = Math.min(18, 0.4*span), add = [0,0.1,0.25,0.45,0.7].map(u=>({ x:xr + span*u, yTop:stemY(di, li, Math.pow(1-u,2), Math.pow(1-u,2), D, st.yCr), yBase:stemY(di, li+1, Math.pow(1-u,2), Math.pow(1-u,2), D, st.yCr) })); { let k0 = iR; while(k0 > 0 && pts[k0-1].x > xr - 1) k0--; pts.splice(k0, iR - k0, ...add); } SEC_STEM_INS += add.length; } }
             // sous la couronne, les couches passent d'un contact à l'autre en drapant le fût (au lieu de garder la bosse brute du bloc salifère)
             const cl = pts.find(q=>Math.abs(q.x - xl) < 0.6), cr2 = pts.find(q=>Math.abs(q.x - xr) < 0.6);
-            if(cl && cr2 && cl !== cr2){ pts.forEach(q=>{ if(q.x > xl + 0.6 && q.x < xr - 0.6){ const f = (q.x - xl)/(xr - xl); q.yTop = cl.yTop + (cr2.yTop - cl.yTop)*f; q.yBase = cl.yBase + (cr2.yBase - cl.yBase)*f; } }); }
+            // fût à cheval sur le bord de la coupe : un seul contact existe, les points restés dans le fût prennent sa valeur (sinon marche brutale entre le bord et le contact)
+            if(!cl && cr2 && cr2.yBase > st.yCr - 6) pts.forEach(q=>{ if(q.x < xr - 0.6){ q.yTop = cr2.yTop; q.yBase = cr2.yBase; } });
+            if(!cr2 && cl && cl.yBase > st.yCr - 6) pts.forEach(q=>{ if(q.x > xl + 0.6){ q.yTop = cl.yTop; q.yBase = cl.yBase; } });
+            if(cl && cr2 && cl !== cr2 && cl.yBase > st.yCr - 6){ pts.forEach(q=>{ if(q.x > xl + 0.6 && q.x < xr - 0.6){ const f = (q.x - xl)/(xr - xl); q.yTop = cl.yTop + (cr2.yTop - cl.yTop)*f; q.yBase = cl.yBase + (cr2.yBase - cl.yBase)*f; } }); }
           });
         }
 
