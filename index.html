@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.115</title>
+<title>GeoExplorer V5.116</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -8260,6 +8260,9 @@ let SEC_ROUND = 0.22;
 let SEC_FLEX = 0.36; // part de l'intervalle prise par chaque poignée d'une flexure (plus petit = marche plus raide) // longueur des poignées de Bézier (1/6 = Catmull-Rom classique)
 let SEC_SHIFT_PASSES = 14; // passes du lissage de la structure (2 avant : charnières anguleuses)
 let SEC_AMP_MAX = 1.6;     // restitution maximale de l'amplitude des plis après lissage
+let SEC_FAULT_Y0 = 0, SEC_FAULT_PH = 1; // V5.116 : haut et hauteur du cadre de la coupe (pour incliner le plan de faille)
+// V5.116 : abscisse du plan de faille à la profondeur y. Le plan penche vers le compartiment abaissé (faille normale) : sp = [x0, x1, sens], sens = +1 si le bloc de droite est le plus bas.
+function secFaultPlaneX(sp, y){ const dx = sp[1]-sp[0], t = Math.max(0, Math.min(1, (y-SEC_FAULT_Y0)/SEC_FAULT_PH)); return sp[0] + dx*(0.5 + (sp[2]||1)*0.35*(2*t-1)); }
 let SEC_FAULT_SPANS = [];   // V5.115 : intervalles (x de deux blocs voisins) où le test de faille est positif : le rejet y est tracé en marche
 function secSmoothPath(pts, faultPx){
   const n = pts.length; let d = '';
@@ -8273,8 +8276,11 @@ function secSmoothPath(pts, faultPx){
       const dx = p1.x - p0.x;
       // V5.115 : le rejet d'une faille détectée (trait rouge) se voit : la couche reste à plat jusqu'au plan puis saute sur 20 % de l'intervalle. Un simple saut
       // de pli, que le test ne retient pas, garde la flexure en S étalée sur l'intervalle.
-      if(SEC_FAULT_SPANS.some(sp => Math.abs(p0.x-sp[0]) < 1.5 && Math.abs(p1.x-sp[1]) < 1.5)){
-        d += ` L${f(p0.x+dx*0.4)},${f(p0.y)} C${f(p0.x+dx*0.5)},${f(p0.y)} ${f(p0.x+dx*0.5)},${f(p1.y)} ${f(p0.x+dx*0.6)},${f(p1.y)} L${f(p1.x)},${f(p1.y)}`; continue; }
+      const fsp = SEC_FAULT_SPANS.find(sp => Math.abs(p0.x-sp[0]) < 1.5 && Math.abs(p1.x-sp[1]) < 1.5);
+      if(fsp){
+        // V5.116 : le plan est incliné (la marche se décale avec la profondeur) et la couche s'infléchit sur 25 % de l'intervalle (entraînement de faille) au lieu d'un cran vertical.
+        const xc = secFaultPlaneX(fsp, (p0.y+p1.y)/2), w = dx*0.125;
+        d += ` L${f(xc-w)},${f(p0.y)} C${f(xc)},${f(p0.y)} ${f(xc)},${f(p1.y)} ${f(xc+w)},${f(p1.y)} L${f(p1.x)},${f(p1.y)}`; continue; }
       d += ` C${f(p0.x+dx*SEC_FLEX)},${f(p0.y)} ${f(p1.x-dx*SEC_FLEX)},${f(p1.y)} ${f(p1.x)},${f(p1.y)}`; continue;
     }
     const faultBefore = !(i>0 && !isFault(pts[i-1],p0)), faultAfter = !(i+2<n && !isFault(p1,pts[i+2]));
@@ -8947,7 +8953,7 @@ function renderSection(){
   // études continuent de lire les données brutes (blockData).
   const dispData = blockData.map(bd => bd.layers ? { ...bd, layers: bd.layers.map(l=>({...l})) } : bd);
   (function smoothColumnShift(){
-    SEC_FAULT_SPANS = [];
+    SEC_FAULT_SPANS = []; SEC_FAULT_Y0 = MARG.t; SEC_FAULT_PH = PH;
     const idxs = []; // blocs consécutifs avec données
     dispData.forEach((bd,i)=>{ if(bd.layers && bd.layers[0]) idxs.push(i); });
     if(idxs.length < 3) return;
@@ -8960,7 +8966,7 @@ function renderSection(){
     // 230 m en une rampe étalée sur plusieurs blocs, et le trait rouge passait au travers de couches sans décalage. Les simples flancs de pli, que le test
     // ne retient pas, restent lissés (c'était l'effet « escalier » d'origine).
     const faultBetween = (a,b) => { if(idxs[b]-idxs[a] !== 1) return false; const i0 = idxs[a], i1 = idxs[b], d0 = dispData[i0], d1 = dispData[i1]; if(!d0.b || !d1.b) return false;
-      const ft = gsFaultTest(d0.b, d1.b, dispData[i0-1] && dispData[i0-1].b, dispData[i1+1] && dispData[i1+1].b); if(ft && ft.level){ SEC_FAULT_SPANS.push([xOf(d0.t), xOf(d1.t)]); return true; } return false; };
+      const ft = gsFaultTest(d0.b, d1.b, dispData[i0-1] && dispData[i0-1].b, dispData[i1+1] && dispData[i1+1].b); if(ft && ft.level){ SEC_FAULT_SPANS.push([xOf(d0.t), xOf(d1.t), (d1.layers[0].top >= d0.layers[0].top) ? 1 : -1]); return true; } return false; };
     const brk = (a,b) => (idxs[b]-idxs[a] !== 1) || faultBetween(a,b); // trou de données ou faille
     for(let pass=0; pass<SEC_SHIFT_PASSES; pass++){
       shift = shift.map((v,k)=>{
@@ -9214,7 +9220,9 @@ function renderSection(){
         const x = xOf((bd.t + prev.t)/2);
         const conf = ft.level==='probable' ? 0.9 : 0.5, dash = ft.level==='possible' ? 'stroke-dasharray="5,3"' : '';
         const throwEst = Math.round(ft.jump);
-        svg += `<line x1="${x.toFixed(1)}" y1="${MARG.t}" x2="${x.toFixed(1)}" y2="${MARG.t+PH}"
+        const fsp = SEC_FAULT_SPANS.find(sp => Math.abs(sp[0]-xOf(prev.t)) < 1.5 && Math.abs(sp[1]-xOf(bd.t)) < 1.5);
+        const xTop = fsp ? secFaultPlaneX(fsp, MARG.t) : x, xBot = fsp ? secFaultPlaneX(fsp, MARG.t+PH) : x;
+        svg += `<line x1="${xTop.toFixed(1)}" y1="${MARG.t}" x2="${xBot.toFixed(1)}" y2="${MARG.t+PH}"
           stroke="var(--red)" stroke-width="2" ${dash} opacity=".85"/>`;
         // Le label reste hors des bandes de lithologie, dans une bande dédiée
         // juste au-dessus du profil, pour ne jamais chevaucher un nom de
