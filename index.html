@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.110</title>
+<title>GeoExplorer V5.111</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -14913,18 +14913,18 @@ details.fold > summary::-webkit-details-marker{ display:none; }
 #gsGameModal{position:fixed;inset:0;z-index:1200;background:var(--bg);display:none;flex-direction:column;align-items:center;overflow-y:auto;padding:14px 12px max(84px, env(safe-area-inset-bottom));}
 #gsGameModal.open{display:flex;}
 .gs-body{width:100%;max-width:560px;display:flex;flex-direction:column;gap:8px;margin-top:6px;}
-.gs-q{font-size:13px;line-height:1.5;padding:8px 11px;border:1px solid var(--line);border-radius:10px;background:var(--panel);}
+.gs-q{font-size:14px;line-height:1.5;padding:12px 14px;border:1px solid var(--line);border-left:4px solid var(--amber);border-radius:12px;background:var(--panel2);box-shadow:0 1px 0 rgba(0,0,0,.04),0 6px 18px rgba(60,40,10,.06);} .gs-q .qz-ask{font-size:15px;}
 .gs-maps{display:grid;grid-template-columns:1fr;gap:8px;}
 .gs-maps.two{grid-template-columns:1fr 1fr;}
-.gs-wrap{border:1px solid var(--line);border-radius:8px;background:var(--panel2);padding:4px;}
+.gs-wrap{border:1px solid var(--line);border-radius:12px;background:var(--panel2);padding:4px;box-shadow:0 1px 0 rgba(0,0,0,.04),0 6px 18px rgba(60,40,10,.06);}
 .gs-wrap svg{width:100%;height:auto;display:block;}
 .gs-cap{font-size:12.5px;color:var(--muted);text-align:center;margin-top:2px;}
 .gs-ctl{display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;align-items:center;font-size:12.5px;}
 .gs-ctl input[type=range]{width:100%;min-height:32px;}
-.gs-fb{font-size:12.5px;line-height:1.55;padding:8px 11px;border-radius:10px;display:none;background:var(--panel);border:1px solid var(--line);}
+.gs-fb{font-size:13.5px;line-height:1.55;padding:12px 14px;border-radius:12px;display:none;background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--amber);}
 .gs-fb.show{display:block;}
 .gs-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;}
-.gs-foot button{min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--text);background:var(--text);color:var(--bg);font-size:13px;cursor:pointer;}
+.gs-foot button{min-height:46px;padding:8px 20px;font-weight:600;border-radius:10px;border:1px solid var(--text);background:var(--text);color:var(--bg);font-size:13px;cursor:pointer;}
 .gs-hint{font-size:12.5px;color:var(--muted);line-height:1.5;}
 </style>
 <div id="gsGameModal" role="dialog" aria-modal="true">
@@ -14932,6 +14932,7 @@ details.fold > summary::-webkit-details-marker{ display:none; }
     <div class="qz-title" id="gsTitle"></div>
     <button class="cg-close" id="gsClose"></button>
   </div>
+  <div class="qz-progress" style="max-width:560px;"><i id="gsBar"></i></div>
   <div class="gs-body">
     <div class="gs-q" id="gsQ"></div>
     <div class="gs-maps" id="gsMaps"><div><div class="gs-wrap"><svg id="gsMapEst" viewBox="0 0 300 300"></svg></div><div class="gs-cap" id="gsCapEst"></div></div><div id="gsTrueBox" style="display:none"><div class="gs-wrap"><svg id="gsMapTrue" viewBox="0 0 300 300"></svg></div><div class="gs-cap" id="gsCapTrue"></div></div></div>
@@ -15003,8 +15004,10 @@ details.fold > summary::-webkit-details-marker{ display:none; }
   }
   function render(){
     R = rounds[ri]; validated = false;
-    $('gsQ').innerHTML = TR(`Manche ${ri+1} sur ${ROUNDS}. Un champ caché est mesuré en ${NOBS} puits (ronds, bruités). Les points noirs du variogramme montrent comment deux puits se ressemblent selon leur distance : où la courbe se met à plat, les puits ne se parlent plus. Réglez la portée et la pépite pour que la courbe rouge suive les points, et regardez la carte se redessiner.`,
+    const gsLong = TR(`Manche ${ri+1} sur ${ROUNDS}. Un champ caché est mesuré en ${NOBS} puits (ronds, bruités). Les points noirs du variogramme montrent comment deux puits se ressemblent selon leur distance : où la courbe se met à plat, les puits ne se parlent plus. Réglez la portée et la pépite pour que la courbe rouge suive les points, et regardez la carte se redessiner.`,
       `Round ${ri+1} of ${ROUNDS}. A hidden field is measured at ${NOBS} wells (circles, noisy). The black points of the variogram show how two wells resemble each other with distance: where the curve flattens, wells no longer talk to each other. Set the range and the nugget so the red curve follows the points, and watch the map redraw.`);
+    $('gsQ').innerHTML = `<span class="qz-kind">${TR(`Manche ${ri+1} sur ${ROUNDS}`,`Round ${ri+1} of ${ROUNDS}`)}</span><div class="qz-ask">${tip('gs-q', TR('Réglez la portée et la pépite pour que la courbe rouge suive les points.','Set the range and nugget so the red curve follows the points.'), gsLong)}</div>`;
+    $('gsBar').style.width = Math.round(100*ri/ROUNDS) + '%';
     $('gsTrueBox').style.display = 'none'; $('gsMaps').classList.remove('two'); $('gsFb').classList.remove('show');
     $('gsRange').disabled = $('gsNug').disabled = false; $('gsAct').textContent = TR('Valider mon modèle','Check my model'); $('gsCapEst').textContent = TR('Votre carte krigée','Your kriged map');
     $('gsScore').textContent = scores.length ? TR('Score : ','Score: ') + scores.join(' · ') : '';
@@ -15030,9 +15033,9 @@ details.fold > summary::-webkit-details-marker{ display:none; }
     $('gsAct').textContent = ri < ROUNDS-1 ? TR('Manche suivante →','Next round →') : TR('Terminer','Finish');
   }
   function finish(){
-    const avg = Math.round(scores.reduce((a,b)=>a+b,0)/scores.length); let best = 0; try{ best = +(localStorage.getItem('geoexplorer_best_gs')||0); if(avg>best){ best = avg; localStorage.setItem('geoexplorer_best_gs', String(avg)); } }catch(e){}
-    $('gsFb').innerHTML = TR(`Score moyen : <b>${avg} %</b> (meilleur : ${best} %). Avec 14 puits, la courbe expérimentale reste bruitée : c'est le vrai problème du métier, et la raison pour laquelle on fixe souvent la portée par bassin plutôt que de l'ajuster sur trop peu de données.`,
-      `Average score: <b>${avg} %</b> (best: ${best} %). With 14 wells the experimental curve stays noisy: that is the real problem of the trade, and why the range is often fixed per basin rather than fitted on too little data.`);
+    const avg = Math.round(scores.reduce((a,b)=>a+b,0)/scores.length); let best = 0, gsPrevBest = 0; try{ best = +(localStorage.getItem('geoexplorer_best_gs')||0); gsPrevBest = best >= avg ? 1 : 0; if(avg>best){ best = avg; localStorage.setItem('geoexplorer_best_gs', String(avg)); } }catch(e){}
+    $('gsBar').style.width = '100%';
+    $('gsFb').innerHTML = mgResultHtml({ score:avg, max:100, kicker:TR('Partie terminée','Game over'), verdict: tip('gs-fin', avg>=70 ? TR('Votre modèle suit bien le champ caché.','Your model follows the hidden field well.') : TR('Avec 14 puits, la courbe reste bruitée.','With 14 wells the curve stays noisy.'), TR(`Avec 14 puits, la courbe expérimentale reste bruitée : c'est le vrai problème du métier, et la raison pour laquelle on fixe souvent la portée par bassin plutôt que de l'ajuster sur trop peu de données.`, `With 14 wells the experimental curve stays noisy: that is the real problem of the trade, and why the range is often fixed per basin rather than fitted on too little data.`)), best: best+' %', record: avg>=best && avg>0 && !gsPrevBest });
     $('gsFb').classList.add('show'); $('gsAct').textContent = TR('Rejouer','Play again'); ri = ROUNDS;
   }
   function open(){
