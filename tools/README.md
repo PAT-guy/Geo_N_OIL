@@ -1032,3 +1032,6 @@ Test `sel_un_corps` : écart racine / toit de la couche (≤ 5 px), pas de base 
 
 ### V5.131 : le réservoir s'amincit contre le flanc d'un diapir (calcul)
 Jusqu'ici l'amincissement des couches contre le fût n'existait qu'à l'écran. Le générateur amincit maintenant le réservoir entre 0,4 et 1,1 rayon du dôme (25 % de l'épaisseur au contact, 100 % à 1,1 rayon, lissé) : forage et volume voient ce que la coupe dessine. Les autres couches (couverture, roche-mère), le synclinal de bordure et le champignon restent de l'affichage. Les cartes sans dôme sont inchangées ; les empreintes des cartes à dôme sont à redéfinir (voir le message de commit).
+
+### V5.132 : zone verte de fermeture selon le mode
+En Senior et en Grande exploration, la zone verte de la coupe (point de fuite et fermeture) n'est plus dessinée : repérer la fermeture fait partie du travail du géologue. Elle reste en Découverte, Junior, TP et bac à sable. Le texte d'interprétation sous la coupe, lui, n'est pas modifié. Test `coupe_fermeture` : absence de zone en `expert` et `expedition`.

@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.131</title>
+<title>GeoExplorer V5.132</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -9532,7 +9532,8 @@ function renderSection(){
     // V5.52 : zone fermée sur ce profil, d'après les profondeurs affichées : le toit sous le point de fuite (le plus bas des deux sommets de flanc), ombré, avec la ligne de fuite en pointillés
     { const rI = secTargetIdx(), pts2 = blockData.filter(d=>d.layers && d.layers[rI] && d.layers[rI].top>0).map(d=>({ x:xOf(d.t), top:d.layers[rI].top })), ci = secCrestInfo(pts2.map(q=>q.top));
       const saltSpan = ci && SEC_SALT_CAP.some(c=>{ const x = xOf(dispData[c.di].t); return x >= pts2[ci.a].x - 1 && x <= pts2[ci.b].x + 1; });   // V5.125 : pas de zone fermée sur le fût de sel (son toit n'est pas un réservoir)
-      if(ci && !saltSpan){ const seg = pts2.slice(ci.a, ci.b+1), up = seg.map(q=>`${q.x.toFixed(1)},${yOf(q.top).toFixed(1)}`), ys2 = yOf(ci.spill).toFixed(1);
+      // V5.132 : en mode Senior et Grande exploration, la zone verte (qui donne le point de fuite et la fermeture) n'est plus dessinée : c'est au géologue de la repérer ; elle reste en Découverte, Junior, TP et bac à sable
+      if(ci && !saltSpan && !['expert','expedition'].includes(menuConfig.mode)){ const seg = pts2.slice(ci.a, ci.b+1), up = seg.map(q=>`${q.x.toFixed(1)},${yOf(q.top).toFixed(1)}`), ys2 = yOf(ci.spill).toFixed(1);
         svg += `<g clip-path="url(#sectionPlotClip)"><polygon class="sec-closure" points="${up.join(' ')} ${seg[seg.length-1].x.toFixed(1)},${ys2} ${seg[0].x.toFixed(1)},${ys2}" fill="var(--green)" fill-opacity="0.28" stroke="none" pointer-events="none"><title>${TR(`Fermeture sur ce profil : ${Math.round(ci.closure)} m (sous le point de fuite à ${Math.round(ci.spill)} m). Non prouvée latéralement.`,`Closure on this profile: ${Math.round(ci.closure)} m (below the spill point at ${Math.round(ci.spill)} m). Not proven laterally.`)}</title></polygon><line x1="${(seg[0].x-14).toFixed(1)}" y1="${ys2}" x2="${(seg[seg.length-1].x+14).toFixed(1)}" y2="${ys2}" stroke="var(--green)" stroke-width="1.1" stroke-dasharray="5 3" pointer-events="none"/></g>`; } }
   }
   svg += saltOverlay;   // V5.124

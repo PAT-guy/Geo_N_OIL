@@ -6,7 +6,7 @@ const { chromium } = require('playwright'); const path = require('path');
   await pg.addInitScript(()=>{try{localStorage.setItem('geoexplorer_tutorialSeen','1');localStorage.setItem('geoexplorer_played','1')}catch(e){}});
   await pg.goto('file://'+path.resolve(__dirname,'../../index.html')); await pg.waitForTimeout(500);
   const r = await pg.evaluate(async()=>{ const o={ tried:0 };
-    for(const bt of ['paris','permian','aquitaine','passive']) for(let s=0;s<8 && !o.found;s++){ const seed=String(7000+s*13); document.getElementById('geoSeed').value=seed; menuConfig.mode='expert'; menuConfig.basinType=bt; menuConfig.seed=seed; labOptLaunch(); await new Promise(r=>setTimeout(r,60)); setSpeed(0); G.budget=1e12; LABOPT.pick=true; performStudy(null,'gravity');
+    for(const bt of ['paris','permian','aquitaine','passive']) for(let s=0;s<8 && !o.found;s++){ const seed=String(7000+s*13); document.getElementById('geoSeed').value=seed; menuConfig.mode='junior'; menuConfig.basinType=bt; menuConfig.seed=seed; labOptLaunch(); await new Promise(r=>setTimeout(r,60)); setSpeed(0); G.budget=1e12; LABOPT.pick=true; performStudy(null,'gravity');
       const N=Math.max(...blocks.map(b=>b.x))+1, by=(x,y)=>blocks.find(b=>b.x===x&&b.y===y), resIdx=STRAT.findIndex(l=>l.role==='reservoir');
       for(const T of blocks.filter(b=>!b.isOffshore&&!b.inSalt&&b.trapFactor>=0.5&&b.trapKind==='anticlinal'&&b.x>=3&&b.x<=N-4&&b.y>=3&&b.y<=N-4).slice(0,6)){ o.tried++;
         const a=by(1,T.y), z=by(N-2,T.y); G.sectionA=a.id; G.sectionB=z.id; performStudy(null,'seismic2d');
