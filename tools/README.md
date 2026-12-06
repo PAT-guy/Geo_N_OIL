@@ -951,3 +951,6 @@ Le jeu « Interpréter une coupe sismique » reprend le style des quiz : barre d
 
 ## V5.111 : variogramme au gabarit commun
 « Portée et variogramme » reprend le gabarit : barre de progression par manche, puce « Manche x sur 3 », une ligne visible (« Réglez la portée et la pépite pour que la courbe rouge suive les points ») avec l'explication complète repliée, cartes arrondies et bilan commun (score moyen en %, meilleur score, mention de record). `minijeux_gabarit` couvre maintenant la coupe sismique et le variogramme à 320 et 390 px. Tests passés en local avant poussée : minijeux_gabarit, geostat, minijeux_menu, minijeux_tel, anglais_reste.
+
+## V5.112 : jeu de cartes au gabarit commun
+« Assemble ton prospect » : en-tête commun, intro réduite à une ligne (48 caractères) avec le détail replié, barre de progression qui avance de 25 % par carte choisie, cartes arrondies à survol, résultat à liseré vert ou rouge avec verdict en premier et détail du calcul (facteurs, synergies, maillon faible) replié. Le test `minijeux_gabarit` couvre aussi les cartes à 320 et 390 px.

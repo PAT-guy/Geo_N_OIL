@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.111</title>
+<title>GeoExplorer V5.112</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -11457,27 +11457,25 @@ function _doStartGame(){
 .cg-cats{display:flex;flex-direction:column;gap:14px;width:100%;max-width:720px;}
 .cg-cat-title{font-size:12.5px;color:var(--amber);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;}
 .cg-hand{display:flex;gap:8px;flex-wrap:wrap;}
-.cg-card{border:1px solid var(--line);background:var(--panel);padding:8px 10px;width:150px;cursor:pointer;font-size:12.5px;line-height:1.4;border-radius:8px;}
+.cg-card{border:1px solid var(--line);background:var(--panel2);padding:10px 12px;width:150px;cursor:pointer;font-size:12.5px;line-height:1.4;border-radius:12px;transition:border-color .15s,transform .15s,box-shadow .15s;} .cg-card:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(60,40,10,.10);}
 .cg-card:hover{border-color:var(--amber);}
-.cg-card.sel{border-color:var(--amber);background:var(--panel2);box-shadow:0 0 0 1px var(--amber) inset;}
+.cg-card.sel{border-color:var(--amber);background:color-mix(in srgb,var(--amber) 9%,var(--panel2));box-shadow:0 0 0 1px var(--amber) inset;}
 .cg-card-name{font-weight:bold;color:var(--text);margin-bottom:3px;}
 .cg-card-val{color:var(--amber);font-size:12.5px;}
 .cg-card-desc{color:var(--muted);font-size:12.5px;margin-top:3px;}
 .cg-actions{width:100%;max-width:720px;margin-top:18px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
-.cg-result{width:100%;max-width:720px;margin-top:16px;border:1px solid var(--line);background:var(--panel);padding:16px;font-size:12.5px;line-height:1.6;display:none;}
+.cg-result{width:100%;max-width:720px;margin-top:16px;border:1px solid var(--line);border-left:4px solid var(--line-strong);border-radius:12px;background:var(--panel2);padding:14px 16px;font-size:13.5px;line-height:1.6;display:none;box-shadow:0 1px 0 rgba(0,0,0,.04),0 6px 18px rgba(60,40,10,.06);} .cg-result.ok{border-left-color:var(--green);} .cg-result.ko{border-left-color:var(--red);}
 .cg-result.show{display:block;}
 .cg-score-row{display:flex;gap:16px;margin-bottom:10px;font-size:12.5px;color:var(--muted);}
 .cg-score-row b{color:var(--text);}
 </style>
 <div id="cardGameModal">
   <div class="cg-header">
-    <div class="cg-title">🃏 Assemble ton prospect</div>
+    <div class="qz-title">🃏 Assemble ton prospect</div>
     <button class="cg-close" id="cgCloseBtn">✕ Fermer</button>
   </div>
-  <div class="cg-sub">
-    Choisissez une carte dans chacune des 4 catégories du système pétrolier pour composer votre prospect.
-    Certaines combinaisons se renforcent, d'autres se contredisent. Une fois les 4 cartes choisies, lancez le forage virtuel.
-  </div>
+  <div class="qz-progress" style="max-width:720px;"><i id="cgBar"></i></div>
+  <div class="cg-sub" id="cgSub"></div>
   <div class="cg-cats" id="cgCats"></div>
   <div class="cg-actions">
     <button class="study-btn" id="cgDrillBtn" disabled>⛏ Forer ce prospect</button>
@@ -11564,6 +11562,8 @@ function _doStartGame(){
   function cgRenderHand(){
     cgSelected = {};
     cgHand = cgPickHand();
+    document.getElementById('cgSub').innerHTML = tip('cg-intro', TR('Une carte par catégorie, puis forez le prospect.','One card per category, then drill the prospect.'), TR('Choisissez une carte dans chacune des 4 catégories du système pétrolier pour composer votre prospect. Certaines combinaisons se renforcent, d\'autres se contredisent. Une fois les 4 cartes choisies, lancez le forage virtuel.','Pick one card in each of the 4 petroleum system categories to build your prospect. Some combinations reinforce each other, others contradict. Once the 4 cards are chosen, launch the virtual drilling.'));
+    document.getElementById('cgBar').style.width = '0%';
     const el = document.getElementById('cgCats');
     el.innerHTML = Object.entries(cgHand).map(([cat, cards])=>`
       <div>
@@ -11582,10 +11582,10 @@ function _doStartGame(){
         el.querySelectorAll(`.cg-card[data-cat="${cat}"]`).forEach(c2=>c2.classList.remove('sel'));
         cardEl.classList.add('sel');
         cgSelected[cat] = cardEl.dataset.id;
-        document.getElementById('cgDrillBtn').disabled = Object.keys(cgSelected).length < 4;
+        document.getElementById('cgDrillBtn').disabled = Object.keys(cgSelected).length < 4; document.getElementById('cgBar').style.width = (Object.keys(cgSelected).length*25) + '%';
       });
     });
-    document.getElementById('cgResult').classList.remove('show');
+    document.getElementById('cgResult').classList.remove('show', 'ok', 'ko');
     document.getElementById('cgDrillBtn').disabled = true;
     cgUpdateStreak();
   }
@@ -11634,8 +11634,7 @@ function _doStartGame(){
     cgUpdateStreak();
 
     const el = document.getElementById('cgResult');
-    el.innerHTML = `
-      <div class="cg-score-row" style="flex-wrap:wrap;">
+    const cgDetail = `      <div class="cg-score-row" style="flex-wrap:wrap;">
         ${['piege','reservoir','couverture','charge'].map(k=>`<span>${CG_CAT_LABEL[k]} : <b style="color:${k===weakest?'var(--red)':'var(--text)'}">${Math.round(fct[k]*100)} %</b></span>`).join('')}
       </div>
       <div class="cg-score-row" style="flex-wrap:wrap;">
@@ -11644,14 +11643,15 @@ function _doStartGame(){
       </div>
       <div style="margin-bottom:6px;color:var(--muted);">${TR(`Maillon faible : `,`Weak link: `)}<b>${CG_CAT_LABEL[weakest].toLowerCase()}</b>${TR(`. Le modèle du jeu pondère le plus faible des quatre facteurs (60 % du score) : une simple moyenne des cartes aurait donné `,`. The game model weights the weakest of the four factors (60 % of the score): a simple average of the cards would have given `)}${Math.round(linear*100)} %.</div>
       ${triggered.length ? triggered.map(t=>`<div style="margin-bottom:4px;">${bonus>=0&&t.bonus>0?'✓':'⚠'} ${t.label}</div>`).join('') : TR('<div style="color:var(--muted);">Aucune synergie particulière entre vos cartes.</div>','<div style="color:var(--muted);">No particular synergy between your cards.</div>')}
-      <div style="margin-top:10px;font-size:13px;color:${success?'var(--green)':'var(--red)'};font-weight:bold;">
-        ${success ? TR('✓ Forage productif !','✓ Productive well!') : TR('✗ Puits sec.','✗ Dry hole.')}
-      </div>
-      <div style="margin-top:4px;color:var(--muted);">
+`;
+    el.innerHTML = `<div style="font-size:17px;font-weight:700;color:${success?'var(--green)':'var(--red)'};">${success ? TR('✓ Forage productif !','✓ Productive well!') : TR('✗ Puits sec.','✗ Dry hole.')}</div>
+      <div style="margin:4px 0 8px;color:var(--muted);">${TR(`Probabilité du système : `,`System probability: `)}<b style="color:var(--text);">${Math.round(prob*100)} %</b> · ${TR(`maillon faible : `,`weak link: `)}<b style="color:var(--text);">${CG_CAT_LABEL[weakest].toLowerCase()}</b></div>
+      ${tip('cg-det', TR('Détail du calcul et synergies','Calculation detail and synergies'), cgDetail)}
+      <div style="margin-top:8px;color:var(--muted);">
         ${success ? TR('La combinaison choisie était cohérente : le tirage a confirmé un prospect viable.','The chosen combination was coherent: the draw confirmed a viable prospect.')
                    : TR('Même avec une bonne probabilité, le risque géologique reste un tirage : un bon prospect peut échouer, exactement comme dans le moteur principal.','Even with a good probability, geological risk remains a draw: a good prospect can fail, exactly as in the main engine.')}
       </div>`;
-    el.classList.add('show');
+    el.classList.add('show', success ? 'ok' : 'ko');
   }
 
   document.getElementById('cardGameOpenBtn').addEventListener('click', ()=>{

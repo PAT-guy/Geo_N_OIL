@@ -32,6 +32,15 @@ const { chromium } = require('playwright'); const path = require('path');
     ok(G.open && G.bar && G.chip && G.tip && G.visibleLen <= 120, w+' variogramme : barre, puce, question courte dépliable ('+G.visibleLen+' caractères)');
     ok(!G.scrollX && G.tapH >= 40 && G.actH >= 44, w+' variogramme : pas de débordement, cibles tactiles (min '+Math.round(G.tapH)+', bouton '+Math.round(G.actH)+')');
     ok(G.result && G.barEnd==='100%', w+' variogramme : bilan commun et barre à 100 %');
+    const C = await pg.evaluate(async()=>{ const o = {}; const wait = ms=>new Promise(r=>setTimeout(r,ms)); document.getElementById('gsGameModal').classList.remove('open'); document.getElementById('cardGameOpenBtn').click(); await wait(300);
+      const m = document.getElementById('cardGameModal'); o.open = m.classList.contains('open'); o.bar = document.getElementById('cgBar').style.width; o.tip = !!m.querySelector('#cgSub .tip-b'); o.visibleLen = (m.querySelector('#cgSub .tip-s')||{textContent:''}).textContent.length;
+      o.scrollX = document.documentElement.scrollWidth > innerWidth + 1 || m.scrollWidth > m.clientWidth + 1;
+      const cats = [...new Set([...m.querySelectorAll('.cg-card')].map(c=>c.dataset.cat))]; cats.forEach(c=>m.querySelector('.cg-card[data-cat="'+c+'"]').click()); o.barFull = document.getElementById('cgBar').style.width; o.drillH = document.getElementById('cgDrillBtn').getBoundingClientRect().height;
+      document.getElementById('cgDrillBtn').click(); await wait(100); const rs = document.getElementById('cgResult'); o.res = rs.classList.contains('show') && (rs.classList.contains('ok') || rs.classList.contains('ko')); o.resTip = !!rs.querySelector('.tip-b'); o.resLen = rs.querySelector('.tip-s') ? rs.querySelector('.tip-s').textContent.length : 0; return o; });
+    console.log(w, 'cartes', JSON.stringify(C));
+    ok(C.open && C.tip && C.visibleLen <= 120 && C.bar==='0%' && C.barFull==='100%', w+' cartes : intro courte dépliable ('+C.visibleLen+' caractères), barre 0 puis 100 % avec 4 cartes');
+    ok(!C.scrollX && C.drillH >= 44, w+' cartes : pas de débordement, bouton Forer >= 44 px ('+Math.round(C.drillH)+')');
+    ok(C.res && C.resTip, w+' cartes : résultat coloré avec le détail du calcul replié');
     await pg.close(); }
   ok(errs.length===0, 'aucune erreur JS '+errs.join('|'));
   await br.close(); console.log(ko?'ECHECS: '+ko:'TOUT OK'); process.exit(ko?1:0); })();
