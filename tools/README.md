@@ -1191,3 +1191,29 @@ Accueil simple uniquement. Bassin : une ligne « Bassin ▾ » soulignée (DOM :
 
 ## V5.166 : Hydrogène et hélium devient le socle
 Sous les quatre strates, un séparateur « Autres parcours, hors échelle de difficulté » (`.q-sep`, dans la grille mais pas un `.q-mode`) puis Hydrogène et hélium en bande ardoise (mélange de `--c-s2` et `--ink`) au contact rectiligne (discordance) et au figuré cristallin (obliques et croix). Mode TP devient une simple ligne sans fond. Le forage pointillé peut maintenant descendre jusqu'au socle ; il reste masqué pour le Mode TP. Les identifiants et les attributs `data-mode` sont inchangés.
+
+## V5.167 : accueil plus fluide, phrase de profondeur retirée
+La phrase « Plus la strate est profonde, plus la partie est difficile » est supprimée (Grande exploration est plus grande et plus longue, Senior a le budget le plus serré : la profondeur ne dit pas la difficulté). Le séparateur devient « Autres parcours ». Entrée en cascade (`homeUp`), transitions sur `.q-mode`, liens et bouton Démarrer, défilement doux, rythme vertical unifié. Tout le mouvement est sous `prefers-reduced-motion: no-preference`.
+
+## V5.168 : curseur coupe / étude dans la grande coupe
+Quand le volet « Options du bloc » est ouvert dans la vue agrandie (ordinateur, 700 px et plus), une ligne « Coupe ◂▸ Étude » avec un curseur (`#bvdWidth`) règle la largeur du volet, de 300 px à 70 % de la fenêtre (900 px au plus). Le volet et les marges de la vue suivent la variable CSS `--bvd-w` ; la coupe est redessinée dans la place restante par `bvRender()` (déjà conçue pour s'étirer sans trahir la géologie), avec 90 ms de délai pendant le glissement. La valeur est gardée en `sessionStorage` (session seulement). Absent sur téléphone, où le volet recouvre la vue. Test : `curseur_coupe`. Limite : la coupe est réduite, pas recadrée ; l'échelle verticale reste celle de la fenêtre. Le log de forage en Grande exploration n'a pas pu être reproduit (16 blocs forés sur les 4 provinces l'affichent tous).
+
+## V5.169 : seules les coupes tirées restent sur la carte
+`labDrawSecLine` ne garde plus que les coupes dont tous les blocs du profil ont leur sismique 2D (`getProfileBlocks`), plus la coupe affichée en ce moment, pour qu'on voie ce qu'on trace. Une coupe tracée mais pas tirée disparaît dès qu'une autre devient la coupe courante ; elle reste dans `G.sectionsHistory` et reparaît avec « rouvrir » ou une fois sa sismique faite. Test : `traits_sismique`. `coupes_boutons` tire maintenant la sismique de chaque coupe tracée, car son ancien énoncé comptait sur des coupes non tirées. Limite : une coupe dont la sismique n'est faite que sur une partie des blocs (zones achetées) est traitée comme non tirée.
+
+## V5.170 : « Voir le catalogue » toujours proposé
+La carte « Données des voisins » d'un bloc hors zone n'offrait que « Voir la zone X sur la carte ». Elle ajoute maintenant « Voir le catalogue ». En Découverte, la carte reste absente (règles allégées, comportement d'origine). Test : `catalogue_bouton`.
+
+## V5.171 : coupe entre forages (ligne brisée)
+Le bouton « Coupe entre forages » de la barre de carte relie 2 à 6 forages (puits ou puits secs) par le chemin le plus court (tous les ordres sont essayés, ordre canonique : plus petit identifiant en A). Au-delà de 6, on garde les 6 plus proches du bloc choisi, sinon du centre. `G.sectionPath` porte la liste des blocs (A, points, B) quand la coupe est brisée, `null` pour une coupe droite ; `secRemember(a,b,path)` et `secReopen(a,b,path)` le posent, donc toute coupe droite tracée ensuite le réinitialise. `getProfileBlocks(a,b,path)` projette chaque tronçon, garde pour chaque bloc le tronçon le plus proche et place les blocs par distance cumulée normalisée : la coupe, la sismique 2D et l'historique suivent sans autre changement. La carte dessine un tronçon par segment avec un point à chaque sommet ; la coupe repère les points intermédiaires par un pointillé et leurs coordonnées. Test : `coupe_forages`.
+Limites assumées : la distance reste non à l'échelle comme pour les coupes droites ; la ligne brisée mélange des directions, donc une faille ou un pendage vus de biais se lisent mal et la coupe n'est pas une vraie corrélation de puits. Un bloc proche de deux tronçons n'est compté qu'une fois. Les modes Découverte et Bac à sable ne sont pas traités à part.
+
+## V5.172 : Rock-Eval par roche-mère
+Quand la colonne contient plusieurs roches-mères (système inférieur, Permien), la Rock-Eval renvoie `layers` : une ligne TOC et HI par couche, affichée sous la mesure principale. Les champs `toc`, `hi`, `tmax` restent ceux de la couche principale (la frac et les questions en dépendent).
+
+## V5.173 : rose du nord dans le modèle 3D
+La vue 3D (Modèle 3D et Volume par couches) affiche une rose des vents en haut à droite. La flèche N suit la rotation et l'inclinaison de la vue, avec la convention de la carte : nord en haut, y croissant vers le sud. `draw3d` et `drawVol` sont des enveloppes qui appellent `draw3dBase` et `drawVolBase` puis `drawNorth`.
+
+## V5.174 : 3D enrichie et carte d'épaisseur
+Modèle 3D : éclairage de Lambert (lumière nord-ouest, pente calculée sur la hauteur exagérée), courbes de niveau posées sur la surface, mâts de puits (vert producteur, rouge sec), repères de coordonnées sur le pourtour, échelle de 100 m et valeur du relief amplifié.
+Onglet « Épaisseur » (`drawIso`, `isoGrid`, `isoLegend`, `tools/tests/isopaque.js`) : épaisseur d'une couche = toit de la couche suivante moins son toit, d'après `volModel`. Couche au choix (réservoir par défaut), courbes d'isopaques, valeur dans chaque case. Hachuré : colonne qui ne vient ni d'un puits ni d'une sismique 2D (référence ou extrapolation), car la sismique 3D ne cale que le toit du réservoir.
