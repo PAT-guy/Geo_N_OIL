@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.142</title>
+<title>GeoExplorer V5.143</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -6124,10 +6124,12 @@ function triggerAccident(w, type){
     w.status = 'blowout';
     w.blowoutMonthsLeft = 2 + Math.floor(ra()*3);
     addLog(TR(`💥 BLOWOUT : puits (${b.x},${b.y}) ! Fermeture ${w.blowoutMonthsLeft} mois. Amende env. : ${formatM(fine)}.`,`💥 BLOWOUT: well (${b.x},${b.y})! Shut in for ${w.blowoutMonthsLeft} months. Fine approx.: ${formatM(fine)}.`), 'bad');
+    teamVoice('event', { type:'blowout', b, months:w.blowoutMonthsLeft, fine });
     showGameAlert('💥', TR('ÉRUPTION INCONTRÔLÉE','UNCONTROLLED BLOWOUT'), `${TR(`${TR(`Puits (`,`Well (`)}`,`Well (`)}${b.x},${b.y}${TR(`${TR(`) : fermé `,`): shut in for `)}`,`): shut in for `)}${w.blowoutMonthsLeft}${TR(`${TR(` mois, sans production. Amende : `,` months, no production. Fine: `)}`,` months, no production. Fine: `)}<b>${formatM(fine)}</b>${TR(`${TR(`. Les coûts fixes continuent.`,`. Fixed costs continue.`)}`,`. Fixed costs continue.`)}`);
   } else if(type==='greve'){
     G.strikeMonthsLeft = 2;
     addLog(TR(`🪧 Grève : production arrêtée 2 mois. Les coûts fixes continuent.`,`🪧 Strike: production stopped for 2 months. Fixed costs continue.`), 'bad');
+    teamVoice('event', { type:'strike' });
     showGameAlert('🪧', TR('GRÈVE','STRIKE'), TR(`La production de tous les puits est arrêtée pendant 2 mois. Les coûts fixes continuent d'être payés.`,`Production from all wells is stopped for 2 months. Fixed costs are still paid.`));
   } else {
     const fine = 50000 + ra()*200000;
@@ -6342,7 +6344,7 @@ function renderFinancePanel(){
       const econ = wellEconomics(w);
       html += `<div style="border:1px solid var(--line);background:var(--panel);padding:8px 10px;margin-bottom:6px;font-size:12.5px;">
         <div style="display:flex;justify-content:space-between;align-items:center;">
-          <b>${TR(`${TR(`Bloc (`,`Block (`)}`,`Block (`)}${b.x},${b.y})${b.isOffshore?' 🌊':''}</b>
+          <b>${TR(`${TR(`Bloc (`,`Block (`)}`,`Block (`)}${b.x},${b.y})${b.isOffshore?' 🌊':''}</b> <span style="color:var(--muted);">${fieldNameOf(b)}</span>
           <button class="cg-close" style="padding:2px 8px;" onclick="confirmCloseWell(${b.id})">${TR(`${TR(`🔧 Fermer`,`🔧 Close`)}`,`🔧 Close`)}</button>
         </div>
         <div style="color:var(--muted);margin-top:3px;">
@@ -6572,8 +6574,8 @@ function stepPrice(){
     else if(ev.kind==='shock'){ shock += ev.size; if(Math.abs(ev.size)>10) addLog(TR(`⚠ Choc de marché : cours ${ev.size>0?'en hausse':'en baisse'} brutale.`,`⚠ Market shock: sudden ${ev.size>0?'rise':'drop'} in price.`),'ev'); }
     else if(ev.kind==='embargo'){ shock += ev.size; G.priceTrendTarget = 0.08; addLog(TR('🛢 Embargo : le brut s\'envole, la tendance reste haussière plusieurs mois.','🛢 Embargo: crude soars, the trend stays upward for several months.'),'ev'); }
     else if(ev.kind==='recession'){ shock -= ev.size; G.priceTrendTarget = -0.08; addLog(TR('📉 Récession : la demande s\'effondre, le brut plonge et la tendance reste baissière plusieurs mois.','📉 Recession: demand collapses, crude plunges and the trend stays downward for several months.'),'ev'); }
-    else if(ev.kind==='storm'){ G.stormMonthsLeft = ev.dur; addLog(TR(`🌀 Tempête : les plateformes en mer s'arrêtent ${ev.dur} mois (charges fixes maintenues).`,`🌀 Storm: offshore platforms shut down for ${ev.dur} months (fixed costs continue).`),'bad'); }
-    else if(ev.kind==='tax'){ G.taxMonthsLeft = ev.dur; addLog(TR(`🏛 Taxe exceptionnelle sur la production : revenus réduits de ${Math.round(TAX_RATE*100)} % pendant ${ev.dur} mois.`,`🏛 Extraordinary tax on production: revenue cut by ${Math.round(TAX_RATE*100)} % for ${ev.dur} months.`),'bad'); }
+    else if(ev.kind==='storm'){ G.stormMonthsLeft = ev.dur; addLog(TR(`🌀 Tempête : les plateformes en mer s'arrêtent ${ev.dur} mois (charges fixes maintenues).`,`🌀 Storm: offshore platforms shut down for ${ev.dur} months (fixed costs continue).`),'bad'); teamVoice('event', { type:'storm', dur:ev.dur }); }
+    else if(ev.kind==='tax'){ G.taxMonthsLeft = ev.dur; addLog(TR(`🏛 Taxe exceptionnelle sur la production : revenus réduits de ${Math.round(TAX_RATE*100)} % pendant ${ev.dur} mois.`,`🏛 Extraordinary tax on production: revenue cut by ${Math.round(TAX_RATE*100)} % for ${ev.dur} months.`),'bad'); teamVoice('event', { type:'tax', dur:ev.dur }); }
     return false;
   });
   G.priceTrend = (G.priceTrend||0)*.9 + G.priceTrendTarget*.1;
@@ -9857,6 +9859,7 @@ function renderSection(){
 const tipEl=document.getElementById('tip');
 function showTip(b,e){
   let h=`<div class="tt">${TR(`Bloc (`,`Block (`)}${b.x},${b.y})${b.isOffshore?' 🌊':''}</div>`;
+  if(b.well) h+=`<div class="tr"><span class="tl">${TR('Champ','Field')}</span><span>${fieldNameOf(b)}</span></div>`;
   if(b.well) h+=`<div class="tr"><span class="tl">Statut</span><span style="color:var(--green);">${TR(`Puits actif ⛽`,`Active well ⛽`)}</span></div>`;
   else if(b.dryHole) h+=`<div class="tr"><span class="tl">Statut</span><span style="color:var(--red);">${TR(`Puits sec ✗`,`Dry hole ✗`)}</span></div>`;
   else if(b.estimate?.prob!==undefined) h+=`<div class="tr"><span class="tl">Prob.</span><span>${(b.estimate.prob*100).toFixed(0)}% ±${(b.estimate.probErr*100).toFixed(0)}%</span></div>`;
@@ -10478,6 +10481,19 @@ function teamVoice(kind, o){
     } else if(o.key==='seismic3d' && b.estimate && b.estimate.prob!==undefined){
       const pc = Math.round(b.estimate.prob*100);
       teamSay('geo', `Je lis ${pc} % sur ${pos}. C'est une estimation, pas une promesse : ${pc>=35?'assez pour que je plaide pour forer.':'je ne forerais pas sans une raison de plus.'}`, `I read ${pc}% on ${pos}. It is an estimate, not a promise: ${pc>=35?'enough for me to argue for drilling.':'I would not drill without one more reason.'}`);
+    }
+  } else if(kind==='event'){
+    if(o.type==='blowout'){
+      const d = Math.round(o.b.topOfReservoir);
+      teamSay('rig', `Vanne de sécurité fermée, le puits est tenu. Il reste fermé ${o.months} mois et l'amende tourne autour de ${formatM(o.fine)}. Un puits à ${d} m demande une boue et un tubage à la hauteur : le programme de forage est fait pour ça.`, `Safety valve closed, the well is held. It stays shut for ${o.months} months and the fine is around ${formatM(o.fine)}. A well at ${d} m needs mud and casing to match: the drilling programme exists for that.`);
+    } else if(o.type==='strike'){
+      const fixed = G.wells.reduce((t,w)=>{ try{ return t + (w.status==='producing' ? wellEconomics(w).fixedOp : 0); }catch(e){ return t; } }, 0);
+      teamSay('fin', `Deux mois sans vente. Les frais fixes de vos puits continuent : environ ${formatM(fixed)} par mois. Si vous devez vous retenir de forer, c'est le moment.`, `Two months without sales. Your wells' fixed costs keep running: about ${formatM(fixed)} a month. If you need to hold back on drilling, now is the time.`);
+    } else if(o.type==='storm'){
+      const off = G.wells.filter(w=>blocks[w.blockId] && blocks[w.blockId].isOffshore).length;
+      if(off) teamSay('rig', `Plateformes évacuées : ${off} puits en mer à l'arrêt ${o.dur} mois. Personne ne monte sur le pont tant que la houle tient.`, `Platforms evacuated: ${off} offshore wells shut in for ${o.dur} months. Nobody goes on deck while the swell holds.`);
+    } else if(o.type==='tax'){
+      teamSay('fin', `Ce n'est pas un incident, c'est un impôt : ${Math.round(TAX_RATE*100)} % de revenus en moins pendant ${o.dur} mois. Je ne forerais pas un puits marginal sur ces mois-là.`, `This is not an incident, it is a tax: ${Math.round(TAX_RATE*100)}% less revenue for ${o.dur} months. I would not drill a marginal well in those months.`);
     }
   } else if(kind==='drill'){
     const unit = b.isGas ? 'Mcf' : TR('barils','barrels');

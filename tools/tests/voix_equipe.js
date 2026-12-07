@@ -15,6 +15,10 @@ const { chromium } = require('playwright'); const path = require('path');
     // puits sec par la géologie : la cause citée correspond au facteur limitant
     const Z = blocks.find(q=>q.x===2&&q.y===2); teamVoice('drill', { b:Z, geoOk:false, techOk:true, limiting:'couverture', tooDeep:false, isFrac:false }); o.dry = voices().filter(x=>/Inès/.test(x) && /couverture a fui/.test(x) && /\(2, 2\)/.test(x));
     teamVoice('drill', { b:Z, geoOk:true, techOk:false, limiting:'piège', tooDeep:true, isFrac:false }); o.deep = voices().filter(x=>/Marc/.test(x) && /pas fait pour cette profondeur/.test(x));
+    // V5.143 : événements existants (accident, grève, tempête, taxe) : l'équipe réagit avec les vrais chiffres
+    G.wells.push({ blockId:Z.id, production:1000, status:'producing', method:'vertical', month:5, monthsActive:3, isGas:false, offshore:false });
+    teamVoice('event', { type:'blowout', b:Z, months:3, fine:640000 }); teamVoice('event', { type:'strike' }); teamVoice('event', { type:'storm', dur:2 }); teamVoice('event', { type:'tax', dur:6 });
+    o.blow = voices().filter(x=>/Marc/.test(x) && /Vanne de sécurité/.test(x) && /3 mois/.test(x)).length; o.strike = voices().filter(x=>/Hélène/.test(x) && /Deux mois sans vente/.test(x)).length; o.storm = voices().filter(x=>/plateformes évacuées|Plateformes évacuées/.test(x)).length; o.tax = voices().filter(x=>/c'est un impôt/.test(x) && /6 mois/.test(x)).length;
     return o; });
   console.log(JSON.stringify(R));
   ok(R.grav.length===1 && R.grav[0].includes(R.best), 'gravimétrie : Inès cite le bloc le mieux placé '+R.best);
@@ -22,4 +26,6 @@ const { chromium } = require('playwright'); const path = require('path');
   ok(R.low===1 && R.low2===2 && R.lowAgain===3, 'budget : Hélène parle sous le quart, puis sous 12 %, puis de nouveau après remontée ('+R.low+','+R.low2+','+R.lowAgain+')');
   ok(R.dry.length===1, 'puits sec par couverture : Inès nomme la couverture');
   ok(R.deep.length===1, 'matériel trop faible : Marc parle de la profondeur');
+  ok(R.blow===1 && R.strike===1 && R.tax===1, 'accident, grève et taxe : une réplique chacun avec les vrais chiffres');
+  ok(R.storm===0, 'tempête sans puits en mer : personne ne parle');
   ok(errs.length===0, 'aucune erreur JS '+errs.join('|')); await br.close(); console.log(ko?'ECHECS: '+ko:'TOUT OK'); process.exit(ko?1:0); })();

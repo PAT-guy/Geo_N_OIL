@@ -1082,3 +1082,7 @@ Texte courant justifié avec césure automatique (la langue de la page suit le c
 ## V5.142 : chronique de fin de partie
 
 `chronique_campagne` : le bilan s'ouvre sur un court récit bâti sur les faits de la partie (hors Découverte et TP) : durée et décompte des puits, première découverte (champ, mois, débit), meilleur puits, puits sec le plus cher et pari le plus risqué sur le papier, facteur géologique qui a le plus coûté, point bas du budget s'il est passé sous 30 % du départ. La clôture est dite par l'équipe selon le résultat (faillite : Hélène ; aucun échec : Marc ; mélange : Inès, qui désigne le facteur dominant ; aucune découverte : Inès). Aucune phrase sans donnée derrière.
+
+## V5.143 : l'équipe réagit aux événements, le champ a un nom partout
+
+Accident de forage (Marc : vanne fermée, durée, amende, lien avec le programme de forage), grève (Hélène : frais fixes réels par mois), tempête (Marc, seulement s'il y a des puits en mer) et taxe exceptionnelle (Hélène : pourcentage et durée) donnent maintenant une réplique avec les chiffres du jeu. Le nom du champ figure aussi dans la bulle de la carte et dans la liste des puits actifs. Les événements humains nouveaux (partenaire qui se retire, foreur blessé) ne sont pas ajoutés : ils demanderaient une mécanique de partenariat que le jeu n'a pas, et une réplique sans conséquence serait du décor.
