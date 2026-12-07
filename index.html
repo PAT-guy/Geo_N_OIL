@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.161</title>
+<title>GeoExplorer V5.162</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -501,6 +501,11 @@ html.phone-mode .study-btn-compact{padding:8px 10px !important; min-height:36px 
 .tg button.sel{border-color:var(--ink);background:var(--ink);color:var(--on-ink);z-index:1;position:relative;}
 .start-btn{width:100%;padding:15px;background:var(--ink);border:none;color:var(--on-ink);font-family:var(--sans);font-size:15px;cursor:pointer;margin-top:20px;font-weight:600;border-radius:10px;}
 .start-btn:hover{opacity:.9;}
+/* V5.162 : fond de l'accueil, coupe géologique à plat (strates, anticlinal, accumulation, faille), aux couleurs du jeu. */
+#menu::before{content:"";position:fixed;left:0;right:0;bottom:0;height:min(46vh,380px);z-index:-1;pointer-events:none;opacity:.55;background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1200 420%22 preserveAspectRatio=%22xMidYMax slice%22%3E%3Cg stroke=%22%23A8996A%22 stroke-width=%221.2%22 stroke-linejoin=%22round%22%3E%0A%3Cpath d=%22M0 120 C250 90 420 40 600 38 C780 40 950 100 1200 130 L1200 420 L0 420Z%22 fill=%22%23E9DFC4%22/%3E%0A%3Cpath d=%22M0 175 C250 145 420 95 600 93 C780 95 950 155 1200 185 L1200 420 L0 420Z%22 fill=%22%23DCC79C%22/%3E%0A%3Cpath d=%22M0 235 C250 205 420 160 600 158 C780 160 950 215 1200 245 L1200 420 L0 420Z%22 fill=%22%23C9A96A%22/%3E%0A%3Cpath d=%22M0 300 C250 275 420 235 600 233 C780 235 950 285 1200 312 L1200 420 L0 420Z%22 fill=%22%23B6CCD9%22/%3E%0A%3Cpath d=%22M0 360 C250 340 420 310 600 308 C780 310 950 350 1200 372 L1200 420 L0 420Z%22 fill=%22%239DB8CB%22/%3E%3C/g%3E%0A%3Cpath d=%22M520 160 C560 150 640 150 690 162 C650 176 570 176 520 160Z%22 fill=%22%23D59B66%22 stroke=%22%238F4D15%22 stroke-width=%221.2%22/%3E%0A%3Cpath d=%22M830 40 L930 420%22 stroke=%22%235C5238%22 stroke-width=%221.5%22 stroke-dasharray=%227 5%22 fill=%22none%22/%3E%0A%3Cg fill=%22none%22 stroke=%22%231C170E%22 stroke-width=%222%22%3E%3Cpath d=%22M598 38 L598 -20 M586 38 L598 8 L610 38 M590 24 L606 24%22/%3E%3C/g%3E%3C/svg%3E") center bottom/cover no-repeat;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 38%);mask-image:linear-gradient(to bottom,transparent 0,#000 38%);}
+html[data-theme="dark"] #menu::before{opacity:.28;filter:brightness(.55);}
+@media (prefers-reduced-motion:no-preference){#menu::before{animation:menuBgIn .9s ease-out both;}}
+@keyframes menuBgIn{from{opacity:0;transform:translateY(14px);}}
 #menu.hidden{display:none;}
 /* Le bouton DÉMARRER reste visible en bas de l'accueil sur toutes les tailles d'écran (il passait sous le pli sur ordinateur depuis la V4.22). */
 #menu .menu-card #startBtn{position:sticky; bottom:12px; z-index:4; box-shadow:0 6px 18px rgba(0,0,0,.18);}
