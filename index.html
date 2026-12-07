@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.154</title>
+<title>GeoExplorer V5.155</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -4940,13 +4940,19 @@ const rigTight = () => clamp((((G.svcPrice ?? G.price) || 80) - 85)/45, 0, 1);
 const rigWaitMax = () => Math.ceil(rigTight()*3);
 const rigWaitFor = (blockId) => rigWaitMax() ? Math.min(rigWaitMax(), Math.floor(rigTight()*3 + SR('rig', `${blockId}|${G.month}`)())) : 0;
 // Farm-out : un partenaire prend une part du puits. Il paie sa part du coût avec une prime de 10 % (accès au prospect) et touche la même part des revenus nets. Il supporte aussi sa part d'un puits sec. Il demande au moins une sismique 2D sur le bloc.
-const FARM_PREMIUM = 1.1, FARM_SHARES = [0.25, 0.5];
-const farmEligible = b => !G.simple && !b.well && !b.dryHole && b.studyLevel>=2 && !G.drilling.some(d=>d.blockId===b.id);
-function farmSet(blockId, share){ const b = blocks[blockId]; if(!b || !farmEligible(b)) return; b.farm = share>0 ? { share } : null; renderStudiesPanel(b); if(typeof updateDrillSummary==='function') updateDrillSummary(b.id); }
+const FARM_PREMIUM = 1.0, FARM_SHARES = [0.25, 0.5];   // V5.155 : prime ramenée à 1,0 (le partenaire paie exactement sa part)
+// V5.155 : appétit du partenaire selon la probabilité estimée du bloc (ce que vous voyez aussi) : sous 12 % il refuse, sous 25 % il ne prend que 25 %, au-delà jusqu'à 50 %. Un seul farm-out à la fois (choisi ou en cours de forage).
+const farmMax = b => { const p = (b.estimate && b.estimate.prob) || 0; return p < 0.12 ? 0 : p < 0.25 ? 0.25 : 0.5; };
+const farmBusy = b => blocks.some(o=>o.id!==b.id && ((o.farm && !o.well && !o.dryHole) || G.drilling.some(d=>d.blockId===o.id && d.farm)));
+const farmEligible = b => !G.simple && !b.well && !b.dryHole && b.studyLevel>=2 && !G.drilling.some(d=>d.blockId===b.id) && !farmBusy(b);
+function farmSet(blockId, share){ const b = blocks[blockId]; if(!b || !farmEligible(b) || share > farmMax(b)) return; b.farm = share>0 ? { share } : null; renderStudiesPanel(b); if(typeof updateDrillSummary==='function') updateDrillSummary(b.id); }
 function farmCardHtml(b){
+  if(!G.simple && !b.well && !b.dryHole && b.studyLevel>=2 && !G.drilling.some(d=>d.blockId===b.id) && farmBusy(b)) return `<div class="study-card"><div class="sc-name">${TR('🤝 Farm-out','🤝 Farm-out')}</div><div class="sc-desc">${TR('Un seul farm-out à la fois : un autre bloc a déjà un partenaire en cours de négociation ou de forage.','One farm-out at a time: another block already has a partner being negotiated or drilling.')}</div></div>`;
   if(!farmEligible(b)) return '';
+  const fm = farmMax(b);
+  if(!fm) return `<div class="study-card"><div class="sc-name">${TR('🤝 Farm-out','🤝 Farm-out')}</div><div class="sc-desc">${TR('Aucun partenaire : la probabilité estimée de ce bloc est trop faible (moins de 12 %).','No partner: this block\'s estimated probability is too low (under 12 %).')}</div></div>`;
   const cur = b.farm ? b.farm.share : 0, btn = sh => `<button class="study-btn study-btn-compact" style="${cur===sh?'outline:2px solid var(--amber);':''}" onclick="farmSet(${b.id},${sh})">${sh ? Math.round(sh*100)+' %' : TR('Seul','Alone')}</button>`;
-  return `<div class="study-card"><div class="sc-name">${TR('🤝 Farm-out','🤝 Farm-out')}${cur ? `<span class="done-badge">${Math.round(cur*100)} %</span>` : ''}</div><div class="sc-desc">${TR(`Un partenaire prend une part du puits : il paie sa part du coût de forage avec une prime de ${Math.round((FARM_PREMIUM-1)*100)} % (même si le puits est sec) et touche la même part des revenus nets. Vous gardez l'exploitation. Utile sur un prospect incertain, coûteux si le puits réussit.`,`A partner takes a share of the well: it pays its share of the drilling cost with a ${Math.round((FARM_PREMIUM-1)*100)} % premium (even if the well is dry) and receives the same share of net revenue. You keep the operatorship. Useful on an uncertain prospect, costly if the well succeeds.`)}</div><div style="display:flex;gap:6px;flex-wrap:wrap;">${btn(0)}${FARM_SHARES.map(btn).join('')}</div></div>`;
+  return `<div class="study-card"><div class="sc-name">${TR('🤝 Farm-out','🤝 Farm-out')}${cur ? `<span class="done-badge">${Math.round(cur*100)} %</span>` : ''}</div><div class="sc-desc">${TR(`Un partenaire prend une part du puits : il paie sa part du coût de forage (même si le puits est sec) et touche la même part des revenus nets. Vous gardez l'exploitation. Utile sur un prospect incertain, coûteux si le puits réussit.`,`A partner takes a share of the well: it pays its share of the drilling cost (even if the well is dry) and receives the same share of net revenue. You keep the operatorship. Useful on an uncertain prospect, costly if the well succeeds.`)}</div><div style="display:flex;gap:6px;flex-wrap:wrap;">${btn(0)}${FARM_SHARES.filter(x=>x<=fm).map(btn).join('')}</div>${fm<0.5 ? `<div class="sc-desc">${TR('Probabilité estimée sous 25 % : le partenaire ne prend que 25 %.','Estimated probability under 25 %: the partner only takes 25 %.')}</div>` : ''}</div>`;
 }
 function drillBlock(blockId, method, equip, est, prog){
   const b = blocks[blockId];
