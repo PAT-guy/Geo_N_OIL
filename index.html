@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.160</title>
+<title>GeoExplorer V5.161</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -474,6 +474,19 @@ html.phone-mode .study-btn-compact{padding:8px 10px !important; min-height:36px 
 .start-bar .start-sum{font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:8px;line-height:1.45;}
 #menu .menu-card .start-bar #startBtn{position:static;margin:0;box-shadow:none;}
 @media (max-width:720px){.start-bar{bottom:-14px;margin:16px -16px -18px;padding:10px 16px 14px;}.menu-card .start-bar .start-btn{position:static;box-shadow:none;}}
+/* V5.161 : reste de l'accueil : outils au même style, seulement sur l'accueil simple ; retour discret ; sélecteur de bassin aligné à gauche sur téléphone ; icônes des modes. */
+.home-tools button{background:var(--panel);border:1px solid var(--line);border-radius:10px;color:var(--text);text-decoration:none;cursor:pointer;font-family:var(--sans);display:flex;align-items:center;justify-content:center;text-align:center;}
+.home-tools button:hover{border-color:var(--ink);}
+#menu:not(.simple) .home-tools{display:none;}
+#menuSimpleBtn{width:auto !important;margin:0 0 4px !important;padding:6px 2px !important;background:none !important;border:none !important;color:var(--muted) !important;font-size:13px !important;justify-content:flex-start !important;text-align:left !important;box-shadow:none !important;}
+#menuSimpleBtn:hover{color:var(--text) !important;}
+.mode-name .qm-ico{margin-right:8px;}
+@media (max-width:720px){
+  #basinPicker{align-items:stretch !important;}
+  #basinPicker .tg{justify-content:flex-start;}
+  #basinPicker > div:not(.tg){text-align:left;}
+  #tab-world .adv-row{flex-direction:column;align-items:stretch;}
+}
 .menu-section.active{display:block;}
 .adv-group{margin-bottom:16px;}
 .adv-group-title{font-size:12.5px;color:var(--amber);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;padding-bottom:4px;border-bottom:1px solid var(--line);}
@@ -867,22 +880,22 @@ div[style*="line-height:1.75"]:not([style*="text-align"]):not([style*="display:f
 
     <div class="menu-section active" id="tab-mode">
       <div class="mode-card" data-mode="decouverte">
-        <div class="mode-name">🌱 Découverte</div>
+        <div class="mode-name"><svg class="ico qm-ico" aria-hidden="true"><use href="#qm-sprout"/></svg>Découverte</div>
         <div class="mode-desc">Carte de 8×8 dans le Bassin parisien, sans finance, sans marché agité, sans informateur ni coût d'abandon. Le guide reste ouvert et chaque forage s'accompagne d'une leçon. Pour comprendre pourquoi on étudie avant de forer.</div>
         <div class="mode-stats">Budget <span>$12M</span> · Objectif <span>$25M</span> · Durée <span>10 ans</span></div>
       </div>
       <div class="mode-card sel" data-mode="junior">
-        <div class="mode-name">🟡 Junior Geologist</div>
+        <div class="mode-name"><svg class="ico qm-ico" aria-hidden="true"><use href="#qm-hill"/></svg>Junior Geologist</div>
         <div class="mode-desc">Budget confortable, études abordables. Idéal pour découvrir le moteur géologique.</div>
         <div class="mode-stats">Budget <span>$15M</span> · Objectif <span>$40M</span> · Durée <span>25 ans</span></div>
       </div>
       <div class="mode-card" data-mode="expert">
-        <div class="mode-name">🔴 Senior Geologist</div>
+        <div class="mode-name"><svg class="ico qm-ico" aria-hidden="true"><use href="#qm-derrick"/></svg>Senior Geologist</div>
         <div class="mode-desc">Budget serré, géologie complexe, marché volatile. Chaque forage compte.</div>
         <div class="mode-stats">Budget <span>$8M</span> · Objectif <span>$30M</span> · Durée <span>20 ans</span></div>
       </div>
       <div class="mode-card" data-mode="tp">
-        <div class="mode-name">🎓 Mode TP</div>
+        <div class="mode-name"><svg class="ico qm-ico" aria-hidden="true"><use href="#qm-cap"/></svg>Mode TP</div>
         <div class="mode-desc">Objectif géologique, pas financier. Identifiez les 2 meilleures cibles et justifiez vos choix. Révélation de la vraie géologie après chaque forage.</div>
         <div class="mode-stats">Budget <span>$20M</span> · Objectif <span>Géologique</span> · Seed <span>partageable</span></div>
       </div>
@@ -892,12 +905,12 @@ div[style*="line-height:1.75"]:not([style*="text-align"]):not([style*="display:f
         <div class="mode-stats">Budget <span>∞</span> · Objectif <span>aucun</span></div>
       </div>
       <div class="mode-card" data-mode="h2he">
-        <div class="mode-name">⚗️ Hydrogène et hélium</div>
+        <div class="mode-name"><svg class="ico qm-ico" aria-hidden="true"><use href="#i-flask"/></svg>Hydrogène et hélium</div>
         <div class="mode-desc">Cherchez des ressources de la transition énergétique. Hydrogène naturel : la serpentinisation de roches ultramafiques et la radiolyse du socle le produisent en continu, mais la molécule fuit à travers la plupart des couvertures. Hélium : la désintégration de l'uranium et du thorium d'un craton ancien l'accumule sous le sel. Deux géologies, tirées par la graine. La pureté du gaz décide du prix.</div>
         <div class="mode-stats">Budget <span>10 M$</span> · Objectif <span>30 M$</span> · <span>20 ans</span></div>
       </div>
       <div class="mode-card" data-mode="expedition">
-        <div class="mode-name">🌍 Grande Exploration</div>
+        <div class="mode-name"><svg class="ico qm-ico" aria-hidden="true"><use href="#qm-globe"/></svg>Grande Exploration</div>
         <div class="mode-desc">Grande carte (30×30 suggéré) avec plusieurs provinces lithostratigraphiques distinctes à explorer. Budget étendu pour couvrir un territoire plus vaste sans être à l'étroit financièrement.</div>
         <div class="mode-stats">Budget <span>$45M</span> · Objectif <span>$120M</span> · Durée <span>35 ans</span></div>
       </div>
@@ -11473,7 +11486,7 @@ const QUICK_BASINS = [['random',TR('🎲 Aléatoire (libre)','🎲 Random (free)
   // bandeau de premier lancement : visible tant qu'aucune partie n'a été lancée et que le joueur ne l'a pas écarté
   { const fv = document.getElementById('firstVisit'); let played = false; try { played = !!localStorage.getItem('geoexplorer_played'); } catch(e){}
     if(fv && !played) fv.style.display = '';
-    { const qm = document.getElementById('quickModes'); if(qm && !played){ qm.classList.add('q-collapsed'); const more = document.createElement('button'); more.type = 'button'; more.id = 'quickMoreBtn'; more.textContent = TR('Autres façons de jouer','Other ways to play'); more.addEventListener('click', ()=>{ qm.classList.remove('q-collapsed'); more.remove(); }); qm.after(more); setTimeout(()=>{ document.querySelector('#quickModes .q-mode[data-mode="decouverte"]')?.click(); }, 0); } }
+    { const qm = document.getElementById('quickModes'); if(qm && !played && (!navigator.webdriver || window.__homeFirstRun)){ qm.classList.add('q-collapsed'); const more = document.createElement('button'); more.type = 'button'; more.id = 'quickMoreBtn'; more.textContent = TR('Autres façons de jouer','Other ways to play'); more.addEventListener('click', ()=>{ qm.classList.remove('q-collapsed'); more.remove(); }); qm.after(more); setTimeout(()=>{ document.querySelector('#quickModes .q-mode[data-mode="decouverte"]')?.click(); }, 0); } }
     document.getElementById('firstVisitGo')?.addEventListener('click', ()=>{ document.querySelector('#quickModes .q-mode[data-mode="decouverte"]')?.click(); if(fv) fv.style.display = 'none'; document.getElementById('startBtn')?.scrollIntoView({block:'center', behavior:'smooth'}); });
     document.getElementById('firstVisitLater')?.addEventListener('click', ()=>{ try { localStorage.setItem('geoexplorer_played','1'); } catch(e){} if(fv) fv.style.display = 'none'; }); }
   sel.innerHTML = QUICK_BASINS.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');

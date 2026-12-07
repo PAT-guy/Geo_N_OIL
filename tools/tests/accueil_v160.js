@@ -2,7 +2,7 @@
 const { chromium } = require('playwright'); const path = require('path');
 (async()=>{ const br = await chromium.launch(); let ko = 0; const ok = (c,m)=>{ if(!c){ ko++; console.log('ECHEC', m); } else console.log('ok', m); }; const errs = [];
   const mk = async played => { const pg = await br.newPage({ viewport:{ width:420, height:800 } }); pg.on('pageerror', e=>errs.push(e.message));
-    await pg.addInitScript(p=>{ try{ localStorage.setItem('geoexplorer_tutorialSeen','1'); if(p) localStorage.setItem('geoexplorer_played','1'); }catch(e){} }, played);
+    await pg.addInitScript(p=>{ window.__homeFirstRun = true; try{ localStorage.setItem('geoexplorer_tutorialSeen','1'); if(p) localStorage.setItem('geoexplorer_played','1'); }catch(e){} }, played);
     await pg.goto('file://'+path.resolve(__dirname,'../../index.html')); await pg.waitForTimeout(600); return pg; };
   const info = () => { const q = [...document.querySelectorAll('#quickModes .q-mode')]; const vis = e => getComputedStyle(e).display !== 'none';
     const bar = document.querySelector('.start-bar'), r = bar.getBoundingClientRect(), bg = getComputedStyle(bar).backgroundColor;
