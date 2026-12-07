@@ -1,6 +1,6 @@
 name: Tests
 
-# La suite de tools/tests tourne sur chaque pull request et sur main (environ 9 minutes) : un échec bloque la fusion avant qu'une régression n'arrive sur le jeu publié.
+# La suite de tools/tests tourne sur chaque pull request et sur main (environ 25 minutes pour 197 tests, le délai maximal du job est de 45) : un échec bloque la fusion avant qu'une régression n'arrive sur le jeu publié.
 on:
   pull_request:
     branches: [ main ]
