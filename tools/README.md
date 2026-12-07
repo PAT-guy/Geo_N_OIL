@@ -1112,3 +1112,9 @@ Failles dans l'animation (ajout V5.145) : les failles franchies entre deux blocs
 Vue retenue : la coupe sur téléphone, où la légende des lithologies occupait un écran entier sous le dessin et où les étiquettes H2, H3... se superposaient aux graduations de profondeur. Changements, sans toucher à la palette : (1) la légende devient un ruban de couleurs résumant la colonne (« 11 lithologies · voir le détail ») qui s'ouvre sur une grille de deux colonnes, nom au-dessus, rôle et âge en petit dessous ; ouverte par défaut sur grand écran, repliée sur téléphone, l'état est mémorisé pendant la partie (`SEC_LEG_OPEN`) ; (2) les repères d'horizons passent à l'intérieur du tracé, en gras, avec un halo de la couleur du fond, et ne gênent plus l'axe de profondeur. Le détail n'est pas perdu : tout reste à un tap.
 
 Test : `node tools/tests/coupe_design.js`.
+
+## V5.147 : design du reste (Bloc, Études, étiquettes de la coupe, âges de l'animation)
+
+(1) Sur téléphone (moins de 480 px) les cartes étroites (Bloc, Études, interprétation de la coupe) repassent à gauche : la justification y laissait des trous de plusieurs mots. (2) Études : une étude verrouillée (« Nécessite… ») devient une ligne compacte à bordure pointillée avec un cadenas, sans description ni coût ; ce qui est disponible garde sa carte complète. (3) Étiquettes du dessin de la coupe : `secShortName` retire les mots de liaison et garde des mots entiers (« Sables argiles » et non « Sables et arg. »). (4) Animation : âges (« Miocène · 5,3 à 23 Ma ») cités dans le texte pour la roche-mère, le réservoir et la couverture ; failles de moins de 25 m de marche au réservoir non dessinées ; trait de faille borné à la pile de couches.
+
+Test : `node tools/tests/design_v147.js`.
