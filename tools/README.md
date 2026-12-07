@@ -1094,3 +1094,11 @@ Dans les bassins en compression (avant-pays 50 %, Aquitaine 25 %, Permien 20 %, 
 Limite assumée : le modèle est une colonne verticale par bloc. Un vrai chevauchement qui répète des couches sur une même verticale n'est pas représenté ; ce qui existe est le pli de propagation de faille et le rejet inverse apparent. Les amplitudes sont des réglages de jeu.
 
 Test : `node tools/tests/faille_inverse.js`.
+
+## V5.145 : animation de formation du champ
+
+Sur la coupe, un bloc productif du profil propose « 🎞 Rejouer la formation ». La fenêtre rejoue en 22 s, en cinq temps, les vraies couches du profil A→B : dépôt (du socle vers la surface), enfouissement (la roche-mère s'enfonce, thermomètre en degrés), maturation (halo orange dans la fenêtre à huile, rouge au-delà de 150 °C), mise en place de la structure (interpolation entre des toits plats et la géométrie réelle) puis migration (particules de la roche-mère vers le haut de la structure) et piégeage (poche verte pour l'huile, rouge pour le gaz). Lecture, pause, curseur de temps, vitesses ×0,5, ×1, ×2.
+
+La scène est une fonction pure du temps (`fmRender(t)`, état dans `fmState`, colonnes dans `fmColumn`), donc testable et parcourable au curseur. Limites assumées, rappelées dans la fenêtre : pas de compaction, structure formée avant la charge (c'est la condition d'un piège, pas toujours l'ordre réel), failles et sel non animés, âges absents (les couches du jeu n'en portent pas), poche dessinée sur la base de la fermeture du bloc du puits. La rétrospective utilise les données vraies : elle n'est offerte qu'après la découverte.
+
+Test : `node tools/tests/formation_champ.js`.
