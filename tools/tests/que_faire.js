@@ -1,0 +1,24 @@
+// V5.157 : « Que faire ? » dans Géologie : une recommandation par bloc, selon les études faites, la probabilité estimée et le forage en cours. Ne regarde jamais la vraie géologie.
+const { chromium } = require('playwright'); const path = require('path');
+(async()=>{ const br = await chromium.launch(); let ko = 0; const ok = (c,m)=>{ if(!c){ ko++; console.log('ECHEC', m); } else console.log('ok', m); }; const errs = [];
+  const pg = await br.newPage({ viewport:{ width:430, height:900 } }); pg.on('pageerror', e=>errs.push(e.message));
+  await pg.addInitScript(()=>{ try{ localStorage.setItem('geoexplorer_tutorialSeen','1'); localStorage.setItem('geoexplorer_played','1'); }catch(e){} });
+  await pg.goto('file://'+path.resolve(__dirname,'../../index.html')); await pg.waitForTimeout(500);
+  const R = await pg.evaluate(async()=>{ const wait = ms=>new Promise(r=>setTimeout(r,ms)); const o = {}; const txt = b => { const d = document.createElement('div'); d.innerHTML = whatNextHtml(b); return d.textContent; };
+    document.getElementById('geoSeed').value='4'; menuConfig.mode='expert'; menuConfig.basinType='paris'; menuConfig.seed='4'; menuConfig.gridSize=12; labOptLaunch(); await wait(300); setSpeed(0);
+    const b = blocks.find(x=>!x.isOffshore); o.t0 = txt(b); o.panel = false; onBlockClick(b.id); o.panel = /Que faire/.test(document.getElementById('geoContent').innerHTML);
+    performStudy(null,'gravity'); o.t1 = txt(b);
+    b.studyLevel = 2; b.estimate = { ...(b.estimate||{}), prob:0.3 }; o.t2 = txt(b);
+    b.studies.push({ type:'seismic3d', cost:0, result:{}, month:1 }); o.t3 = txt(b);
+    b.estimate = { ...b.estimate, prob:0.18 }; o.t4 = txt(b); b.estimate = { ...b.estimate, prob:0.06 }; o.t5 = txt(b);
+    b.estimate = { ...b.estimate, prob:0.4 }; o.t6 = txt(b);
+    G.budget = 5e7; drillBlock(b.id,'vertical','standard',null,null); o.t7 = txt(b);
+    const other = blocks.find(x=>x.id!==b.id); G.simple = true; o.simple = txt(other) === ''; G.simple = false;
+    const b2 = blocks.find(x=>x.id!==b.id && !x.isOffshore); b2.dryHole = true; o.t8 = txt(b2); b2.dryHole = false; b2.well = { status:'producing' }; o.t9 = txt(b2); b2.well = null; return o; });
+  console.log(JSON.stringify(R));
+  ok(/gravimétrie/i.test(R.t0), 'sans étude : gravimétrie régionale'); ok(R.panel, 'la carte s\'affiche dans Géologie');
+  ok(/Sismique 2D/.test(R.t1), 'gravimétrie faite : sismique 2D'); ok(/Sismique 3D avant de forer/.test(R.t2), 'niveau 2 et 30 % : sismique 3D');
+  ok(/Forer seulement avec un partenaire/.test(R.t4), '3D faite, 18 % : forer avec partenaire'); ok(/Laisser ce bloc/.test(R.t5), '3D faite, 6 % : laisser');
+  ok(/Planifier le forage/.test(R.t6), '3D faite, 40 % : planifier le forage'); ok(/Attendre le forage/.test(R.t7), 'forage en cours : attendre');
+  ok(R.simple, 'mode Découverte : rien'); ok(/Tourner la page/.test(R.t8), 'puits sec : tourner la page'); ok(/Laisser produire/.test(R.t9), 'puits productif : surveiller');
+  ok(errs.length===0, 'aucune erreur JS '+errs.join('|')); await br.close(); console.log(ko?'ECHECS: '+ko:'TOUT OK'); process.exit(ko?1:0); })();

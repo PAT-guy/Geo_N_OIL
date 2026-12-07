@@ -1150,3 +1150,44 @@ Appareils : `rigTight()` = (cours des services − 85)/45 borné à [0 ; 1] ; 0 
 ## V5.155 : farm-out rééquilibré
 
 Le farm-out de V5.154 était trop généreux (coût net de 45 % pour 50 % des revenus : meilleur que forer seul dès que probabilité × valeur restait sous 110 % du coût, et partenaire sans discernement). Corrections : prime ramenée à 1,0 (le partenaire paie exactement sa part) ; appétit selon la probabilité estimée du bloc (`farmMax` : refus sous 12 %, 25 % au plus sous 25 %, 50 % au-delà) ; un seul farm-out à la fois (`farmBusy` : un autre bloc choisi ou en forage avec partenaire). Effet : le farm-out reste un outil de réduction du risque, il coûte de l'espérance au lieu d'en gagner. Test : `farm_out_appareils.js` étendu.
+
+## V5.156 : réglages après la série V5.151 à V5.155
+
+- Géologue de sonde : plancher de `wsgEffect` relevé de ×0,6 à ×0,85 (un mauvais suivi ne coûte plus bien plus que de ne pas jouer) ; plafond ×1,15 inchangé. Textes mis à jour (« Pas encore branché » devenu « Appliqué à un forage réel »). Test `geologue_sonde.js` ajusté.
+- Farm-out : les investissements d'EOR, de CO2, d'injection de gaz et de maintenance sont payés au prorata de la part détenue (`w.wi`). Les barils différés relâchés par l'infrastructure restent à 100 % (limite).
+- Carte régionale : troisième dimension, la profondeur du toit du réservoir en trois classes (tercile de la carte, un tirage sur dix glisse), qui informe même quand la maturité est uniforme. Test `carte_regionale.js` ajusté (champ `dep`).
+
+## V5.157 : « Que faire ? » dans Géologie
+
+`whatNextHtml(b)` : une recommandation et sa raison, sous le titre du bloc. Elle suit le chemin gravimétrie, sismique 2D, sismique 3D (si probabilité estimée de 20 % ou plus), puis selon la probabilité estimée : moins de 12 % laisser le bloc, 12 à 25 % forer avec un partenaire, au-delà planifier le forage. Forage en cours : attendre, avec le bouton « Suivre ce forage ». Puits productif : surveiller ; puits sec : tourner la page. N'utilise que ce que le joueur sait (études, estimation) et jamais la vraie géologie. Absent en mode Découverte. Seuils de jeu, pas des règles de l'industrie. Test : `que_faire.js`.
+
+## V5.158 : première partie allégée
+
+À la toute première partie d'un appareil (pas de `geoexplorer_played` avant le lancement, `window.__firstRun` puis `G.firstRun`), les onglets Coupe et Gisements restent masqués : Coupe apparaît après la première étude, Gisements au premier forage (ou si l'onglet est ouvert par une action). Un message du journal annonce quand chacun apparaîtra et quand il apparaît. `applyFirstRunTabs()` est appelée par `updateHud()`. Les parties suivantes montrent tous les onglets, et aucune règle du jeu ne change. Test : `premiere_partie.js`. Les 58 anciens tests qui ne posent pas le drapeau « déjà joué » ont été relancés pour vérifier qu'aucun ne cherche un onglet masqué.
+
+## V5.159 : le sel ferme le piège de flanc
+
+Sur l'anneau de flanc d'un dôme de sel (0,4 à 1,1 rayon, déjà utilisé pour le piège), le sel imperméable ferme le piège latéralement : `sealFactor = sealFactor0 + (0,95 − sealFactor0) × 0,3 × min(1, anneau/0,5)`. Aucun tirage aléatoire de plus. Étanchéité moyenne sur 6 cartes gulf_coast : 0,572 sur le flanc contre 0,52 loin du sel. Réglage de jeu : en vrai, le sel peut aussi fracturer la couverture près de la crête, non modélisé. Test : `sel_flanc.js`. Les empreintes des bassins à sel sont redéfinies dans un commit suivant, après la suite complète.
+
+## V5.160 : accueil redessiné
+
+Icônes au trait (symboles SVG `qm-*`, même palette, pas de pixel art) à la place des emojis des six niveaux ; cartes de niveau de hauteur égale, description tronquée à 4 lignes avec le texte complet en infobulle ; barre de démarrage pleine (`.start-bar` avec résumé `#startSum`, collée au bas de l'écran, le résumé en ligne `#quickSummary` est masqué mais toujours alimenté) ; reprise des sauvegardes en tête de carte (`.home-resume`) ; outils (importer, retour, bibliothèque, tutoriel, défi du jour) en grille (`.home-tools`) sans emoji ; premier lancement : seule la Découverte est affichée et présélectionnée, avec « Autres façons de jouer » pour déplier les six niveaux, boutons du bandeau « Première visite » restylés. Les identifiants et classes utilisés par les tests sont conservés. Test : `accueil_v160.js`.
+
+## V5.161 : reste de l'accueil
+
+Outils de l'accueil (import, retour, bibliothèque, tutoriel, défi du jour) au même style de bouton et visibles seulement sur l'accueil simple ; bouton « Accueil simple » compact mais bordé (le test accueil_allege exige un vrai bouton) ; sélecteur de bassin aligné à gauche et rangées empilées sur téléphone (onglet Monde) ; icônes au trait dans l'onglet Mode. Le repli du premier lancement (V5.160) est désactivé dans un navigateur piloté par script (`navigator.webdriver`), sauf si `window.__homeFirstRun` est posé : 17 anciens tests lançaient une première partie sans le drapeau « déjà joué » et butaient sur les niveaux masqués. Non traité : les 18 emojis des cartes de mini-jeux, qui restent leur identité visuelle.
+
+## V5.162 : fond de coupe géologique sur l'accueil
+Le fond de `#menu` est un pseudo-élément `::before` fixe, en dessous du contenu (z-index -1, sans clic), avec une coupe SVG à plat intégrée en data-URI : cinq strates aux couleurs du jeu, anticlinal, accumulation en crête, faille en pointillés. Fondu vers le haut par un masque, atténué en thème sombre, apparition animée désactivée si le visiteur réduit les animations. Pas de test dédié : aucun comportement, seulement de l'habillage, couvert par `accueil_v160` et `accueil_allege` qui vérifient que le contenu reste cliquable.
+
+## V5.163 : niveaux en strates
+Les quatre niveaux (Découverte, Junior, Senior, Grande exploration) sont des bandes empilées aux couleurs des strates, jointes par une pente (`clip-path`) : plus c'est profond, plus c'est difficile. Hydrogène/hélium et Mode TP restent des cartes à part, car ce ne sont pas des paliers de difficulté. Les profondeurs affichées (0, 800, 2 000, 4 000 m) sont décoratives, sans lien avec un paramètre du jeu. Sur téléphone : bandes compactes, description masquée sauf sur la bande choisie (elle reste en infobulle). Le DOM est inchangé, donc les tests qui cliquent sur `.q-mode[data-mode]` passent tels quels (accueil_v160, accueil_allege, anglais_reste, premiere_partie, coupe_grande_actions, hydrogene_helium, mode_decouverte).
+
+## V5.164 : accueil sans cadre, coupe en anticlinal
+En accueil simple (`#menu.simple`), la carte centrale perd fond, bordure et ombre. Les quatre niveaux sont des strates pleine largeur (`100vw`, gouttières calculées par `--cw` et `--g`). Tous les contacts dessinent la même voûte (`clip-path` à 21 points, crête au centre, 20 px de flèche) et chaque strate porte un figuré : points (sable), briques (calcaire), traits (argile), croix (marne). Les profondeurs affichées en V5.163 sont retirées. Les outils du bas (Défi du jour, etc.) deviennent des liens soulignés de 40 px de haut : le test `accueil_allege` ne réclame plus de bordure sur « Défi du jour », seulement une zone tactile de 40 px. Limite : l'accueil complet (Personnaliser) garde sa carte encadrée.
+
+## V5.165 : le reste de l'accueil dans la coupe
+Accueil simple uniquement. Bassin : une ligne « Bassin ▾ » soulignée (DOM : `.q-basin-row` autour du libellé et du `select`). Mini-jeux et Personnaliser : liens soulignés de 40 px, la description des mini-jeux reste dans le DOM mais masquée. « Première visite ? » : bandeau encre avec pointe qui désigne la strate Découverte, déplacé juste au-dessus des strates, mêmes identifiants et gestionnaires. Barre Démarrer : bande encre pleine largeur, bouton rouille. Forage pointillé : pseudo-élément `#menu.simple::after` dont la position vient de `--dx`, `--dt`, `--dh`, calculées par `homeDrillUpdate()` (logo jusqu'au contact haut de la strate choisie, recalcul au clic, au redimensionnement et à l'observation de la carte). Sur ordinateur, chaque strate passe en deux colonnes (texte à gauche, chiffres à droite) pour que la ligne passe dans la gouttière centrale. Sur téléphone le forage est masqué, faute de place. Les tests `accueil_allege` n'exigent plus un bouton Mini-jeux mis en avant ni une bordure sur Personnaliser, seulement 40 px de zone tactile.
+
+## V5.166 : Hydrogène et hélium devient le socle
+Sous les quatre strates, un séparateur « Autres parcours, hors échelle de difficulté » (`.q-sep`, dans la grille mais pas un `.q-mode`) puis Hydrogène et hélium en bande ardoise (mélange de `--c-s2` et `--ink`) au contact rectiligne (discordance) et au figuré cristallin (obliques et croix). Mode TP devient une simple ligne sans fond. Le forage pointillé peut maintenant descendre jusqu'au socle ; il reste masqué pour le Mode TP. Les identifiants et les attributs `data-mode` sont inchangés.

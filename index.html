@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.155</title>
+<title>GeoExplorer V5.166</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -448,6 +448,68 @@ html.phone-mode .study-btn-compact{padding:8px 10px !important; min-height:36px 
 .q-train button i.rec{color:var(--green);}
 .q-sum{font-family:var(--mono);font-size:12.5px;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:9px 11px;margin:12px 0 4px;line-height:1.5;}
 @media (max-width:720px){ .q-train button{padding:8px 10px;font-size:12.5px;} .q-modes{grid-template-columns:1fr 1fr;} .q-mode{grid-column:1/-1;} .q-mode{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:2px 10px;} .q-mode span{flex-basis:100%;} .q-mode i{margin-top:0;} .q-mode.sm{grid-column:auto;flex-direction:column;flex-wrap:nowrap;align-items:flex-start;gap:4px;} .q-mode.sm span{flex-basis:auto;} }
+/* V5.160 : accueil redessiné. Icônes au trait (même palette), cartes de niveau de hauteur égale, barre de démarrage pleine en bas, outils en grille, premier lancement réduit à un choix. */
+.qm-ico{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px;margin-right:7px;color:var(--amber);}
+.q-mode b{display:flex;align-items:center;}
+.q-modes{align-items:stretch;}
+.q-mode span:not(.qm-keep){display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;}
+.q-mode:hover{border-color:var(--line-strong);}
+.q-mode.sel .qm-ico{color:var(--ink);}
+#quickModes.q-collapsed .q-mode:not([data-mode="decouverte"]){display:none;}
+#quickModes.q-collapsed .q-mode[data-mode="decouverte"]{grid-column:1/-1;padding:16px;}
+#quickModes.q-collapsed .q-mode[data-mode="decouverte"] span{-webkit-line-clamp:unset;display:block;font-size:13.5px;}
+/* V5.163 : les quatre niveaux sont des strates empilées, plus c'est profond plus c'est difficile ; hydrogène/hélium et Mode TP restent des cartes à part (ce ne sont pas des paliers de difficulté). */
+#quickModes{grid-template-columns:1fr 1fr;gap:8px;}
+.q-depth-hint{font-size:12.5px;color:var(--muted);margin:-4px 0 10px;display:flex;justify-content:space-between;gap:8px;}
+.q-depth-hint em{font-style:normal;font-family:var(--mono);white-space:nowrap;}
+#quickModes .q-mode[data-mode="decouverte"],#quickModes .q-mode[data-mode="junior"],#quickModes .q-mode[data-mode="expert"],#quickModes .q-mode[data-mode="expedition"]{
+  grid-column:1/-1;position:relative;display:flex;flex-direction:column;gap:4px;border:0;border-radius:0;margin:0;padding:22px 84px 20px 16px;
+  clip-path:polygon(0 9px,100% 0,100% calc(100% - 9px),0 100%);}
+#quickModes .q-mode[data-mode="junior"],#quickModes .q-mode[data-mode="expert"],#quickModes .q-mode[data-mode="expedition"]{margin-top:-17px;}
+#quickModes .q-mode[data-mode="decouverte"]{background:var(--c-r0);}
+#quickModes .q-mode[data-mode="junior"]{background:var(--c-r1);}
+#quickModes .q-mode[data-mode="expert"]{background:var(--c-r2);}
+#quickModes .q-mode[data-mode="expedition"]{background:var(--c-s1);padding-bottom:26px;}
+#quickModes .q-mode.sel{box-shadow:inset 7px 0 0 var(--ink);}
+#quickModes .q-mode.sel b{text-decoration:underline;text-underline-offset:3px;}
+#quickModes .q-mode:focus-visible{outline:none;box-shadow:inset 0 0 0 3px var(--amber);}
+#quickModes .q-mode[data-mode="decouverte"]:hover,#quickModes .q-mode[data-mode="junior"]:hover,#quickModes .q-mode[data-mode="expert"]:hover,#quickModes .q-mode[data-mode="expedition"]:hover{filter:brightness(.97);}
+#quickModes .q-mode[data-mode="h2he"],#quickModes .q-mode[data-mode="tp"]{grid-column:auto;margin-top:8px;}
+@media (max-width:720px){
+  #quickModes .q-mode[data-mode="decouverte"],#quickModes .q-mode[data-mode="junior"],#quickModes .q-mode[data-mode="expert"],#quickModes .q-mode[data-mode="expedition"]{flex-direction:column;flex-wrap:nowrap;align-items:flex-start;gap:3px;padding:16px 64px 14px 14px;clip-path:polygon(0 5px,100% 0,100% calc(100% - 5px),0 100%);}
+  #quickModes .q-mode[data-mode="junior"],#quickModes .q-mode[data-mode="expert"],#quickModes .q-mode[data-mode="expedition"]{margin-top:-13px;}
+    #quickModes .q-mode[data-mode="decouverte"] > span,#quickModes .q-mode[data-mode="junior"] > span,#quickModes .q-mode[data-mode="expert"] > span,#quickModes .q-mode[data-mode="expedition"] > span{display:none;flex-basis:auto;}
+  #quickModes .q-mode.sel > span{display:-webkit-box;}
+  #quickModes.q-collapsed .q-mode[data-mode="decouverte"] > span{display:block;}
+}
+#quickMoreBtn{display:block;width:100%;margin:8px 0 0;padding:10px;background:none;border:1px dashed var(--line-strong);border-radius:10px;color:var(--muted);font-family:var(--sans);font-size:13px;cursor:pointer;}
+#quickMoreBtn:hover{border-color:var(--ink);color:var(--text);}
+#firstVisit{display:flex;flex-direction:column;}
+#firstVisit > div{display:flex;gap:8px;}
+#firstVisit .adv-reset{text-decoration:none !important;margin:0 !important;padding:10px 12px !important;border:1px solid var(--line-strong);border-radius:10px;background:var(--panel2);color:var(--text);font-size:13px;}
+#firstVisit #firstVisitGo{background:var(--ink);border-color:var(--ink);color:var(--on-ink);font-weight:600;}
+.home-resume{display:flex;flex-direction:column;gap:0;margin-bottom:14px;}
+.home-resume #continueSavedBtn,.home-resume #continueManualBtn{margin:0 0 6px;border-color:var(--ink);font-weight:600;}
+.home-tools{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:16px;}
+.home-tools .adv-reset{margin:0 !important;width:100% !important;padding:11px 10px !important;font-size:13px !important;text-decoration:none !important;}
+@media (max-width:420px){.home-tools{grid-template-columns:1fr;}}
+.start-bar{position:sticky;bottom:-20px;z-index:4;margin:18px -26px -26px;padding:12px 26px 16px;background:var(--panel2);border-top:1px solid var(--line);border-radius:0 0 14px 14px;}
+.q-sum#quickSummary{display:none;}
+.start-bar .start-sum{font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:8px;line-height:1.45;}
+#menu .menu-card .start-bar #startBtn{position:static;margin:0;box-shadow:none;}
+@media (max-width:720px){.start-bar{bottom:-14px;margin:16px -16px -18px;padding:10px 16px 14px;}.menu-card .start-bar .start-btn{position:static;box-shadow:none;}}
+/* V5.161 : reste de l'accueil : outils au même style, seulement sur l'accueil simple ; retour discret ; sélecteur de bassin aligné à gauche sur téléphone ; icônes des modes. */
+.home-tools button{background:var(--panel);border:1px solid var(--line);border-radius:10px;color:var(--text);text-decoration:none;cursor:pointer;font-family:var(--sans);display:flex;align-items:center;justify-content:center;text-align:center;}
+.home-tools button:hover{border-color:var(--ink);}
+#menu:not(.simple) .home-tools{display:none;}
+#menuSimpleBtn{width:auto !important;min-height:40px;margin:0 0 6px !important;padding:8px 14px !important;font-size:13px !important;justify-content:flex-start !important;text-align:left !important;}
+.mode-name .qm-ico{margin-right:8px;}
+@media (max-width:720px){
+  #basinPicker{align-items:stretch !important;}
+  #basinPicker .tg{justify-content:flex-start;}
+  #basinPicker > div:not(.tg){text-align:left;}
+  #tab-world .adv-row{flex-direction:column;align-items:stretch;}
+}
 .menu-section.active{display:block;}
 .adv-group{margin-bottom:16px;}
 .adv-group-title{font-size:12.5px;color:var(--amber);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;padding-bottom:4px;border-bottom:1px solid var(--line);}
@@ -463,6 +525,79 @@ html.phone-mode .study-btn-compact{padding:8px 10px !important; min-height:36px 
 .tg button.sel{border-color:var(--ink);background:var(--ink);color:var(--on-ink);z-index:1;position:relative;}
 .start-btn{width:100%;padding:15px;background:var(--ink);border:none;color:var(--on-ink);font-family:var(--sans);font-size:15px;cursor:pointer;margin-top:20px;font-weight:600;border-radius:10px;}
 .start-btn:hover{opacity:.9;}
+/* V5.162 : fond de l'accueil, coupe géologique à plat (strates, anticlinal, accumulation, faille), aux couleurs du jeu. */
+#menu::before{content:"";position:fixed;left:0;right:0;bottom:0;height:min(46vh,380px);z-index:-1;pointer-events:none;opacity:.55;background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 1200 420%22 preserveAspectRatio=%22xMidYMax slice%22%3E%3Cg stroke=%22%23A8996A%22 stroke-width=%221.2%22 stroke-linejoin=%22round%22%3E%0A%3Cpath d=%22M0 120 C250 90 420 40 600 38 C780 40 950 100 1200 130 L1200 420 L0 420Z%22 fill=%22%23E9DFC4%22/%3E%0A%3Cpath d=%22M0 175 C250 145 420 95 600 93 C780 95 950 155 1200 185 L1200 420 L0 420Z%22 fill=%22%23DCC79C%22/%3E%0A%3Cpath d=%22M0 235 C250 205 420 160 600 158 C780 160 950 215 1200 245 L1200 420 L0 420Z%22 fill=%22%23C9A96A%22/%3E%0A%3Cpath d=%22M0 300 C250 275 420 235 600 233 C780 235 950 285 1200 312 L1200 420 L0 420Z%22 fill=%22%23B6CCD9%22/%3E%0A%3Cpath d=%22M0 360 C250 340 420 310 600 308 C780 310 950 350 1200 372 L1200 420 L0 420Z%22 fill=%22%239DB8CB%22/%3E%3C/g%3E%0A%3Cpath d=%22M520 160 C560 150 640 150 690 162 C650 176 570 176 520 160Z%22 fill=%22%23D59B66%22 stroke=%22%238F4D15%22 stroke-width=%221.2%22/%3E%0A%3Cpath d=%22M830 40 L930 420%22 stroke=%22%235C5238%22 stroke-width=%221.5%22 stroke-dasharray=%227 5%22 fill=%22none%22/%3E%0A%3Cg fill=%22none%22 stroke=%22%231C170E%22 stroke-width=%222%22%3E%3Cpath d=%22M598 38 L598 -20 M586 38 L598 8 L610 38 M590 24 L606 24%22/%3E%3C/g%3E%3C/svg%3E") center bottom/cover no-repeat;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 38%);mask-image:linear-gradient(to bottom,transparent 0,#000 38%);}
+html[data-theme="dark"] #menu::before{opacity:.28;filter:brightness(.55);}
+@media (prefers-reduced-motion:no-preference){#menu::before{animation:menuBgIn .9s ease-out both;}}
+@keyframes menuBgIn{from{opacity:0;transform:translateY(14px);}}
+/* V5.164 : accueil sans cadre. La carte, ses bordures et son fond disparaissent : les niveaux sont des strates pleine largeur, le reste se pose directement sur la page. */
+#menu.simple{padding:20px 0 0;overflow-x:hidden;--cw:min(560px,calc(100vw - 36px));--g:calc((100vw - var(--cw))/2);}
+#menu.simple::before{display:none;}
+#menu.simple{align-items:center;}
+#menu.simple .menu-card{margin-left:auto;margin-right:auto;}
+#menu.simple .menu-card{background:none;border:0;border-radius:0;box-shadow:none;padding:0;width:var(--cw);max-width:none;}
+#menu.simple #firstVisit{border:0 !important;border-radius:0 !important;background:var(--panel) !important;}
+#menu.simple #quickModes{width:100vw;margin-left:calc(50% - 50vw);grid-template-columns:var(--g) 1fr 1fr var(--g);column-gap:0;row-gap:0;}
+#menu.simple #quickModes .q-mode[data-mode="decouverte"],#menu.simple #quickModes .q-mode[data-mode="junior"],#menu.simple #quickModes .q-mode[data-mode="expert"],#menu.simple #quickModes .q-mode[data-mode="expedition"]{padding-left:calc(var(--g) + 4px);padding-right:calc(var(--g) + 4px);}
+#menu.simple #quickModes .q-mode[data-mode="h2he"],#menu.simple #quickModes .q-mode[data-mode="tp"]{border:0;border-radius:0;background:var(--panel);margin-top:18px;}
+#menu.simple #quickModes .q-mode[data-mode="h2he"]{grid-column:2;margin-right:5px;}
+#menu.simple #quickModes .q-mode[data-mode="tp"]{grid-column:3;margin-left:5px;}
+#menu.simple #quickModes .q-mode[data-mode="h2he"].sel,#menu.simple #quickModes .q-mode[data-mode="tp"].sel{box-shadow:inset 0 -4px 0 var(--ink);}
+#menu.simple #quickModes.q-collapsed .q-mode[data-mode="decouverte"]{grid-column:1/-1;}
+#menu.simple .home-tools{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;margin-top:22px;}
+#menu.simple .home-tools button{background:none;border:0;border-radius:0;padding:6px 2px !important;width:auto !important;color:var(--muted);text-decoration:underline !important;text-underline-offset:3px;}
+#menu.simple .start-bar{position:sticky;bottom:0;width:100vw;margin:18px 0 0 calc(50% - 50vw);padding:14px var(--g) 18px;background:var(--bg);border:0;border-radius:0;box-shadow:0 -14px 16px -10px var(--bg);}
+/* V5.164 : coupe en anticlinal. Tous les contacts dessinent la même voûte (crête au centre), et chaque strate porte son figuré (sable, calcaire, argile, marne). */
+#menu.simple #quickModes .q-mode[data-mode="decouverte"]{clip-path:polygon(0% 20.0px,5% 16.2px,10% 12.8px,15% 9.8px,20% 7.2px,25% 5.0px,30% 3.2px,35% 1.8px,40% 0.8px,45% 0.2px,50% 0.0px,55% 0.2px,60% 0.8px,65% 1.8px,70% 3.2px,75% 5.0px,80% 7.2px,85% 9.8px,90% 12.8px,95% 16.2px,100% 20.0px,100% calc(100% - 20px + 20.0px),95% calc(100% - 20px + 16.2px),90% calc(100% - 20px + 12.8px),85% calc(100% - 20px + 9.8px),80% calc(100% - 20px + 7.2px),75% calc(100% - 20px + 5.0px),70% calc(100% - 20px + 3.2px),65% calc(100% - 20px + 1.8px),60% calc(100% - 20px + 0.8px),55% calc(100% - 20px + 0.2px),50% calc(100% - 20px + 0.0px),45% calc(100% - 20px + 0.2px),40% calc(100% - 20px + 0.8px),35% calc(100% - 20px + 1.8px),30% calc(100% - 20px + 3.2px),25% calc(100% - 20px + 5.0px),20% calc(100% - 20px + 7.2px),15% calc(100% - 20px + 9.8px),10% calc(100% - 20px + 12.8px),5% calc(100% - 20px + 16.2px),0% calc(100% - 20px + 20.0px));background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2224%22 height=%2224%22%3E%3Ccircle cx=%224%22 cy=%225%22 r=%221%22 fill=%22rgba%28120,96,50,.20%29%22/%3E%3Ccircle cx=%2214%22 cy=%2213%22 r=%221%22 fill=%22rgba%28120,96,50,.20%29%22/%3E%3Ccircle cx=%2221%22 cy=%224%22 r=%22.8%22 fill=%22rgba%28120,96,50,.20%29%22/%3E%3Ccircle cx=%229%22 cy=%2220%22 r=%22.8%22 fill=%22rgba%28120,96,50,.20%29%22/%3E%3C/svg%3E");}
+#menu.simple #quickModes .q-mode[data-mode="junior"]{clip-path:polygon(0% 20.0px,5% 16.2px,10% 12.8px,15% 9.8px,20% 7.2px,25% 5.0px,30% 3.2px,35% 1.8px,40% 0.8px,45% 0.2px,50% 0.0px,55% 0.2px,60% 0.8px,65% 1.8px,70% 3.2px,75% 5.0px,80% 7.2px,85% 9.8px,90% 12.8px,95% 16.2px,100% 20.0px,100% calc(100% - 20px + 20.0px),95% calc(100% - 20px + 16.2px),90% calc(100% - 20px + 12.8px),85% calc(100% - 20px + 9.8px),80% calc(100% - 20px + 7.2px),75% calc(100% - 20px + 5.0px),70% calc(100% - 20px + 3.2px),65% calc(100% - 20px + 1.8px),60% calc(100% - 20px + 0.8px),55% calc(100% - 20px + 0.2px),50% calc(100% - 20px + 0.0px),45% calc(100% - 20px + 0.2px),40% calc(100% - 20px + 0.8px),35% calc(100% - 20px + 1.8px),30% calc(100% - 20px + 3.2px),25% calc(100% - 20px + 5.0px),20% calc(100% - 20px + 7.2px),15% calc(100% - 20px + 9.8px),10% calc(100% - 20px + 12.8px),5% calc(100% - 20px + 16.2px),0% calc(100% - 20px + 20.0px));background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2224%22 height=%2224%22%3E%3Cpath d=%22M0 .5h24M0 12.5h24M6 0v12M18 12v12%22 stroke=%22rgba%28120,96,50,.20%29%22 stroke-width=%221%22 fill=%22none%22/%3E%3C/svg%3E");}
+#menu.simple #quickModes .q-mode[data-mode="expert"]{clip-path:polygon(0% 20.0px,5% 16.2px,10% 12.8px,15% 9.8px,20% 7.2px,25% 5.0px,30% 3.2px,35% 1.8px,40% 0.8px,45% 0.2px,50% 0.0px,55% 0.2px,60% 0.8px,65% 1.8px,70% 3.2px,75% 5.0px,80% 7.2px,85% 9.8px,90% 12.8px,95% 16.2px,100% 20.0px,100% calc(100% - 20px + 20.0px),95% calc(100% - 20px + 16.2px),90% calc(100% - 20px + 12.8px),85% calc(100% - 20px + 9.8px),80% calc(100% - 20px + 7.2px),75% calc(100% - 20px + 5.0px),70% calc(100% - 20px + 3.2px),65% calc(100% - 20px + 1.8px),60% calc(100% - 20px + 0.8px),55% calc(100% - 20px + 0.2px),50% calc(100% - 20px + 0.0px),45% calc(100% - 20px + 0.2px),40% calc(100% - 20px + 0.8px),35% calc(100% - 20px + 1.8px),30% calc(100% - 20px + 3.2px),25% calc(100% - 20px + 5.0px),20% calc(100% - 20px + 7.2px),15% calc(100% - 20px + 9.8px),10% calc(100% - 20px + 12.8px),5% calc(100% - 20px + 16.2px),0% calc(100% - 20px + 20.0px));background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2224%22 height=%2224%22%3E%3Cpath d=%22M0 5h24M0 12h24M0 19h24%22 stroke=%22rgba%28120,96,50,.20%29%22 stroke-width=%22.8%22 fill=%22none%22/%3E%3Cpath d=%22M3 8.5h6M14 15.5h7%22 stroke=%22rgba%28120,96,50,.20%29%22 stroke-width=%22.8%22/%3E%3C/svg%3E");}
+#menu.simple #quickModes .q-mode[data-mode="expedition"]{clip-path:polygon(0% 20.0px,5% 16.2px,10% 12.8px,15% 9.8px,20% 7.2px,25% 5.0px,30% 3.2px,35% 1.8px,40% 0.8px,45% 0.2px,50% 0.0px,55% 0.2px,60% 0.8px,65% 1.8px,70% 3.2px,75% 5.0px,80% 7.2px,85% 9.8px,90% 12.8px,95% 16.2px,100% 20.0px,100% calc(100% - 20px + 20.0px),95% calc(100% - 20px + 16.2px),90% calc(100% - 20px + 12.8px),85% calc(100% - 20px + 9.8px),80% calc(100% - 20px + 7.2px),75% calc(100% - 20px + 5.0px),70% calc(100% - 20px + 3.2px),65% calc(100% - 20px + 1.8px),60% calc(100% - 20px + 0.8px),55% calc(100% - 20px + 0.2px),50% calc(100% - 20px + 0.0px),45% calc(100% - 20px + 0.2px),40% calc(100% - 20px + 0.8px),35% calc(100% - 20px + 1.8px),30% calc(100% - 20px + 3.2px),25% calc(100% - 20px + 5.0px),20% calc(100% - 20px + 7.2px),15% calc(100% - 20px + 9.8px),10% calc(100% - 20px + 12.8px),5% calc(100% - 20px + 16.2px),0% calc(100% - 20px + 20.0px));background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2224%22 height=%2224%22%3E%3Cpath d=%22M3 8h4M5 6v4M15 18h4M17 16v4%22 stroke=%22rgba%28120,96,50,.20%29%22 stroke-width=%221%22 fill=%22none%22/%3E%3Cpath d=%22M0 12h24%22 stroke=%22rgba%28120,96,50,.20%29%22 stroke-width=%22.6%22 stroke-dasharray=%223 3%22/%3E%3C/svg%3E");}
+#menu.simple #quickModes .q-mode[data-mode="junior"],#menu.simple #quickModes .q-mode[data-mode="expert"],#menu.simple #quickModes .q-mode[data-mode="expedition"]{margin-top:-20px;}
+#menu.simple #quickModes .q-mode[data-mode="decouverte"],#menu.simple #quickModes .q-mode[data-mode="junior"],#menu.simple #quickModes .q-mode[data-mode="expert"],#menu.simple #quickModes .q-mode[data-mode="expedition"]{padding-top:20px;padding-bottom:30px;}
+@media (max-width:720px){#menu.simple #quickModes .q-mode[data-mode="junior"],#menu.simple #quickModes .q-mode[data-mode="expert"],#menu.simple #quickModes .q-mode[data-mode="expedition"]{margin-top:-20px;}}
+#menu.simple .home-tools button{min-height:40px;}
+/* V5.165 : le reste de l'accueil s'intègre à la coupe. Bassin en ligne, Mini-jeux et Personnaliser en liens discrets, « Première visite » en bandeau qui pointe la strate Découverte, forage pointillé du logo à la strate choisie, barre Démarrer au sol. */
+#menu.simple .q-lbl,#menu.simple .q-depth-hint{width:fit-content;background:var(--bg);position:relative;z-index:3;}
+#menu.simple .q-depth-hint{padding-right:8px;}
+#menu.simple .q-basin-row{display:flex;align-items:baseline;gap:12px;margin-top:22px;}
+#menu.simple .q-basin-row .q-lbl{margin:0;flex:none;}
+#menu.simple #quickBasin{flex:1;min-width:0;border:0;border-bottom:1px solid var(--line-strong);border-radius:0;background:transparent;padding:8px 22px 8px 2px;font-size:15px;}
+#menu.simple #quickMiniBtn,#menu.simple #menuCustomBtn{display:inline-flex;width:auto;min-height:40px;border:0;border-radius:0;background:none;padding:6px 2px;margin:10px 18px 0 0;color:var(--text);font-size:14px;text-decoration:underline;text-underline-offset:3px;}
+#menu.simple #quickMiniBtn .mini-ico{font-size:16px;}
+#menu.simple #quickMiniBtn .mini-txt{flex:none;}
+#menu.simple #quickMiniBtn .mini-txt b{font-size:14px;font-weight:500;}
+#menu.simple #quickMiniBtn .mini-txt>span{display:none;}
+#menu.simple #quickMiniBtn .mini-chip{padding:2px 8px;font-size:11.5px;}
+#menu.simple #quickMiniBtn+#menuCustomBtn{margin-top:10px;}
+#menu.simple #firstVisit{position:relative;z-index:3;flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:6px;margin-bottom:22px;padding:10px 14px !important;background:var(--ink) !important;color:var(--on-ink);font-size:13.5px;}
+#menu.simple #firstVisit::after{content:"";position:absolute;left:34px;bottom:-9px;border:9px solid transparent;border-bottom:0;border-top-color:var(--ink);}
+#menu.simple #firstVisit .fv-txt{flex:1 1 220px;}
+#menu.simple #firstVisit > div{flex:0 0 auto;margin:0 !important;gap:12px;align-items:center;}
+#menu.simple #firstVisit .adv-reset{min-height:40px;flex:none !important;border:0 !important;background:none !important;color:var(--on-ink) !important;text-decoration:underline !important;text-underline-offset:3px;padding:6px 4px !important;}
+#menu.simple #firstVisit #firstVisitGo{background:var(--on-ink) !important;color:var(--ink) !important;text-decoration:none !important;padding:6px 14px !important;font-weight:600;}
+#menu.simple .start-bar{background:var(--ink);color:var(--on-ink);margin-top:26px;padding-top:14px;box-shadow:none;}
+#menu.simple .start-bar .start-sum{color:var(--on-ink);opacity:.8;}
+#menu.simple .start-bar #startBtn{background:var(--amber);color:var(--on-ink);}
+#menu.simple::after{content:"";position:absolute;left:var(--dx,50%);top:var(--dt,0);height:var(--dh,0);width:12px;margin-left:-6px;z-index:2;pointer-events:none;background-image:radial-gradient(circle at 50% calc(100% - 5px),var(--amber) 5px,transparent 5.5px),repeating-linear-gradient(to bottom,var(--amber) 0 7px,transparent 7px 12px);background-size:100% 100%,2px 100%;background-position:0 0,50% 0;background-repeat:no-repeat;transition:height .25s ease-out;}
+@media (prefers-reduced-motion:reduce){#menu.simple::after{transition:none;}}
+@media (min-width:721px){
+  #menu.simple #quickModes .q-mode[data-mode="decouverte"],#menu.simple #quickModes .q-mode[data-mode="junior"],#menu.simple #quickModes .q-mode[data-mode="expert"],#menu.simple #quickModes .q-mode[data-mode="expedition"]{display:grid;grid-template-columns:1fr 1fr;column-gap:28px;row-gap:3px;align-content:start;}
+  #menu.simple #quickModes .q-mode > b{grid-column:1;}
+  #menu.simple #quickModes .q-mode > span{grid-column:1;}
+  #menu.simple #quickModes .q-mode > i{grid-column:2;grid-row:1 / span 2;justify-self:end;align-self:center;margin:0;font-size:13px;}
+}
+@media (max-width:720px){#menu.simple::after{display:none;}}
+/* V5.166 : Hydrogène et hélium devient le socle sous les strates (discordance, figuré cristallin) ; Mode TP, une ligne simple. */
+#menu.simple #quickModes .q-sep{grid-column:1/-1;padding:22px calc(var(--g) + 4px) 10px;font-family:var(--mono);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);}
+#menu.simple #quickModes .q-mode[data-mode="h2he"]{grid-column:1/-1;margin:0;position:relative;display:flex;flex-direction:column;gap:3px;border:0;border-radius:0;padding:30px calc(var(--g) + 4px) 24px;background-color:color-mix(in srgb,var(--c-s2) 82%,var(--ink));background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2214%22 height=%2214%22%3E%3Cpath d=%22M-2 16L16 -2M-2 9L9 -2M5 16L16 5%22 stroke=%22rgba%2828,23,14,.16%29%22 stroke-width=%221%22 fill=%22none%22/%3E%3Cpath d=%22M10.5 12.5h3M12 11v3%22 stroke=%22rgba%2828,23,14,.16%29%22 stroke-width=%221%22/%3E%3C/svg%3E");clip-path:polygon(0 20px,100% 0,100% 100%,0 100%);}
+#menu.simple #quickModes .q-mode[data-mode="h2he"] b,#menu.simple #quickModes .q-mode[data-mode="h2he"] b span,#menu.simple #quickModes .q-mode[data-mode="h2he"] > span{color:var(--text);}
+#menu.simple #quickModes .q-mode[data-mode="h2he"] > span{opacity:.88;}
+#menu.simple #quickModes .q-mode[data-mode="tp"]{grid-column:1/-1;margin:14px 0 0;background:none;border:0;border-radius:0;padding:8px calc(var(--g) + 4px);display:flex;flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:2px 12px;}
+#menu.simple #quickModes .q-mode[data-mode="tp"] > span{flex:1 1 220px;}
+#menu.simple #quickModes .q-mode[data-mode="tp"].sel{box-shadow:inset 6px 0 0 var(--ink);}
+#menu.simple #quickModes.q-collapsed .q-sep{display:none;}
+#menu.simple #quickModes.q-collapsed .q-mode:not([data-mode="decouverte"]){display:none;}
+@media (max-width:720px){#menu.simple #quickModes .q-mode[data-mode="h2he"] > span{display:none;} #menu.simple #quickModes .q-mode[data-mode="h2he"].sel > span{display:-webkit-box;}}
 #menu.hidden{display:none;}
 /* Le bouton DÉMARRER reste visible en bas de l'accueil sur toutes les tailles d'écran (il passait sous le pli sur ordinateur depuis la V4.22). */
 #menu .menu-card #startBtn{position:sticky; bottom:12px; z-index:4; box-shadow:0 6px 18px rgba(0,0,0,.18);}
@@ -766,6 +901,11 @@ div[style*="line-height:1.75"]:not([style*="text-align"]):not([style*="display:f
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></symbol>
   <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></symbol>
+  <symbol id="qm-sprout" viewBox="0 0 24 24"><path d="M12 21v-9"/><path d="M12 12C12 8 9 6 5 6c0 4 3 6 7 6z"/><path d="M12 14c0-3 2.5-5 6-5 0 3.5-2.5 5-6 5z"/></symbol>
+  <symbol id="qm-hill" viewBox="0 0 24 24"><path d="M3 19l6-9 4 5 3-4 5 8z"/></symbol>
+  <symbol id="qm-derrick" viewBox="0 0 24 24"><path d="M12 3l6 17H6z"/><path d="M8.5 13h7M10 8h4"/></symbol>
+  <symbol id="qm-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></symbol>
+  <symbol id="qm-cap" viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.5V16c0 1.5 3 3 6 3s6-1.5 6-3v-4.5"/></symbol>
 </svg>
 
 <!-- Barre d'écrans mobile : navigue entre la carte et les volets, un seul visible à la fois -->
@@ -797,6 +937,10 @@ div[style*="line-height:1.75"]:not([style*="text-align"]):not([style*="display:f
   <div class="menu-title">GeoExplorer</div>
   <div class="menu-sub"><span class="i18n" data-fr="LIRE LE SOUS-SOL AVANT DE FORER" data-en="READ THE GROUND BEFORE YOU DRILL">LIRE LE SOUS-SOL AVANT DE FORER</span></div>
   <div class="menu-card">
+    <div class="home-resume">
+    <button class="adv-reset" id="continueSavedBtn" style="width:100%;text-align:center;margin-bottom:8px;display:none;"><span class="i18n" data-fr="Reprendre la partie sauvegardée" data-en="Resume saved game">Reprendre la partie sauvegardée</span></button>
+    <button class="adv-reset" id="continueManualBtn" style="width:100%;text-align:center;margin-bottom:8px;display:none;"><span class="i18n" data-fr="Charger ma sauvegarde manuelle" data-en="Load my manual save">Charger ma sauvegarde manuelle</span></button>
+    </div>
     <div class="menu-tabs">
       <button class="menu-tab active" data-tab="mode"><span class="i18n" data-fr="Mode" data-en="Mode">Mode</span></button>
       <button class="menu-tab" data-tab="world"><span class="i18n" data-fr="Monde" data-en="World">Monde</span></button>
@@ -809,21 +953,23 @@ div[style*="line-height:1.75"]:not([style*="text-align"]):not([style*="display:f
     <div id="menuBackRow"><button type="button" class="est-clear" id="menuSimpleBtn">← <span class="i18n" data-fr="Accueil simple" data-en="Simple home">Accueil simple</span></button></div>
 
     <div class="menu-section" id="tab-quick">
+      <div class="q-lbl"><span class="i18n" data-fr="Votre niveau" data-en="Your level">Votre niveau</span></div>
+      <div class="q-depth-hint"><span class="i18n" data-fr="Plus la strate est profonde, plus la partie est difficile." data-en="The deeper the layer, the harder the game.">Plus la strate est profonde, plus la partie est difficile.</span></div>
       <div id="firstVisit" style="display:none;margin-bottom:12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:12.5px;line-height:1.5;">
-        <b>🌱 <span class="i18n" data-fr="Première visite ?" data-en="First visit?">Première visite ?</span></b> <span class="i18n" data-fr="Essayez le mode Découverte : une petite carte, environ 10 minutes, pour comprendre pourquoi on étudie avant de forer." data-en="Try Discovery mode: a small map, about 10 minutes, to see why you study before drilling.">Essayez le mode Découverte : une petite carte, environ 10 minutes, pour comprendre pourquoi on étudie avant de forer.</span>
+        <span class="fv-txt"><b>🌱 <span class="i18n" data-fr="Première visite ?" data-en="First visit?">Première visite ?</span></b> <span class="i18n" data-fr="Commencez par Découverte : petite carte, environ 10 minutes." data-en="Start with Discovery: small map, about 10 minutes.">Commencez par Découverte : petite carte, environ 10 minutes.</span></span>
         <div style="display:flex;gap:8px;margin-top:8px;"><button type="button" class="adv-reset" id="firstVisitGo" style="flex:1;min-height:44px;">Essayer la Découverte</button><button type="button" class="adv-reset" id="firstVisitLater" style="flex:1;min-height:44px;">Plus tard</button></div>
       </div>
-      <div class="q-lbl"><span class="i18n" data-fr="Votre niveau" data-en="Your level">Votre niveau</span></div>
       <div class="q-modes" id="quickModes">
-        <button type="button" class="q-mode" data-mode="decouverte"><b>🌱 Découverte</b><span class="i18n" data-fr="Petite carte, règles allégées, environ 10 minutes. Pour comprendre la boucle." data-en="Small map, lighter rules, about 10 minutes. To grasp the loop.">Petite carte, règles allégées, environ 10 minutes. Pour comprendre la boucle.</span><i>12 M$ · 10 ans · 8×8</i></button>
-        <button type="button" class="q-mode" data-mode="junior"><b>🟡 Junior</b><span class="i18n" data-fr="Budget confortable. Pour découvrir le jeu." data-en="Comfortable budget. To discover the game.">Budget confortable. Pour découvrir le jeu.</span><i>15 M$ · 25 ans</i></button>
-        <button type="button" class="q-mode" data-mode="expert"><b>🔴 Senior</b><span class="i18n" data-fr="Budget serré, marché volatile. Chaque forage compte." data-en="Tight budget, volatile market. Every well counts.">Budget serré, marché volatile. Chaque forage compte.</span><i>8 M$ · 20 ans</i></button>
-        <button type="button" class="q-mode" data-mode="expedition"><b>🌍 Grande exploration</b><span class="i18n" data-fr="Carte 30×30, plusieurs provinces géologiques, budget étendu." data-en="30×30 map, several geological provinces, larger budget.">Carte 30×30, plusieurs provinces géologiques, budget étendu.</span><i>45 M$ · 35 ans</i></button>
-        <button type="button" class="q-mode" data-mode="h2he"><b>⚗️ Hydrogène et hélium</b><span class="i18n" data-fr="Ressources de la transition : hydrogène naturel (serpentinisation du socle) ou hélium (uranium du craton piégé sous le sel). Budget 10 M$, objectif 30 M$, 20 ans." data-en="Transition resources: natural hydrogen (basement serpentinization) or helium (craton uranium trapped under salt). $10M budget, $30M goal, 20 years.">Ressources de la transition : hydrogène naturel (serpentinisation du socle) ou hélium (uranium du craton piégé sous le sel). Budget 10 M$, objectif 30 M$, 20 ans.</span></button>
-        <button type="button" class="q-mode sm" data-mode="tp"><b>🎓 Mode TP</b><span class="i18n" data-fr="Objectif géologique, pas financier : identifiez les 2 meilleures cibles et justifiez-les." data-en="Geological goal, not financial: identify the 2 best targets and justify them.">Objectif géologique, pas financier : identifiez les 2 meilleures cibles et justifiez-les.</span></button>
+        <button type="button" class="q-mode" data-mode="decouverte"><b><svg class="ico qm-ico" aria-hidden="true"><use href="#qm-sprout"/></svg><span class="i18n" data-fr="Découverte" data-en="Discovery">Découverte</span></b><span class="i18n" data-fr="Petite carte, règles allégées, environ 10 minutes. Pour comprendre la boucle." data-en="Small map, lighter rules, about 10 minutes. To grasp the loop.">Petite carte, règles allégées, environ 10 minutes. Pour comprendre la boucle.</span><i>12 M$ · 10 ans · 8×8</i></button>
+        <button type="button" class="q-mode" data-mode="junior"><b><svg class="ico qm-ico" aria-hidden="true"><use href="#qm-hill"/></svg><span class="i18n" data-fr="Junior" data-en="Junior">Junior</span></b><span class="i18n" data-fr="Budget confortable. Pour découvrir le jeu." data-en="Comfortable budget. To discover the game.">Budget confortable. Pour découvrir le jeu.</span><i>15 M$ · 25 ans</i></button>
+        <button type="button" class="q-mode" data-mode="expert"><b><svg class="ico qm-ico" aria-hidden="true"><use href="#qm-derrick"/></svg><span class="i18n" data-fr="Senior" data-en="Senior">Senior</span></b><span class="i18n" data-fr="Budget serré, marché volatile. Chaque forage compte." data-en="Tight budget, volatile market. Every well counts.">Budget serré, marché volatile. Chaque forage compte.</span><i>8 M$ · 20 ans</i></button>
+        <button type="button" class="q-mode" data-mode="expedition"><b><svg class="ico qm-ico" aria-hidden="true"><use href="#qm-globe"/></svg><span class="i18n" data-fr="Grande exploration" data-en="Grand exploration">Grande exploration</span></b><span class="i18n" data-fr="Carte 30×30, plusieurs provinces géologiques, budget étendu." data-en="30×30 map, several geological provinces, larger budget.">Carte 30×30, plusieurs provinces géologiques, budget étendu.</span><i>45 M$ · 35 ans</i></button>
+        <div class="q-sep"><span class="i18n" data-fr="Autres parcours, hors échelle de difficulté" data-en="Other tracks, outside the difficulty scale">Autres parcours, hors échelle de difficulté</span></div>
+        <button type="button" class="q-mode" data-mode="h2he"><b><svg class="ico qm-ico" aria-hidden="true"><use href="#i-flask"/></svg><span class="i18n" data-fr="Hydrogène et hélium" data-en="Hydrogen and helium">Hydrogène et hélium</span></b><span class="i18n" data-fr="Ressources de la transition : hydrogène naturel (serpentinisation du socle) ou hélium (uranium du craton piégé sous le sel). Budget 10 M$, objectif 30 M$, 20 ans." data-en="Transition resources: natural hydrogen (basement serpentinization) or helium (craton uranium trapped under salt). $10M budget, $30M goal, 20 years.">Ressources de la transition : hydrogène naturel (serpentinisation du socle) ou hélium (uranium du craton piégé sous le sel). Budget 10 M$, objectif 30 M$, 20 ans.</span></button>
+        <button type="button" class="q-mode sm" data-mode="tp"><b><svg class="ico qm-ico" aria-hidden="true"><use href="#qm-cap"/></svg><span class="i18n" data-fr="Mode TP" data-en="Practice mode">Mode TP</span></b><span class="i18n" data-fr="Objectif géologique, pas financier : identifiez les 2 meilleures cibles et justifiez-les." data-en="Geological goal, not financial: identify the 2 best targets and justify them.">Objectif géologique, pas financier : identifiez les 2 meilleures cibles et justifiez-les.</span></button>
       </div>
-      <div class="q-lbl"><span class="i18n" data-fr="Bassin" data-en="Basin">Bassin</span></div>
-      <select id="quickBasin" class="drill-select" aria-label="Bassin géologique"></select>
+      <div class="q-basin-row"><div class="q-lbl"><span class="i18n" data-fr="Bassin" data-en="Basin">Bassin</span></div>
+      <select id="quickBasin" class="drill-select" aria-label="Bassin géologique"></select></div>
       <div class="q-brief" id="quickBrief"></div>
       <div class="q-sum" id="quickSummary"></div>
       <button type="button" id="quickMiniBtn"><span class="mini-ico" aria-hidden="true">🎮</span><span class="mini-txt"><b><span class="i18n" data-fr="Mini-jeux" data-en="Mini-games">Mini-jeux</span></b><span class="i18n" data-fr="S'entraîner entre deux parties : quiz, lecture de logs, sismique, console de forage" data-en="Practice between games: quizzes, log reading, seismic, drilling console">S'entraîner entre deux parties : quiz, lecture de logs, sismique, console de forage</span></span><span class="mini-chip" id="quickMiniCount"></span></button>
@@ -832,22 +978,22 @@ div[style*="line-height:1.75"]:not([style*="text-align"]):not([style*="display:f
 
     <div class="menu-section active" id="tab-mode">
       <div class="mode-card" data-mode="decouverte">
-        <div class="mode-name">🌱 Découverte</div>
+        <div class="mode-name"><svg class="ico qm-ico" aria-hidden="true"><use href="#qm-sprout"/></svg><span class="i18n" data-fr="Découverte" data-en="Discovery">Découverte</span></div>
         <div class="mode-desc">Carte de 8×8 dans le Bassin parisien, sans finance, sans marché agité, sans informateur ni coût d'abandon. Le guide reste ouvert et chaque forage s'accompagne d'une leçon. Pour comprendre pourquoi on étudie avant de forer.</div>
         <div class="mode-stats">Budget <span>$12M</span> · Objectif <span>$25M</span> · Durée <span>10 ans</span></div>
       </div>
       <div class="mode-card sel" data-mode="junior">
-        <div class="mode-name">🟡 Junior Geologist</div>
+        <div class="mode-name"><svg class="ico qm-ico" aria-hidden="true"><use href="#qm-hill"/></svg>Junior Geologist</div>
         <div class="mode-desc">Budget confortable, études abordables. Idéal pour découvrir le moteur géologique.</div>
         <div class="mode-stats">Budget <span>$15M</span> · Objectif <span>$40M</span> · Durée <span>25 ans</span></div>
       </div>
       <div class="mode-card" data-mode="expert">
-        <div class="mode-name">🔴 Senior Geologist</div>
+        <div class="mode-name"><svg class="ico qm-ico" aria-hidden="true"><use href="#qm-derrick"/></svg>Senior Geologist</div>
         <div class="mode-desc">Budget serré, géologie complexe, marché volatile. Chaque forage compte.</div>
         <div class="mode-stats">Budget <span>$8M</span> · Objectif <span>$30M</span> · Durée <span>20 ans</span></div>
       </div>
       <div class="mode-card" data-mode="tp">
-        <div class="mode-name">🎓 Mode TP</div>
+        <div class="mode-name"><svg class="ico qm-ico" aria-hidden="true"><use href="#qm-cap"/></svg>Mode TP</div>
         <div class="mode-desc">Objectif géologique, pas financier. Identifiez les 2 meilleures cibles et justifiez vos choix. Révélation de la vraie géologie après chaque forage.</div>
         <div class="mode-stats">Budget <span>$20M</span> · Objectif <span>Géologique</span> · Seed <span>partageable</span></div>
       </div>
@@ -857,12 +1003,12 @@ div[style*="line-height:1.75"]:not([style*="text-align"]):not([style*="display:f
         <div class="mode-stats">Budget <span>∞</span> · Objectif <span>aucun</span></div>
       </div>
       <div class="mode-card" data-mode="h2he">
-        <div class="mode-name">⚗️ Hydrogène et hélium</div>
+        <div class="mode-name"><svg class="ico qm-ico" aria-hidden="true"><use href="#i-flask"/></svg><span class="i18n" data-fr="Hydrogène et hélium" data-en="Hydrogen and helium">Hydrogène et hélium</span></div>
         <div class="mode-desc">Cherchez des ressources de la transition énergétique. Hydrogène naturel : la serpentinisation de roches ultramafiques et la radiolyse du socle le produisent en continu, mais la molécule fuit à travers la plupart des couvertures. Hélium : la désintégration de l'uranium et du thorium d'un craton ancien l'accumule sous le sel. Deux géologies, tirées par la graine. La pureté du gaz décide du prix.</div>
         <div class="mode-stats">Budget <span>10 M$</span> · Objectif <span>30 M$</span> · <span>20 ans</span></div>
       </div>
       <div class="mode-card" data-mode="expedition">
-        <div class="mode-name">🌍 Grande Exploration</div>
+        <div class="mode-name"><svg class="ico qm-ico" aria-hidden="true"><use href="#qm-globe"/></svg>Grande Exploration</div>
         <div class="mode-desc">Grande carte (30×30 suggéré) avec plusieurs provinces lithostratigraphiques distinctes à explorer. Budget étendu pour couvrir un territoire plus vaste sans être à l'étroit financièrement.</div>
         <div class="mode-stats">Budget <span>$45M</span> · Objectif <span>$120M</span> · Durée <span>35 ans</span></div>
       </div>
@@ -1068,14 +1214,14 @@ div[style*="line-height:1.75"]:not([style*="text-align"]):not([style*="display:f
       </div>
     </div>
 
-    <button class="adv-reset" id="continueSavedBtn" style="width:100%;text-align:center;margin-bottom:8px;display:none;">💾 <span class="i18n" data-fr="Reprendre la partie sauvegardée" data-en="Resume saved game">Reprendre la partie sauvegardée</span></button>
-    <button class="adv-reset" id="continueManualBtn" style="width:100%;text-align:center;margin-bottom:8px;display:none;">💾 <span class="i18n" data-fr="Charger ma sauvegarde manuelle" data-en="Load my manual save">Charger ma sauvegarde manuelle</span></button>
-    <button class="adv-reset" id="menuImportBtn" onclick="importGamePick()" style="width:100%;text-align:center;margin-bottom:8px;">⬆ <span class="i18n" data-fr="Importer une partie (fichier)" data-en="Import a game (file)">Importer une partie (fichier)</span></button>
-    <button class="adv-reset" id="menuFeedbackBtn" onclick="fbOpen()" style="width:100%;text-align:center;margin-bottom:8px;">💬 <span class="i18n" data-fr="Faire un retour sur le jeu" data-en="Send feedback about the game">Faire un retour sur le jeu</span></button>
-    <button class="adv-reset" id="openLithoHomeBtn" style="width:100%;text-align:center;margin-bottom:8px;">📚 <span class="i18n" data-fr="Bibliothèque des lithologies" data-en="Lithology library">Bibliothèque des lithologies</span></button>
-    <button class="adv-reset" id="openTutorialBtn" style="width:100%;text-align:center;margin-bottom:8px;">🎓 <span class="i18n" data-fr="Tutoriel (2 min)" data-en="Tutorial (2 min)">Tutoriel (2 min)</span></button>
-    <button class="adv-reset" id="dailyBtn" style="width:100%;text-align:center;margin-bottom:8px;">🎯 <span id="dailyLbl">Défi du jour</span></button>
-    <button class="start-btn" id="startBtn">▶ <span class="i18n" data-fr="DÉMARRER" data-en="START">DÉMARRER</span></button>
+    <div class="home-tools">
+    <button class="adv-reset" id="menuImportBtn" onclick="importGamePick()" style="width:100%;text-align:center;margin-bottom:8px;"><span class="i18n" data-fr="Importer une partie (fichier)" data-en="Import a game (file)">Importer une partie (fichier)</span></button>
+    <button class="adv-reset" id="menuFeedbackBtn" onclick="fbOpen()" style="width:100%;text-align:center;margin-bottom:8px;"><span class="i18n" data-fr="Faire un retour sur le jeu" data-en="Send feedback about the game">Faire un retour sur le jeu</span></button>
+    <button class="adv-reset" id="openLithoHomeBtn" style="width:100%;text-align:center;margin-bottom:8px;"><span class="i18n" data-fr="Bibliothèque des lithologies" data-en="Lithology library">Bibliothèque des lithologies</span></button>
+    <button class="adv-reset" id="openTutorialBtn" style="width:100%;text-align:center;margin-bottom:8px;"><span class="i18n" data-fr="Tutoriel (2 min)" data-en="Tutorial (2 min)">Tutoriel (2 min)</span></button>
+    <button class="adv-reset" id="dailyBtn" style="width:100%;text-align:center;margin-bottom:8px;"><span id="dailyLbl">Défi du jour</span></button>
+    </div>
+    <div class="start-bar"><div class="start-sum" id="startSum"></div><button class="start-btn" id="startBtn">▶ <span class="i18n" data-fr="DÉMARRER" data-en="START">DÉMARRER</span></button></div>
   </div>
 </div>
 
@@ -2819,7 +2965,9 @@ function generateGeology(gridSize, basinType, offshore, seed){
       const sealLith = !sealH ? 1
         : /anhydrit|gypse|halite|évaporit|\bsel\b/i.test(`${FRN(sealH.name)} ${FRN(sealH.lith)||''}`) ? 1.18
         : clamp(1 + ((sealH.vshale ?? 77) - 77)/35*0.35, 0.78, 1.15);
-      const sealFactor     = clamp((.15+sealFaciesVal*.8)*sealLith*leakMult*(uncInfo && uncInfo.sealGone ? (sealH ? 0.93 : 0.7) : 1), .08, .95);   // V5.119 : couverture arrachée par la discordance : la couverture de remplacement (au-dessus de la surface) ferme un peu moins bien (×0,93), aucune (×0,7)
+      const sealFactor0    = clamp((.15+sealFaciesVal*.8)*sealLith*leakMult*(uncInfo && uncInfo.sealGone ? (sealH ? 0.93 : 0.7) : 1), .08, .95);   // V5.119 : couverture arrachée par la discordance : la couverture de remplacement (au-dessus de la surface) ferme un peu moins bien (×0,93), aucune (×0,7)
+      // V5.159 : sur le flanc d'un dôme, le sel imperméable ferme le piège latéralement : bonus d'étanchéité jusqu'à 30 % de l'écart à 0,95, proportionnel à l'anneau de flanc (déjà utilisé pour le piège). Aucun tirage aléatoire en plus.
+      const sealFactor = saltFlank > 0 ? clamp(sealFactor0 + (0.95 - sealFactor0)*0.3*Math.min(1, saltFlank/0.5), .08, .95) : sealFactor0;
       // Force de génération locale : quantité d'HC que CE point produirait s'il
       // était lui-même une kitchen (richesse en matière organique × maturité).
       // Ce n'est pas encore la charge du piège — voir la migration en 2e passe
@@ -5621,7 +5769,7 @@ function co2Eligible(w){
 function co2Buy(blockId){
   const b = blocks[blockId], w = b && b.well, why = co2Eligible(w); if(why){ toast(why); return; } if(w.co2) return;
   if(G.budget < CO2.capex && G.mode!=='sandbox'){ toast(TR('Budget insuffisant.','Insufficient budget.')); return; }
-  if(G.mode!=='sandbox') G.budget -= CO2.capex; w.co2 = { since: w.monthsActive||0, capex: CO2.capex };
+  if(G.mode!=='sandbox') G.budget -= CO2.capex*(w.wi ?? 1); w.co2 = { since: w.monthsActive||0, capex: CO2.capex };
   const st = co2State(w);
   addLog(TR(`💨 Injection de CO2 sur le puits (${b.x},${b.y}) : ${formatM(CO2.capex)}, puis ${co2Price().toFixed(2)} $/Mcf. L'injection est ${st.misc?'miscible':'immiscible'} (pression ${Math.round(st.p)} bar, MMP ${Math.round(st.mmp)} bar).`,`💨 CO2 injection on well (${b.x},${b.y}): ${formatM(CO2.capex)}, then $${co2Price().toFixed(2)}/Mcf. The injection is ${st.misc?'miscible':'immiscible'} (pressure ${Math.round(st.p)} bar, MMP ${Math.round(st.mmp)} bar).`), 'ev');
   updateHud(); renderStudiesPanel(b); renderGisementsPanel();
@@ -5667,7 +5815,7 @@ function gasInjEligible(w){
 function gasInjBuy(blockId){
   const b = blocks[blockId], w = b && b.well, why = gasInjEligible(w); if(why){ toast(why); return; } if(w.gasInj) return;
   if(G.budget < GASINJ.capex && G.mode!=='sandbox'){ toast(TR('Budget insuffisant.','Insufficient budget.')); return; }
-  if(G.mode!=='sandbox') G.budget -= GASINJ.capex; w.gasInj = { since: w.monthsActive||0, capex: GASINJ.capex };
+  if(G.mode!=='sandbox') G.budget -= GASINJ.capex*(w.wi ?? 1); w.gasInj = { since: w.monthsActive||0, capex: GASINJ.capex };
   addLog(TR(`⛽ Réinjection du gaz associé sur le puits (${b.x},${b.y}) : ${formatM(GASINJ.capex)}, recompression ${GASINJ.compress.toFixed(1)} $/Mcf. Le gaz n'est plus vendu ni brûlé.`,`⛽ Associated-gas reinjection on well (${b.x},${b.y}): ${formatM(GASINJ.capex)}, recompression $${GASINJ.compress.toFixed(1)}/Mcf. The gas is no longer sold or flared.`), 'ev');
   updateHud(); renderStudiesPanel(b); renderGisementsPanel();
 }
@@ -5743,7 +5891,7 @@ function eorUplift(b){ let u = 1; if(typeof G!=='undefined' && G.wells) G.wells.
 function eorStart(blockId, id){
   const b = blocks[blockId], w = b && b.well; if(!w) return; const why = eorEligible(w, id); if(why){ toast(why); return; }
   const cap = EOR[id].capex; if(G.budget < cap && G.mode!=='sandbox'){ toast(TR('Budget insuffisant.','Insufficient budget.')); return; }
-  if(G.mode!=='sandbox') G.budget -= cap; const e = eorEffect(w, id); w.eor = { type:id, since:w.monthsActive||0, boost:e.boost, uplift:e.uplift, cost:cap };
+  if(G.mode!=='sandbox') G.budget -= cap*(w.wi ?? 1); const e = eorEffect(w, id); w.eor = { type:id, since:w.monthsActive||0, boost:e.boost, uplift:e.uplift, cost:cap };
   addLog(TR(`⚡ ${EOR_NAMES()[id]} lancée sur le puits (${b.x},${b.y}) : ${formatM(cap)}, +${Math.round((e.boost-1)*100)} % de débit après ${EOR[id].ramp} mois, réserves ×${e.uplift.toFixed(2).replace('.',DEC)}, ${eorUnitCost(w,id).toFixed(1).replace('.',DEC)} $ par baril supplémentaire.`,`⚡ ${EOR_NAMES()[id]} started on well (${b.x},${b.y}): ${formatM(cap)}, +${Math.round((e.boost-1)*100)} % rate after ${EOR[id].ramp} months, reserves ×${e.uplift.toFixed(2)}, $${eorUnitCost(w,id).toFixed(1)} per extra barrel.`), 'ev');
   updateHud(); renderGisementsPanel(); renderStudiesPanel(b); eorRender(blockId);
 }
@@ -5825,7 +5973,7 @@ function maintBuy(blockId){
   const b = blocks[blockId], w = b && b.well; if(!w || w.status!=='producing' || !w.rd || w.maint || w.offshore || w.rd.mech==='tight' || w.rd.mech==='gasdep') return;
   if(wellEconomics(w).waterBbl < MAINT.minWater){ toast(TR('Pas assez d\'eau produite à réinjecter.','Not enough produced water to reinject.')); return; }
   if(G.budget < MAINT.capex && G.mode!=='sandbox'){ toast(TR('Budget insuffisant.','Insufficient budget.')); return; }
-  if(G.mode!=='sandbox') G.budget -= MAINT.capex; w.maint = true; w.maintSince = w.monthsActive||0; w.maintCost = MAINT.capex;
+  if(G.mode!=='sandbox') G.budget -= MAINT.capex*(w.wi ?? 1); w.maint = true; w.maintSince = w.monthsActive||0; w.maintCost = MAINT.capex;
   addLog(TR(`💧 Maintien de pression sur le puits (${b.x},${b.y}) : ${formatM(MAINT.capex)}. L'eau produite est réinjectée (${MAINT.inject.toFixed(1)} $/bbl).`,`💧 Pressure maintenance on well (${b.x},${b.y}): ${formatM(MAINT.capex)}. Produced water is reinjected (${MAINT.inject.toFixed(1)} $/bbl).`), 'ev');
   updateHud(); renderStudiesPanel(b); renderGisementsPanel();
 }
@@ -7472,6 +7620,23 @@ function anaPanelHtml(b){
   const btn = (t, label) => `<button class="lab-pick ${G.anaDone[b.id+'|'+t]?'sel':''}" onclick="window.__qz.anaOpen(${b.id},'${t}')">${G.anaDone[b.id+'|'+t]?'✓ ':''}${label}</button>`;
   return `<div class="ps-section">${TR('Analyses du métier','Trade analyses')}</div><div class="lab-note" style="margin-bottom:6px;">${TR('À vous de calculer, avec les données de ce bloc. Une analyse réussie rapporte une prime.','Do the calculation with this block\'s data. A passed analysis earns a bonus.')}</div><div class="lab-chips">${btn('limiting',TR('🔍 Facteur limitant','🔍 Limiting factor'))}${btn('volumes',TR('📐 Volumes','📐 Volumes'))}${b.well?btn('decline',TR('📉 Déclin','📉 Decline')):''}${b.well?btn('welltest',TR('🧪 Essai de puits','🧪 Well test')):''}</div>`;
 }
+// V5.157 : « Que faire ? » : une seule recommandation pour le bloc sélectionné, avec sa raison, d'après ce que vous savez déjà (études faites, probabilité estimée, forage en cours). Conseil de jeu, pas une vérité : il ne regarde jamais la vraie géologie.
+function whatNextHtml(b){
+  if(G.simple || !b) return '';
+  const e = b.estimate, p = e && e.prob !== undefined ? e.prob : null, has = t => b.studies.some(q=>q.type===t);
+  const grav = blocks.some(x=>x.studies.some(q=>q.type==='gravity')), dr = G.drilling.find(x=>x.blockId===b.id);
+  let t, why, btn = '';
+  if(b.well){ t = TR('Laisser produire et surveiller','Let it produce and monitor'); why = TR('Le puits produit. Regardez le déclin et l\'eau ; EOR ou maintenance ne valent que si le puits en profite vraiment.','The well is producing. Watch decline and water; EOR or maintenance only pay if the well really benefits.'); }
+  else if(b.dryHole){ t = TR('Tourner la page','Move on'); why = TR('Puits sec : lisez le bilan pour comprendre le facteur limitant, puis regardez les blocs voisins (un peu moins prometteurs).','Dry hole: read the review for the limiting factor, then look at neighbouring blocks (slightly less promising).'); }
+  else if(dr){ t = TR('Attendre le forage','Wait for the drilling'); why = TR('Le forage est lancé. Vous pouvez étudier un autre bloc pendant l\'attente.','Drilling is under way. You can study another block while you wait.'); if(window.__wsg && dr.method!=='strati' && dr.method!=='frac' && !dr.wsg) btn = `<button class="study-btn study-btn-compact" onclick="__wsg.follow(${b.id})">${TR('🪨 Suivre ce forage','🪨 Follow this well')}</button>`; }
+  else if(!grav){ t = TR('Lancer la gravimétrie régionale','Run the regional gravity survey'); why = TR('Une seule campagne pour toute la carte : elle dit où chercher avant de dépenser sur un bloc.','One campaign for the whole map: it tells where to look before spending on a block.'); btn = `<button class="study-btn study-btn-compact" onclick="performStudy(null,'gravity')">${TR('Lancer','Run')}</button>`; }
+  else if(b.studyLevel < 2){ t = TR('Sismique 2D sur un profil par ce bloc','2D seismic on a profile through this block'); why = (p!==null && p < 0.12) ? TR('Probabilité estimée faible (moins de 12 %) : une sismique 2D peut l\'écarter à bon prix, ou la relever.','Low estimated probability (under 12 %): 2D seismic can rule it out cheaply, or raise it.') : TR('La gravimétrie ne voit que la structure d\'ensemble. Tracez une coupe A→B par ce bloc, puis lancez la sismique 2D.','Gravity only sees the overall structure. Draw an A→B section through this block, then run 2D seismic.'); }
+  else if(!has('seismic3d') && p !== null && p >= 0.2){ t = TR('Sismique 3D avant de forer','3D seismic before drilling'); why = TR(`Probabilité estimée à ${Math.round(p*100)} % avec une incertitude encore large : la 3D resserre profondeur, probabilité et qualité.`,`Estimated probability ${Math.round(p*100)} % with a still wide uncertainty: 3D narrows depth, probability and quality.`); btn = `<button class="study-btn study-btn-compact" onclick="performStudy(${b.id},'seismic3d')">${TR('Sismique 3D','3D seismic')}</button>`; }
+  else if(p !== null && p < 0.12){ t = TR('Laisser ce bloc','Leave this block'); why = TR(`Probabilité estimée à ${Math.round(p*100)} % : sous 12 % il ne vaut ni un forage ni un partenaire. Cherchez un meilleur bloc.`,`Estimated probability ${Math.round(p*100)} %: under 12 % it is worth neither a well nor a partner. Look for a better block.`); }
+  else if(p !== null && p < 0.25){ t = TR('Forer seulement avec un partenaire','Drill only with a partner'); why = TR(`Probabilité estimée à ${Math.round(p*100)} % : risqué. Un farm-out de 25 % réduit la mise (fiche Farm-out dans Études).`,`Estimated probability ${Math.round(p*100)} %: risky. A 25 % farm-out reduces the stake (Farm-out card in Studies).`); }
+  else { t = TR('Planifier le forage','Plan the well'); why = p !== null ? TR(`Probabilité estimée à ${Math.round(p*100)} % et études faites : vérifiez le coût et le gain espéré dans le résumé de forage.`,`Estimated probability ${Math.round(p*100)} % and studies done: check cost and expected gain in the drilling summary.`) : TR('Études faites : vérifiez le coût et le gain espéré dans le résumé de forage.','Studies done: check cost and expected gain in the drilling summary.'); }
+  return `<div class="study-card" style="margin:8px 0;"><div class="sc-name">${TR('Que faire ?','What next?')}</div><div class="sc-desc"><b>${t}</b>. ${why}</div>${btn}</div>`;
+}
 function renderGeoPanel(b){
   const el=document.getElementById('geoContent');
   if(!b){el.innerHTML=TR('<div style="color:var(--muted);font-size:12.5px;padding:16px 0;">Cliquez un bloc sur la carte pour voir ce que vous savez de lui.</div>','<div style="color:var(--muted);font-size:12.5px;padding:16px 0;">Click a block on the map to see what you know about it.</div>')+nextStepsHtml();return;}
@@ -7487,6 +7652,7 @@ function renderGeoPanel(b){
   if(b.well) chips.push(TR('<span class="chip ok">Puits productif</span>','<span class="chip ok">Productive well</span>'));
   else if(b.dryHole) chips.push(TR('<span class="chip ko">Puits sec</span>','<span class="chip ko">Dry hole</span>'));
   let html=`<div class="blk-head"><h2 class="blk-title">${TR(`${TR(`Bloc (`,`Block (`)}`,`Block (`)}${b.x}, ${b.y})</h2>${chips.join('')}</div>`;
+  html += whatNextHtml(b);   // V5.157
 
   // Carte de probabilité : estimation et incertitude annoncée (± erreur nominale)
   if(!drilled){
@@ -8030,10 +8196,11 @@ function regMapBuild(){
     if(!bs.length){ cells.push(null); continue; }
     const cnt = {}; bs.forEach(b=>{ cnt[b.maturityClass] = (cnt[b.maturityClass]||0)+1; });
     const mat = Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0], share = cnt[mat]/bs.length;
-    cells.push({ i, j, n:bs.length, mat, mixed: share < 0.6, th: bs.reduce((s,b)=>s+resTh(b),0)/bs.length, off: bs.filter(b=>b.isOffshore).length > bs.length/2 });
+    cells.push({ i, j, n:bs.length, mat, mixed: share < 0.6, dp: bs.reduce((s,b)=>s+b.topOfReservoir,0)/bs.length, th: bs.reduce((s,b)=>s+resTh(b),0)/bs.length, off: bs.filter(b=>b.isOffshore).length > bs.length/2 });
   }
   const ths = cells.filter(Boolean).map(c=>c.th).sort((a,b)=>a-b), q1 = ths[Math.floor((ths.length-1)/3)], q2 = ths[Math.floor((ths.length-1)*2/3)];
-  cells.forEach(c=>{ if(!c) return; let k = c.th <= q1 ? 0 : (c.th <= q2 ? 1 : 2); const u = r(); if(u < 0.1) k = Math.max(0, k-1); else if(u > 0.9) k = Math.min(2, k+1); c.thk = k; delete c.th; });
+  const dps = cells.filter(Boolean).map(c=>c.dp).sort((a,b)=>a-b), d1 = dps[Math.floor((dps.length-1)/3)], d2 = dps[Math.floor((dps.length-1)*2/3)];
+  cells.forEach(c=>{ if(!c) return; c.dep = c.dp <= d1 ? 0 : (c.dp <= d2 ? 1 : 2); if(r() < 0.1) c.dep = Math.max(0, c.dep-1); delete c.dp; let k = c.th <= q1 ? 0 : (c.th <= q2 ? 1 : 2); const u = r(); if(u < 0.1) k = Math.max(0, k-1); else if(u > 0.9) k = Math.min(2, k+1); c.thk = k; delete c.th; });
   return { n, cells, month:G.month };
 }
 function regMapBuy(){
@@ -8047,17 +8214,18 @@ function regMapBuy(){
 function regMapCardHtml(){
   const done = !!G.regMap, cost = G.mode==='sandbox' ? 0 : REGMAP_COST*(G.offshore ? 1.8 : 1);
   const MAT = { 'Immature':{c:'var(--blue)', t:TR('Immature','Immature'), s:TR('Immature','Immature')}, 'Fenêtre à huile':{c:'var(--green)', t:TR('Fenêtre à huile','Oil window'), s:TR('Huile','Oil')}, 'Surmature (gaz)':{c:'var(--red)', t:TR('Gaz / surmature','Gas / overmature'), s:TR('Gaz','Gas')} };
+  const DEP = [TR('peu profond','shallow'), TR('moyen','medium'), TR('profond','deep')];
   const THK = [TR('réservoir mince','thin reservoir'), TR('réservoir moyen','medium reservoir'), TR('réservoir épais','thick reservoir')];
   let body = '';
   if(done){
     const m = G.regMap, S = 188, cw = S/m.n;
     let svg = `<svg viewBox="0 0 ${S} ${S}" width="${S}" height="${S}" style="max-width:100%;display:block;margin:6px 0;border:1px solid var(--line);">`;
     m.cells.forEach(c=>{ if(!c) return; const x = c.i*cw, y = c.j*cw, mi = MAT[c.mat] || {c:'var(--muted)', t:c.mat};
-      svg += `<g><title>${mi.t}${c.mixed ? TR(' (mélange)',' (mixed)') : ''}, ${THK[c.thk]}</title><rect x="${x+1}" y="${y+1}" width="${cw-2}" height="${cw-2}" fill="${mi.c}" fill-opacity="${c.mixed?0.12:0.22}" stroke="${mi.c}" stroke-width="1" ${c.mixed?'stroke-dasharray="4 3"':''}/>`
+      svg += `<g><title>${mi.t}${c.mixed ? TR(' (mélange)',' (mixed)') : ''}, ${THK[c.thk]}, ${DEP[c.dep]}</title><rect x="${x+1}" y="${y+1}" width="${cw-2}" height="${cw-2}" fill="${mi.c}" fill-opacity="${c.mixed?0.12:0.22}" stroke="${mi.c}" stroke-width="1" ${c.mixed?'stroke-dasharray="4 3"':''}/>`
         + [0,1,2].map(k=>`<rect x="${x+cw*0.2}" y="${y+cw*0.78-k*cw*0.17}" width="${cw*0.6}" height="${cw*0.1}" fill="${k<=c.thk?'var(--ink)':'none'}" stroke="var(--ink)" stroke-width="0.6" opacity="${k<=c.thk?0.75:0.35}"/>`).join('')
-        + `<text x="${x+cw/2}" y="${y+cw*0.3}" text-anchor="middle" font-size="11" fill="var(--text)">${mi.s || mi.t}</text></g>`; });
+        + `<text x="${x+cw/2}" y="${y+cw*0.2}" text-anchor="middle" font-size="11" fill="var(--text)">${mi.s || mi.t}</text><text x="${x+cw/2}" y="${y+cw*0.33}" text-anchor="middle" font-size="9" fill="var(--muted)">${DEP[c.dep]}</text></g>`; });
     svg += '</svg>';
-    body = svg + `<div style="font-size:12.5px;color:var(--muted);">${TR('Couleur : maturité dominante de la roche mère (tirets : région mélangée). Barres : épaisseur du réservoir, de 1 (mince) à 3 (épais), relative à la carte. Tendances à ±1 classe : à confirmer par sismique et forage. Aucune valeur par bloc.','Colour: dominant source-rock maturity (dashed: mixed region). Bars: reservoir thickness, 1 (thin) to 3 (thick), relative to the map. Trends are ±1 class: confirm with seismic and drilling. No per-block values.')}</div>`;
+    body = svg + `<div style="font-size:12.5px;color:var(--muted);">${TR('Couleur : maturité dominante de la roche mère (tirets : région mélangée). Barres : épaisseur du réservoir, de 1 (mince) à 3 (épais), relative à la carte. Texte sous la maturité : profondeur du toit du réservoir, relative à la carte. Tendances à ±1 classe : à confirmer par sismique et forage. Aucune valeur par bloc.','Colour: dominant source-rock maturity (dashed: mixed region). Bars: reservoir thickness, 1 (thin) to 3 (thick), relative to the map. Text under maturity: reservoir top depth, relative to the map. Trends are ±1 class: confirm with seismic and drilling. No per-block values.')}</div>`;
   } else {
     body = `<button class="study-btn" onclick="regMapBuy()">${TR('Acheter la carte : ','Buy the map: ')}${G.mode==='sandbox'?TR('Gratuit','Free'):formatM(cost)}</button>`;
   }
@@ -8079,7 +8247,7 @@ function renderStudiesPanel(b){
 
   // V5.153 : suivre le forage en cours comme géologue de sonde (le score règle chances et risque d'éruption de ce puits)
   { const dr = G.drilling.find(x=>x.blockId===b.id && !x.deepen && !x.devwell && !x.sidetrack && x.method!=='strati' && x.method!=='frac');
-    if(dr && !G.simple && window.__wsg) html += `<div class="study-card"><div class="sc-name">${TR('🪨 Géologue de sonde','🪨 Wellsite geologist')}${dr.wsg ? TR('<span class="done-badge">✓ Suivi fait</span>','<span class="done-badge">✓ Followed</span>') : ''}</div><div class="sc-desc">${dr.wsg ? TR(`Suivi enregistré : chances ×${dr.wsg.p.toFixed(2).replace('.',',')}, risque d\'éruption ×${dr.wsg.bo.toFixed(1).replace('.',',')}.`,`Follow-up recorded: chances ×${dr.wsg.p.toFixed(2)}, blowout risk ×${dr.wsg.bo.toFixed(1)}.`) : TR('Suivez ce forage comme le géologue de chantier. Le jeu se met en pause pendant le suivi. Un suivi correct (70/100) laisse les chances inchangées, un bon suivi les relève jusqu\'à ×1,15, un mauvais les abaisse jusqu\'à ×0,6. Le puits du mini-jeu est un exercice, pas ce puits : réglage de jeu. Ne pas jouer laisse les chances inchangées.','Follow this well like the wellsite geologist. The game pauses during the follow-up. A correct follow-up (70/100) leaves chances unchanged, a good one raises them up to ×1.15, a poor one lowers them down to ×0.6. The mini-game well is an exercise, not this well: a game setting. Not playing leaves chances unchanged.')}</div>${dr.wsg ? '' : `<button class="study-btn study-btn-compact" onclick="__wsg.follow(${b.id})">${TR('🪨 Suivre ce forage','🪨 Follow this well')}</button>`}</div>`; }
+    if(dr && !G.simple && window.__wsg) html += `<div class="study-card"><div class="sc-name">${TR('🪨 Géologue de sonde','🪨 Wellsite geologist')}${dr.wsg ? TR('<span class="done-badge">✓ Suivi fait</span>','<span class="done-badge">✓ Followed</span>') : ''}</div><div class="sc-desc">${dr.wsg ? TR(`Suivi enregistré : chances ×${dr.wsg.p.toFixed(2).replace('.',',')}, risque d\'éruption ×${dr.wsg.bo.toFixed(1).replace('.',',')}.`,`Follow-up recorded: chances ×${dr.wsg.p.toFixed(2)}, blowout risk ×${dr.wsg.bo.toFixed(1)}.`) : TR('Suivez ce forage comme le géologue de chantier. Le jeu se met en pause pendant le suivi. Un suivi correct (70/100) laisse les chances inchangées, un bon suivi les relève jusqu\'à ×1,15, un mauvais les abaisse jusqu\'à ×0,85. Le puits du mini-jeu est un exercice, pas ce puits : réglage de jeu. Ne pas jouer laisse les chances inchangées.','Follow this well like the wellsite geologist. The game pauses during the follow-up. A correct follow-up (70/100) leaves chances unchanged, a good one raises them up to ×1.15, a poor one lowers them down to ×0.85. The mini-game well is an exercise, not this well: a game setting. Not playing leaves chances unchanged.')}</div>${dr.wsg ? '' : `<button class="study-btn study-btn-compact" onclick="__wsg.follow(${b.id})">${TR('🪨 Suivre ce forage','🪨 Follow this well')}</button>`}</div>`; }
 
   // GRAVIMÉTRIE RÉGIONALE
   const gravDone=blocks.some(bl=>bl.studies.some(s=>s.type==='gravity'));
@@ -10184,7 +10352,18 @@ function updateStressLegend(){
   el.style.display = on ? 'block' : 'none'; if(!on) return;
   const az = Math.round(G.stressAz*180/Math.PI)%180; document.getElementById('lgStressG').setAttribute('transform', `rotate(${az})`); document.getElementById('lgStressTxt').textContent = TR(`azimut ${az}° (nord en haut)`,`azimuth ${az}° (north up)`);
 }
+// V5.158 : première partie de l'appareil : Coupe et Gisements n'apparaissent qu'au moment où ils servent (Coupe après la première étude, Gisements au premier forage). Les parties suivantes montrent tous les onglets. Aucun effet sur le jeu lui-même.
+function applyFirstRunTabs(){
+  const tab = n => document.querySelector(`.rtab[data-tab="${n}"]`); if(!tab('section')) return;
+  const unlock = { section: !G.firstRun || blocks.some(b=>b.studyLevel>=1) || (document.querySelector('.rtab.active')||{}).dataset?.tab==='section', gisements: !G.firstRun || G.wells.length>0 || G.drilling.length>0 || blocks.some(b=>b.dryHole) || (document.querySelector('.rtab.active')||{}).dataset?.tab==='gisements' };
+  const names = { section:TR('Coupe','Section'), gisements:TR('Gisements','Fields') }, why = { section:TR('après votre première étude','after your first study'), gisements:TR('au premier forage','at your first drilling') };
+  for(const k of ['section','gisements']){ const t = tab(k), hidden = !unlock[k];
+    if(hidden){ if(t.style.display!=='none') t.style.display = 'none'; }
+    else if(t.style.display==='none'){ t.style.display = ''; if(G.firstRun && !G.frMsg[k]){ G.frMsg[k] = 1; addLog(TR(`🧭 L'onglet ${names[k]} est maintenant disponible.`,`🧭 The ${names[k]} tab is now available.`),'ev'); } }
+    if(hidden && G.firstRun && !G.frMsg['h'+k] && G.month<=1){ G.frMsg['h'+k] = 1; addLog(TR(`🧭 L'onglet ${names[k]} apparaîtra ${why[k]}.`,`🧭 The ${names[k]} tab will appear ${why[k]}.`)); } }
+}
 function updateHud(){
+  try { applyFirstRunTabs(); } catch(e){}
   if(typeof z3dRefreshTool==='function') z3dRefreshTool();
   updateStressLegend();
   if(GS_UNC_ON && typeof blocks!=='undefined' && blocks.length && !G.simple){ const before=GS_UNC_CACHE; gsUncertainty(); if(before!==GS_UNC_CACHE) blocks.forEach(renderBlock); }
@@ -11405,10 +11584,13 @@ const QUICK_BASINS = [['random',TR('🎲 Aléatoire (libre)','🎲 Random (free)
   // bandeau de premier lancement : visible tant qu'aucune partie n'a été lancée et que le joueur ne l'a pas écarté
   { const fv = document.getElementById('firstVisit'); let played = false; try { played = !!localStorage.getItem('geoexplorer_played'); } catch(e){}
     if(fv && !played) fv.style.display = '';
+    { const qm = document.getElementById('quickModes'); if(qm && !played && (!navigator.webdriver || window.__homeFirstRun)){ qm.classList.add('q-collapsed'); const more = document.createElement('button'); more.type = 'button'; more.id = 'quickMoreBtn'; more.textContent = TR('Autres façons de jouer','Other ways to play'); more.addEventListener('click', ()=>{ qm.classList.remove('q-collapsed'); more.remove(); }); qm.after(more); setTimeout(()=>{ document.querySelector('#quickModes .q-mode[data-mode="decouverte"]')?.click(); }, 0); } }
     document.getElementById('firstVisitGo')?.addEventListener('click', ()=>{ document.querySelector('#quickModes .q-mode[data-mode="decouverte"]')?.click(); if(fv) fv.style.display = 'none'; document.getElementById('startBtn')?.scrollIntoView({block:'center', behavior:'smooth'}); });
     document.getElementById('firstVisitLater')?.addEventListener('click', ()=>{ try { localStorage.setItem('geoexplorer_played','1'); } catch(e){} if(fv) fv.style.display = 'none'; }); }
   sel.innerHTML = QUICK_BASINS.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');
   sel.addEventListener('change', ()=>{ document.querySelector(`#basinPicker button[data-val="${sel.value}"]`)?.click(); quickRefresh(); });
+  const _qmTitles = ()=>document.querySelectorAll('#quickModes .q-mode').forEach(b=>{ const d = b.querySelector(':scope > span'); if(d) b.title = d.textContent; });
+  _qmTitles(); window.__qmTitles = _qmTitles;   // V5.160 : texte complet en infobulle (la carte le tronque à 4 lignes)
   document.querySelectorAll('#quickModes .q-mode').forEach(b=>b.addEventListener('click', ()=>{ document.querySelector(`.mode-card[data-mode="${b.dataset.mode}"]`)?.click(); quickRefresh(); }));
   document.getElementById('menuCustomBtn').addEventListener('click', ()=>setMenuSimple(false));
   { const mm = document.getElementById('miniGamesModal'), openM = ()=>{ mm.style.display = 'flex'; quickRefresh(); }, closeM = ()=>{ mm.style.display = 'none'; };
@@ -11425,7 +11607,22 @@ const QUICK_BASINS = [['random',TR('🎲 Aléatoire (libre)','🎲 Random (free)
     else document.querySelector(`.mg-card[data-quiz="${b.dataset.quiz}"]`)?.click();
   }));
 })();
+function homeDrillUpdate(){
+  try {
+    const menu = document.getElementById('menu'); if(!menu || !menu.classList.contains('simple') || menu.classList.contains('hidden')) return;
+    const sub = menu.querySelector('.menu-sub'), logo = menu.querySelector('.menu-logo');
+    let band = document.querySelector('#quickModes .q-mode.sel'); if(!band || !band.getClientRects().length) band = document.querySelector('#quickModes .q-mode[data-mode="decouverte"]');
+    if(!sub || !logo || !band || band.dataset.mode==='tp'){ menu.style.setProperty('--dh','0px'); return; }
+    const mr = menu.getBoundingClientRect(), sr = sub.getBoundingClientRect(), lr = logo.getBoundingClientRect(), br = band.getBoundingClientRect();
+    const y0 = sr.bottom - mr.top + menu.scrollTop + 6, y1 = br.top - mr.top + menu.scrollTop;
+    menu.style.setProperty('--dx', (lr.left + lr.width/2 - mr.left)+'px'); menu.style.setProperty('--dt', y0+'px'); menu.style.setProperty('--dh', Math.max(0, y1 - y0)+'px');
+  } catch(e){}
+}
+window.addEventListener('resize', homeDrillUpdate);
+window.addEventListener('load', ()=>{ homeDrillUpdate(); setTimeout(homeDrillUpdate, 300);
+  try { const ro = new ResizeObserver(()=>homeDrillUpdate()); const c = document.querySelector('#menu .menu-card'); if(c) ro.observe(c); } catch(e){} });
 function quickRefresh(){
+  setTimeout(homeDrillUpdate, 0);
   { const n = document.querySelectorAll('#quickTrain .mg-grid button').length, c = document.getElementById('quickMiniCount'); if(c) c.textContent = TR(`${n} jeux`,`${n} games`); }
   document.querySelectorAll('#quickModes .q-mode').forEach(b=>b.classList.toggle('sel', b.dataset.mode===menuConfig.mode));
   const sel = document.getElementById('quickBasin'); if(sel) sel.value = menuConfig.basinType;
@@ -11449,6 +11646,7 @@ function quickRefresh(){
   }
   const seed = document.getElementById('geoSeed')?.value.trim();
   const sm = document.getElementById('quickSummary');
+  { const ss = document.getElementById('startSum'); if(ss && sm) setTimeout(()=>{ ss.textContent = sm.textContent; }, 0); }
   if(sm) sm.textContent = TR(`${MODE_NAMES[menuConfig.mode]||menuConfig.mode} · ${BASIN_NAMES[menuConfig.basinType]||menuConfig.basinType} · ${menuConfig.financeMode?'Finance':'Géologie pure'} · ${menuConfig.gridSize}×${menuConfig.gridSize}${seed?' · seed '+seed:''}`,`${MODE_NAMES[menuConfig.mode]||menuConfig.mode} · ${BASIN_NAMES[menuConfig.basinType]||menuConfig.basinType} · ${menuConfig.financeMode?'Finance':'Pure geology'} · ${menuConfig.gridSize}×${menuConfig.gridSize}${seed?' · seed '+seed:''}`);
 }
 function setMenuSimple(on){
@@ -11711,6 +11909,7 @@ function applyLang(lang){
     document.getElementById(gid)?.querySelectorAll('button').forEach(b=>b.classList.toggle('sel', b.dataset.val===lang));
   });
   applyAutoI18n(lang);
+  try { window.__qmTitles && window.__qmTitles(); } catch(e){}
   try { updateToolLabel(); _guideHtml=''; renderGuide(); if(G.month!==undefined) updateHud(); } catch(e){}
 }
 ['langPicker','langPickerInGame'].forEach(gid=>{
@@ -12060,6 +12259,7 @@ function applyCostMultipliers(){
 function _doStartGame(){
   clearInterval(gameLoopId); gameLoopId=null;
   deleteAutoSave(); _autoLast = Date.now();  // nouvelle partie : l'ancienne sauvegarde automatique ne doit plus être proposée
+  { let first = false; try { first = !localStorage.getItem('geoexplorer_played'); } catch(e){} window.__firstRun = first; }   // V5.158 : toute première partie de cet appareil
   try { localStorage.setItem('geoexplorer_played','1'); } catch(e){}
   const m = MODES[menuConfig.mode];
   if(m.basinChoices && !m.basinChoices.includes(menuConfig.basinType)){ const sd = menuConfig.seed ? seedToInt(String(menuConfig.seed)) : Math.floor(Math.random()*1e6); menuConfig.basinType = m.basinChoices[sd % m.basinChoices.length]; }   // hydrogène ou hélium selon la graine
@@ -12077,7 +12277,8 @@ function _doStartGame(){
     budget:         m.budget,
     month:0, speed:1, paused:false, labPick:null, labCal:{}, labProc:{}, labSecPrev:null, labOpt:{ ...LABOPT },
     price:80, svcPrice:80, gasIdx:1, priceHistory:[80], priceAlerts:[], labPickBonusProv:{}, anaDone:{}, predStats:null,
-    regMap:null,   // V5.152 : carte géologique régionale (propre à chaque partie)
+    regMap:null,
+    firstRun: !!window.__firstRun, frMsg:{},   // V5.152 : carte géologique régionale (propre à chaque partie)
     dataCat:null,   // V5.148 : le catalogue des voisins est propre à chaque partie (il persistait d'une partie à l'autre dans la même session)
     wells:[], drilling:[], sectionA:null, sectionB:null, sectionsHistory:[], marketEvents:[], informant:null, stormMonthsLeft:0, taxMonthsLeft:0, eventLog:[], calibLog:[],
     tool:'select', history:[], lastCF:0, lastRevenue:0, lastOpex:0, lastLoanPayment:0,
@@ -16871,8 +17072,8 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
   const lithName = cls => { const t = LITH[cls] || [cls, cls]; return TR(t[0], t[1]); };
   const fmt = n => Math.round(n).toLocaleString('fr-FR').replace(/ /g,' ');
   const FLUID = { oil:['huile','oil'], gas:['gaz','gas'], dry:['aquifère ou sec','water-bearing or dry'] };
-  // Effet : chances ×0,6 (perf 0) à ×1,0 (perf 0,7, géologue correct) à ×1,15 ; éruption ×0,5 (alerte à temps), ×1,3 (tardive), ×3 (manquée).
-  function wsgEffect(perf, press){ const p = Math.max(0, Math.min(1, perf)); return { p: p >= 0.7 ? 1 + 0.15*(p-0.7)/0.3 : 1 - 0.4*(0.7-p)/0.7, bo: press==='good' ? 0.5 : press==='late' ? 1.3 : press==='missed' ? 3 : 1 }; }
+  // Effet (V5.156 : plancher relevé de ×0,6 à ×0,85, un mauvais suivi ne doit pas coûter bien plus que de ne pas jouer) : chances ×0,85 (perf 0) à ×1,0 (perf 0,7, géologue correct) à ×1,15 ; éruption ×0,5 (alerte à temps), ×1,3 (tardive), ×3 (manquée).
+  function wsgEffect(perf, press){ const p = Math.max(0, Math.min(1, perf)); return { p: p >= 0.7 ? 1 + 0.15*(p-0.7)/0.3 : 1 - 0.15*(0.7-p)/0.7, bo: press==='good' ? 0.5 : press==='late' ? 1.3 : press==='missed' ? 3 : 1 }; }
   // ---------- moteur ----------
   function build(sc, rng, mode, level){
     const res = sc.layers.find(l=>l.role==='reservoir'), hc = rng() < 0.65, oil = rng() < 0.55, lagOf = z => Math.round((0.03*z + 10)/DZ)*DZ;
@@ -17024,7 +17225,7 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
     const verdict = blew ? TR('Éruption : le puits est perdu. Les signaux de pression étaient dans les courbes.', 'Blowout: the well is lost. The pressure signals were in the curves.') : sc.total >= 85 ? TR('Géologue de sonde de confiance : vous lisez les courbes, les déblais et la pression.', 'A geologist the rig can trust: you read curves, cuttings and pressure.') : sc.total >= 60 ? TR('Correct, mais des occasions ont échappé : regardez le détail ci-dessous.', 'Fair, but chances slipped by: see the detail below.') : TR('À retravailler : commencez par les alertes (contact, gaz, pression).', 'Needs work: start with the alerts (contact, gas, pressure).');
     return `<div class="wsg-card">${mgResultHtml({ score:sc.total, max:100, verdict, kicker: blew ? TR('Éruption','Blowout') : TR('Bilan du puits','Well debrief'), best: prev ? prev.s+'/100' : null, record: S.record })}
       <div>${TR('Effet sur un puits réel','Effect on a real well')} : ${TR('chances','chances')} ×${e.p.toFixed(2).replace('.',',')} · ${TR('risque d\'éruption','blowout risk')} ×${e.bo.toFixed(1).replace('.',',')}</div>${S.linkMsg ? `<div style="color:var(--green);margin-top:4px;">${S.linkMsg}</div>` : ''}
-      ${tip('wsg-eff', TR('Ce que ce score changerait dans une partie.', 'What this score would change in a game.'), TR(`Un géologue correct (70 / 100) laisse les chances inchangées. En dessous, le puits perd jusqu'à 40 % de ses chances (découverte non reconnue, mauvais arrêt) ; au meilleur, il gagne 15 % au plus. Le risque d'éruption est divisé par 2 si vous alertez à temps, multiplié par 1,3 si l'alerte est tardive et par 3 si vous la manquez. Votre travail ne crée jamais d'hydrocarbures : il change la probabilité de les reconnaître. Pas encore branché sur les parties.`, `A competent geologist (70 / 100) leaves the chances unchanged. Below that, the well loses up to 40 % of its chances (missed discovery, wrong stop); at best it gains 15 %. Blowout risk is halved if you alert in time, ×1.3 if late and ×3 if missed. Your work never creates hydrocarbons: it changes the probability of recognising them. Not yet wired into games.`))}
+      ${tip('wsg-eff', TR('Ce que ce score changerait dans une partie.', 'What this score would change in a game.'), TR(`Un géologue correct (70 / 100) laisse les chances inchangées. En dessous, le puits perd jusqu'à 15 % de ses chances (découverte non reconnue, mauvais arrêt) ; au meilleur, il gagne 15 % au plus. Le risque d'éruption est divisé par 2 si vous alertez à temps, multiplié par 1,3 si l'alerte est tardive et par 3 si vous la manquez. Votre travail ne crée jamais d'hydrocarbures : il change la probabilité de les reconnaître. Appliqué à un forage réel par « Suivre ce forage » dans Études.`, `A competent geologist (70 / 100) leaves the chances unchanged. Below that, the well loses up to 15 % of its chances (missed discovery, wrong stop); at best it gains 15 %. Blowout risk is halved if you alert in time, ×1.3 if late and ×3 if missed. Your work never creates hydrocarbons: it changes the probability of recognising them. Applied to a real well through “Follow this well” in Studies.`))}
       <table style="width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px;">${sc.parts.map(x=>`<tr><td style="padding:3px 0;">${x.k}</td><td style="text-align:right;font-family:var(--mono);">${x.pts} / ${x.max}</td></tr><tr><td colspan="2" style="color:var(--muted);padding-bottom:4px;">${x.note}</td></tr>`).join('')}</table></div>
       <div class="wsg-card"><b>${TR('La vérité du puits','The well\'s truth')}</b><div style="margin-top:4px;">${TR('Toit du réservoir','Reservoir top')} ${fmt(T.top)} m · ${T.hc ? TR(`il contenait de l'${T.oil?'huile':'gaz'}`.replace("l'gaz","du gaz"), `it held ${T.oil?'oil':'gas'}`) : TR('il était aquifère','it was water-bearing')}. ${TR('Surpression : signal vers','Overpressure: signal around')} ${fmt(T.zSig)} m, ${TR('éruption possible vers','blowout possible around')} ${fmt(T.zBO)} m.</div>
       ${tip('wsg-ledger', TR('Chronologie du puits.', 'Well timeline.'), S.ledger.map(l=>`<div style="color:${l.kind==='miss'||l.kind==='bo'||l.kind==='kick'?'var(--red)':l.kind==='act'?'var(--green)':'inherit'};">${fmt(l.z)} m · ${l.text}</div>`).join(''))}</div>
