@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.172</title>
+<title>GeoExplorer V5.173</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -15530,7 +15530,21 @@ details.fold > summary::-webkit-details-marker{ display:none; }
     return { sx: W/2 + xr*S, sy: H/2 + (-(Zz*Math.cos(el) + yr*Math.sin(el)))*S*1 , d: yr*Math.cos(el) - Zz*Math.sin(el), S };
   }
   const zOf = (M, depth) => -(depth - M.mean)/300*Zs.ex*0.5;
-  function draw3d(M){
+  // V5.173 : rose du nord (le nord est en haut de la carte, y croissant vers le sud) : la flèche suit la rotation de la vue
+  function drawNorth(){
+    const cv = $('z3dCv'); if(!cv) return; const dpr = window.devicePixelRatio||1, W = cv.clientWidth, g = cv.getContext('2d'); if(!W) return; g.setTransform(dpr,0,0,dpr,0,0);
+    const a = Zs.az*Math.PI/180, el = Zs.el*Math.PI/180, dx = Math.sin(a), dy = Math.cos(a)*Math.sin(el);   // projection du vecteur nord (0,-1) : voir project()
+    const L = Math.hypot(dx, dy) || 1, ux = dx/L, uy = dy/L, k = Math.min(1, L*1.6 + 0.25);
+    const cx = W - 40, cy = 44, R0 = 22, st = getComputedStyle(document.body), ink = (st.getPropertyValue('--text')||'#222').trim(), bg = (st.getPropertyValue('--panel')||'#fff').trim();
+    g.save(); g.globalAlpha = 0.92; g.fillStyle = bg; g.strokeStyle = ink; g.lineWidth = 1; g.beginPath(); g.arc(cx, cy, R0+6, 0, Math.PI*2); g.fill(); g.stroke();
+    const tx = cx + ux*R0*k, ty = cy + uy*R0*k, bx = cx - ux*R0*k*0.6, by = cy - uy*R0*k*0.6, px = -uy, py = ux;
+    g.fillStyle = ink; g.beginPath(); g.moveTo(tx, ty); g.lineTo(bx + px*6, by + py*6); g.lineTo(bx - px*6, by - py*6); g.closePath(); g.fill();
+    g.font = '700 12px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = ink; g.fillText(TR('N','N'), cx + ux*(R0+15), cy + uy*(R0+15));
+    g.restore();
+  }
+  function draw3d(M){ draw3dBase(M); drawNorth(); }
+  function drawVol(M){ drawVolBase(M); drawNorth(); }
+  function draw3dBase(M){
     const cv = $('z3dCv'), dpr = window.devicePixelRatio||1, W = cv.clientWidth, H = cv.clientHeight; if(!W||!H) return; cv.width = W*dpr; cv.height = H*dpr; const g = cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0);
     g.fillStyle = getComputedStyle(document.body).getPropertyValue('--panel') || '#fff'; g.fillRect(0,0,W,H);
     const quads = [], P = []; for(let j=0;j<M.NY;j++){ P.push([]); for(let i=0;i<M.NX;i++) P[j].push(project(M, M.gx(i), M.gy(j), zOf(M, M.Z[j][i]), W, H)); }
@@ -15613,7 +15627,7 @@ details.fold > summary::-webkit-details-marker{ display:none; }
     const kx0 = ax==='x' ? X0 + c*(X1-X0) : X0, ky0 = ax==='y' ? Y0 + c*(Y1-Y0) : Y0;
     return { Hn, zD, X0:kx0, X1, Y0:ky0, Y1, ztop:Hn/2 };
   }
-  function drawVol(M){
+  function drawVolBase(M){
     const V = volModel(M); const cv = $('z3dCv'), dpr = window.devicePixelRatio||1, W = cv.clientWidth, H = cv.clientHeight; if(!V || !W || !H) return; cv.width = W*dpr; cv.height = H*dpr; const g = cv.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0);
     g.fillStyle = getComputedStyle(document.body).getPropertyValue('--panel') || '#fff'; g.fillRect(0,0,W,H);
     const G3 = volGeom(M, V), a = Zs.az*Math.PI/180, hl = Zs.hl || null, faces = [], pr = (x,y,z)=>project(M, x, y, z, W, H), STEP = 1/R;

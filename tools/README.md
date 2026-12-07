@@ -1210,3 +1210,6 @@ Limites assumées : la distance reste non à l'échelle comme pour les coupes dr
 
 ## V5.172 : Rock-Eval par roche-mère
 Quand la colonne contient plusieurs roches-mères (système inférieur, Permien), la Rock-Eval renvoie `layers` : une ligne TOC et HI par couche, affichée sous la mesure principale. Les champs `toc`, `hi`, `tmax` restent ceux de la couche principale (la frac et les questions en dépendent).
+
+## V5.173 : rose du nord dans le modèle 3D
+La vue 3D (Modèle 3D et Volume par couches) affiche une rose des vents en haut à droite. La flèche N suit la rotation et l'inclinaison de la vue, avec la convention de la carte : nord en haut, y croissant vers le sud. `draw3d` et `drawVol` sont des enveloppes qui appellent `draw3dBase` et `drawVolBase` puis `drawNorth`.
