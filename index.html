@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.159</title>
+<title>GeoExplorer V5.160</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -448,6 +448,32 @@ html.phone-mode .study-btn-compact{padding:8px 10px !important; min-height:36px 
 .q-train button i.rec{color:var(--green);}
 .q-sum{font-family:var(--mono);font-size:12.5px;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:9px 11px;margin:12px 0 4px;line-height:1.5;}
 @media (max-width:720px){ .q-train button{padding:8px 10px;font-size:12.5px;} .q-modes{grid-template-columns:1fr 1fr;} .q-mode{grid-column:1/-1;} .q-mode{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:2px 10px;} .q-mode span{flex-basis:100%;} .q-mode i{margin-top:0;} .q-mode.sm{grid-column:auto;flex-direction:column;flex-wrap:nowrap;align-items:flex-start;gap:4px;} .q-mode.sm span{flex-basis:auto;} }
+/* V5.160 : accueil redessiné. Icônes au trait (même palette), cartes de niveau de hauteur égale, barre de démarrage pleine en bas, outils en grille, premier lancement réduit à un choix. */
+.qm-ico{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px;margin-right:7px;color:var(--amber);}
+.q-mode b{display:flex;align-items:center;}
+.q-modes{align-items:stretch;}
+.q-mode span:not(.qm-keep){display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;}
+.q-mode:hover{border-color:var(--line-strong);}
+.q-mode.sel .qm-ico{color:var(--ink);}
+#quickModes.q-collapsed .q-mode:not([data-mode="decouverte"]){display:none;}
+#quickModes.q-collapsed .q-mode[data-mode="decouverte"]{grid-column:1/-1;padding:16px;}
+#quickModes.q-collapsed .q-mode[data-mode="decouverte"] span{-webkit-line-clamp:unset;display:block;font-size:13.5px;}
+#quickMoreBtn{display:block;width:100%;margin:8px 0 0;padding:10px;background:none;border:1px dashed var(--line-strong);border-radius:10px;color:var(--muted);font-family:var(--sans);font-size:13px;cursor:pointer;}
+#quickMoreBtn:hover{border-color:var(--ink);color:var(--text);}
+#firstVisit{display:flex;flex-direction:column;}
+#firstVisit > div{display:flex;gap:8px;}
+#firstVisit .adv-reset{text-decoration:none !important;margin:0 !important;padding:10px 12px !important;border:1px solid var(--line-strong);border-radius:10px;background:var(--panel2);color:var(--text);font-size:13px;}
+#firstVisit #firstVisitGo{background:var(--ink);border-color:var(--ink);color:var(--on-ink);font-weight:600;}
+.home-resume{display:flex;flex-direction:column;gap:0;margin-bottom:14px;}
+.home-resume #continueSavedBtn,.home-resume #continueManualBtn{margin:0 0 6px;border-color:var(--ink);font-weight:600;}
+.home-tools{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:16px;}
+.home-tools .adv-reset{margin:0 !important;width:100% !important;padding:11px 10px !important;font-size:13px !important;text-decoration:none !important;}
+@media (max-width:420px){.home-tools{grid-template-columns:1fr;}}
+.start-bar{position:sticky;bottom:-20px;z-index:4;margin:18px -26px -26px;padding:12px 26px 16px;background:var(--panel2);border-top:1px solid var(--line);border-radius:0 0 14px 14px;}
+.q-sum#quickSummary{display:none;}
+.start-bar .start-sum{font-family:var(--mono);font-size:12px;color:var(--muted);margin-bottom:8px;line-height:1.45;}
+#menu .menu-card .start-bar #startBtn{position:static;margin:0;box-shadow:none;}
+@media (max-width:720px){.start-bar{bottom:-14px;margin:16px -16px -18px;padding:10px 16px 14px;}.menu-card .start-bar .start-btn{position:static;box-shadow:none;}}
 .menu-section.active{display:block;}
 .adv-group{margin-bottom:16px;}
 .adv-group-title{font-size:12.5px;color:var(--amber);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;padding-bottom:4px;border-bottom:1px solid var(--line);}
@@ -766,6 +792,11 @@ div[style*="line-height:1.75"]:not([style*="text-align"]):not([style*="display:f
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></symbol>
   <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></symbol>
+  <symbol id="qm-sprout" viewBox="0 0 24 24"><path d="M12 21v-9"/><path d="M12 12C12 8 9 6 5 6c0 4 3 6 7 6z"/><path d="M12 14c0-3 2.5-5 6-5 0 3.5-2.5 5-6 5z"/></symbol>
+  <symbol id="qm-hill" viewBox="0 0 24 24"><path d="M3 19l6-9 4 5 3-4 5 8z"/></symbol>
+  <symbol id="qm-derrick" viewBox="0 0 24 24"><path d="M12 3l6 17H6z"/><path d="M8.5 13h7M10 8h4"/></symbol>
+  <symbol id="qm-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></symbol>
+  <symbol id="qm-cap" viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.5V16c0 1.5 3 3 6 3s6-1.5 6-3v-4.5"/></symbol>
 </svg>
 
 <!-- Barre d'écrans mobile : navigue entre la carte et les volets, un seul visible à la fois -->
@@ -797,6 +828,10 @@ div[style*="line-height:1.75"]:not([style*="text-align"]):not([style*="display:f
   <div class="menu-title">GeoExplorer</div>
   <div class="menu-sub"><span class="i18n" data-fr="LIRE LE SOUS-SOL AVANT DE FORER" data-en="READ THE GROUND BEFORE YOU DRILL">LIRE LE SOUS-SOL AVANT DE FORER</span></div>
   <div class="menu-card">
+    <div class="home-resume">
+    <button class="adv-reset" id="continueSavedBtn" style="width:100%;text-align:center;margin-bottom:8px;display:none;"><span class="i18n" data-fr="Reprendre la partie sauvegardée" data-en="Resume saved game">Reprendre la partie sauvegardée</span></button>
+    <button class="adv-reset" id="continueManualBtn" style="width:100%;text-align:center;margin-bottom:8px;display:none;"><span class="i18n" data-fr="Charger ma sauvegarde manuelle" data-en="Load my manual save">Charger ma sauvegarde manuelle</span></button>
+    </div>
     <div class="menu-tabs">
       <button class="menu-tab active" data-tab="mode"><span class="i18n" data-fr="Mode" data-en="Mode">Mode</span></button>
       <button class="menu-tab" data-tab="world"><span class="i18n" data-fr="Monde" data-en="World">Monde</span></button>
@@ -815,12 +850,12 @@ div[style*="line-height:1.75"]:not([style*="text-align"]):not([style*="display:f
       </div>
       <div class="q-lbl"><span class="i18n" data-fr="Votre niveau" data-en="Your level">Votre niveau</span></div>
       <div class="q-modes" id="quickModes">
-        <button type="button" class="q-mode" data-mode="decouverte"><b>🌱 Découverte</b><span class="i18n" data-fr="Petite carte, règles allégées, environ 10 minutes. Pour comprendre la boucle." data-en="Small map, lighter rules, about 10 minutes. To grasp the loop.">Petite carte, règles allégées, environ 10 minutes. Pour comprendre la boucle.</span><i>12 M$ · 10 ans · 8×8</i></button>
-        <button type="button" class="q-mode" data-mode="junior"><b>🟡 Junior</b><span class="i18n" data-fr="Budget confortable. Pour découvrir le jeu." data-en="Comfortable budget. To discover the game.">Budget confortable. Pour découvrir le jeu.</span><i>15 M$ · 25 ans</i></button>
-        <button type="button" class="q-mode" data-mode="expert"><b>🔴 Senior</b><span class="i18n" data-fr="Budget serré, marché volatile. Chaque forage compte." data-en="Tight budget, volatile market. Every well counts.">Budget serré, marché volatile. Chaque forage compte.</span><i>8 M$ · 20 ans</i></button>
-        <button type="button" class="q-mode" data-mode="expedition"><b>🌍 Grande exploration</b><span class="i18n" data-fr="Carte 30×30, plusieurs provinces géologiques, budget étendu." data-en="30×30 map, several geological provinces, larger budget.">Carte 30×30, plusieurs provinces géologiques, budget étendu.</span><i>45 M$ · 35 ans</i></button>
-        <button type="button" class="q-mode" data-mode="h2he"><b>⚗️ Hydrogène et hélium</b><span class="i18n" data-fr="Ressources de la transition : hydrogène naturel (serpentinisation du socle) ou hélium (uranium du craton piégé sous le sel). Budget 10 M$, objectif 30 M$, 20 ans." data-en="Transition resources: natural hydrogen (basement serpentinization) or helium (craton uranium trapped under salt). $10M budget, $30M goal, 20 years.">Ressources de la transition : hydrogène naturel (serpentinisation du socle) ou hélium (uranium du craton piégé sous le sel). Budget 10 M$, objectif 30 M$, 20 ans.</span></button>
-        <button type="button" class="q-mode sm" data-mode="tp"><b>🎓 Mode TP</b><span class="i18n" data-fr="Objectif géologique, pas financier : identifiez les 2 meilleures cibles et justifiez-les." data-en="Geological goal, not financial: identify the 2 best targets and justify them.">Objectif géologique, pas financier : identifiez les 2 meilleures cibles et justifiez-les.</span></button>
+        <button type="button" class="q-mode" data-mode="decouverte"><b><svg class="ico qm-ico" aria-hidden="true"><use href="#qm-sprout"/></svg>Découverte</b><span class="i18n" data-fr="Petite carte, règles allégées, environ 10 minutes. Pour comprendre la boucle." data-en="Small map, lighter rules, about 10 minutes. To grasp the loop.">Petite carte, règles allégées, environ 10 minutes. Pour comprendre la boucle.</span><i>12 M$ · 10 ans · 8×8</i></button>
+        <button type="button" class="q-mode" data-mode="junior"><b><svg class="ico qm-ico" aria-hidden="true"><use href="#qm-hill"/></svg>Junior</b><span class="i18n" data-fr="Budget confortable. Pour découvrir le jeu." data-en="Comfortable budget. To discover the game.">Budget confortable. Pour découvrir le jeu.</span><i>15 M$ · 25 ans</i></button>
+        <button type="button" class="q-mode" data-mode="expert"><b><svg class="ico qm-ico" aria-hidden="true"><use href="#qm-derrick"/></svg>Senior</b><span class="i18n" data-fr="Budget serré, marché volatile. Chaque forage compte." data-en="Tight budget, volatile market. Every well counts.">Budget serré, marché volatile. Chaque forage compte.</span><i>8 M$ · 20 ans</i></button>
+        <button type="button" class="q-mode" data-mode="expedition"><b><svg class="ico qm-ico" aria-hidden="true"><use href="#qm-globe"/></svg>Grande exploration</b><span class="i18n" data-fr="Carte 30×30, plusieurs provinces géologiques, budget étendu." data-en="30×30 map, several geological provinces, larger budget.">Carte 30×30, plusieurs provinces géologiques, budget étendu.</span><i>45 M$ · 35 ans</i></button>
+        <button type="button" class="q-mode" data-mode="h2he"><b><svg class="ico qm-ico" aria-hidden="true"><use href="#i-flask"/></svg>Hydrogène et hélium</b><span class="i18n" data-fr="Ressources de la transition : hydrogène naturel (serpentinisation du socle) ou hélium (uranium du craton piégé sous le sel). Budget 10 M$, objectif 30 M$, 20 ans." data-en="Transition resources: natural hydrogen (basement serpentinization) or helium (craton uranium trapped under salt). $10M budget, $30M goal, 20 years.">Ressources de la transition : hydrogène naturel (serpentinisation du socle) ou hélium (uranium du craton piégé sous le sel). Budget 10 M$, objectif 30 M$, 20 ans.</span></button>
+        <button type="button" class="q-mode sm" data-mode="tp"><b><svg class="ico qm-ico" aria-hidden="true"><use href="#qm-cap"/></svg>Mode TP</b><span class="i18n" data-fr="Objectif géologique, pas financier : identifiez les 2 meilleures cibles et justifiez-les." data-en="Geological goal, not financial: identify the 2 best targets and justify them.">Objectif géologique, pas financier : identifiez les 2 meilleures cibles et justifiez-les.</span></button>
       </div>
       <div class="q-lbl"><span class="i18n" data-fr="Bassin" data-en="Basin">Bassin</span></div>
       <select id="quickBasin" class="drill-select" aria-label="Bassin géologique"></select>
@@ -1068,14 +1103,14 @@ div[style*="line-height:1.75"]:not([style*="text-align"]):not([style*="display:f
       </div>
     </div>
 
-    <button class="adv-reset" id="continueSavedBtn" style="width:100%;text-align:center;margin-bottom:8px;display:none;">💾 <span class="i18n" data-fr="Reprendre la partie sauvegardée" data-en="Resume saved game">Reprendre la partie sauvegardée</span></button>
-    <button class="adv-reset" id="continueManualBtn" style="width:100%;text-align:center;margin-bottom:8px;display:none;">💾 <span class="i18n" data-fr="Charger ma sauvegarde manuelle" data-en="Load my manual save">Charger ma sauvegarde manuelle</span></button>
-    <button class="adv-reset" id="menuImportBtn" onclick="importGamePick()" style="width:100%;text-align:center;margin-bottom:8px;">⬆ <span class="i18n" data-fr="Importer une partie (fichier)" data-en="Import a game (file)">Importer une partie (fichier)</span></button>
-    <button class="adv-reset" id="menuFeedbackBtn" onclick="fbOpen()" style="width:100%;text-align:center;margin-bottom:8px;">💬 <span class="i18n" data-fr="Faire un retour sur le jeu" data-en="Send feedback about the game">Faire un retour sur le jeu</span></button>
-    <button class="adv-reset" id="openLithoHomeBtn" style="width:100%;text-align:center;margin-bottom:8px;">📚 <span class="i18n" data-fr="Bibliothèque des lithologies" data-en="Lithology library">Bibliothèque des lithologies</span></button>
-    <button class="adv-reset" id="openTutorialBtn" style="width:100%;text-align:center;margin-bottom:8px;">🎓 <span class="i18n" data-fr="Tutoriel (2 min)" data-en="Tutorial (2 min)">Tutoriel (2 min)</span></button>
-    <button class="adv-reset" id="dailyBtn" style="width:100%;text-align:center;margin-bottom:8px;">🎯 <span id="dailyLbl">Défi du jour</span></button>
-    <button class="start-btn" id="startBtn">▶ <span class="i18n" data-fr="DÉMARRER" data-en="START">DÉMARRER</span></button>
+    <div class="home-tools">
+    <button class="adv-reset" id="menuImportBtn" onclick="importGamePick()" style="width:100%;text-align:center;margin-bottom:8px;"><span class="i18n" data-fr="Importer une partie (fichier)" data-en="Import a game (file)">Importer une partie (fichier)</span></button>
+    <button class="adv-reset" id="menuFeedbackBtn" onclick="fbOpen()" style="width:100%;text-align:center;margin-bottom:8px;"><span class="i18n" data-fr="Faire un retour sur le jeu" data-en="Send feedback about the game">Faire un retour sur le jeu</span></button>
+    <button class="adv-reset" id="openLithoHomeBtn" style="width:100%;text-align:center;margin-bottom:8px;"><span class="i18n" data-fr="Bibliothèque des lithologies" data-en="Lithology library">Bibliothèque des lithologies</span></button>
+    <button class="adv-reset" id="openTutorialBtn" style="width:100%;text-align:center;margin-bottom:8px;"><span class="i18n" data-fr="Tutoriel (2 min)" data-en="Tutorial (2 min)">Tutoriel (2 min)</span></button>
+    <button class="adv-reset" id="dailyBtn" style="width:100%;text-align:center;margin-bottom:8px;"><span id="dailyLbl">Défi du jour</span></button>
+    </div>
+    <div class="start-bar"><div class="start-sum" id="startSum"></div><button class="start-btn" id="startBtn">▶ <span class="i18n" data-fr="DÉMARRER" data-en="START">DÉMARRER</span></button></div>
   </div>
 </div>
 
@@ -11438,10 +11473,12 @@ const QUICK_BASINS = [['random',TR('🎲 Aléatoire (libre)','🎲 Random (free)
   // bandeau de premier lancement : visible tant qu'aucune partie n'a été lancée et que le joueur ne l'a pas écarté
   { const fv = document.getElementById('firstVisit'); let played = false; try { played = !!localStorage.getItem('geoexplorer_played'); } catch(e){}
     if(fv && !played) fv.style.display = '';
+    { const qm = document.getElementById('quickModes'); if(qm && !played){ qm.classList.add('q-collapsed'); const more = document.createElement('button'); more.type = 'button'; more.id = 'quickMoreBtn'; more.textContent = TR('Autres façons de jouer','Other ways to play'); more.addEventListener('click', ()=>{ qm.classList.remove('q-collapsed'); more.remove(); }); qm.after(more); setTimeout(()=>{ document.querySelector('#quickModes .q-mode[data-mode="decouverte"]')?.click(); }, 0); } }
     document.getElementById('firstVisitGo')?.addEventListener('click', ()=>{ document.querySelector('#quickModes .q-mode[data-mode="decouverte"]')?.click(); if(fv) fv.style.display = 'none'; document.getElementById('startBtn')?.scrollIntoView({block:'center', behavior:'smooth'}); });
     document.getElementById('firstVisitLater')?.addEventListener('click', ()=>{ try { localStorage.setItem('geoexplorer_played','1'); } catch(e){} if(fv) fv.style.display = 'none'; }); }
   sel.innerHTML = QUICK_BASINS.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');
   sel.addEventListener('change', ()=>{ document.querySelector(`#basinPicker button[data-val="${sel.value}"]`)?.click(); quickRefresh(); });
+  document.querySelectorAll('#quickModes .q-mode').forEach(b=>{ const d = b.querySelector('span'); if(d) b.title = d.textContent; });   // V5.160 : texte complet en infobulle (la carte le tronque à 4 lignes)
   document.querySelectorAll('#quickModes .q-mode').forEach(b=>b.addEventListener('click', ()=>{ document.querySelector(`.mode-card[data-mode="${b.dataset.mode}"]`)?.click(); quickRefresh(); }));
   document.getElementById('menuCustomBtn').addEventListener('click', ()=>setMenuSimple(false));
   { const mm = document.getElementById('miniGamesModal'), openM = ()=>{ mm.style.display = 'flex'; quickRefresh(); }, closeM = ()=>{ mm.style.display = 'none'; };
@@ -11482,6 +11519,7 @@ function quickRefresh(){
   }
   const seed = document.getElementById('geoSeed')?.value.trim();
   const sm = document.getElementById('quickSummary');
+  { const ss = document.getElementById('startSum'); if(ss && sm) setTimeout(()=>{ ss.textContent = sm.textContent; }, 0); }
   if(sm) sm.textContent = TR(`${MODE_NAMES[menuConfig.mode]||menuConfig.mode} · ${BASIN_NAMES[menuConfig.basinType]||menuConfig.basinType} · ${menuConfig.financeMode?'Finance':'Géologie pure'} · ${menuConfig.gridSize}×${menuConfig.gridSize}${seed?' · seed '+seed:''}`,`${MODE_NAMES[menuConfig.mode]||menuConfig.mode} · ${BASIN_NAMES[menuConfig.basinType]||menuConfig.basinType} · ${menuConfig.financeMode?'Finance':'Pure geology'} · ${menuConfig.gridSize}×${menuConfig.gridSize}${seed?' · seed '+seed:''}`);
 }
 function setMenuSimple(on){

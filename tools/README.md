@@ -1168,3 +1168,7 @@ Le farm-out de V5.154 était trop généreux (coût net de 45 % pour 50 % des re
 ## V5.159 : le sel ferme le piège de flanc
 
 Sur l'anneau de flanc d'un dôme de sel (0,4 à 1,1 rayon, déjà utilisé pour le piège), le sel imperméable ferme le piège latéralement : `sealFactor = sealFactor0 + (0,95 − sealFactor0) × 0,3 × min(1, anneau/0,5)`. Aucun tirage aléatoire de plus. Étanchéité moyenne sur 6 cartes gulf_coast : 0,572 sur le flanc contre 0,52 loin du sel. Réglage de jeu : en vrai, le sel peut aussi fracturer la couverture près de la crête, non modélisé. Test : `sel_flanc.js`. Les empreintes des bassins à sel sont redéfinies dans un commit suivant, après la suite complète.
+
+## V5.160 : accueil redessiné
+
+Icônes au trait (symboles SVG `qm-*`, même palette, pas de pixel art) à la place des emojis des six niveaux ; cartes de niveau de hauteur égale, description tronquée à 4 lignes avec le texte complet en infobulle ; barre de démarrage pleine (`.start-bar` avec résumé `#startSum`, collée au bas de l'écran, le résumé en ligne `#quickSummary` est masqué mais toujours alimenté) ; reprise des sauvegardes en tête de carte (`.home-resume`) ; outils (importer, retour, bibliothèque, tutoriel, défi du jour) en grille (`.home-tools`) sans emoji ; premier lancement : seule la Découverte est affichée et présélectionnée, avec « Autres façons de jouer » pour déplier les six niveaux, boutons du bandeau « Première visite » restylés. Les identifiants et classes utilisés par les tests sont conservés. Test : `accueil_v160.js`.
