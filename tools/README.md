@@ -1217,3 +1217,6 @@ La vue 3D (Modèle 3D et Volume par couches) affiche une rose des vents en haut 
 ## V5.174 : 3D enrichie et carte d'épaisseur
 Modèle 3D : éclairage de Lambert (lumière nord-ouest, pente calculée sur la hauteur exagérée), courbes de niveau posées sur la surface, mâts de puits (vert producteur, rouge sec), repères de coordonnées sur le pourtour, échelle de 100 m et valeur du relief amplifié.
 Onglet « Épaisseur » (`drawIso`, `isoGrid`, `isoLegend`, `tools/tests/isopaque.js`) : épaisseur d'une couche = toit de la couche suivante moins son toit, d'après `volModel`. Couche au choix (réservoir par défaut), courbes d'isopaques, valeur dans chaque case. Hachuré : colonne qui ne vient ni d'un puits ni d'une sismique 2D (référence ou extrapolation), car la sismique 3D ne cale que le toit du réservoir.
+
+## V5.175 : case « Montrer la fermeture »
+En Senior et en Grande exploration, la zone verte de fermeture de la coupe reste masquée par défaut (V5.132). Une case « Montrer la fermeture » apparaît à côté de « Traits de coupe » dans ces deux modes seulement et la réaffiche. Elle se décoche à chaque nouvelle partie (`secClosSync`).
