@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.148</title>
+<title>GeoExplorer V5.149</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -3488,9 +3488,9 @@ function dataCatalog(){
     const r = SR('catalogue','edge|'+e);
     const present = r() < mat*0.55, depth = Math.max(1, Math.min(2 + Math.floor(r()*3), Math.floor(g/4))), vint = 1.25 + 0.6*r();
     if(!present) continue;
-    const ids = [];
-    blocks.forEach(b=>{ const dist = e==='N' ? b.y : e==='S' ? g-1-b.y : e==='W' ? b.x : g-1-b.x; if(dist<depth && !taken.has(b.id)){ taken.add(b.id); if(!retained(b)) ids.push(b.id); } });
-    if(ids.length >= 3) zones.push({ id:e, edge:e, depth, vint:+vint.toFixed(2), ids, bought:{} });
+    const ids = [], kept = [];
+    blocks.forEach(b=>{ const dist = e==='N' ? b.y : e==='S' ? g-1-b.y : e==='W' ? b.x : g-1-b.x; if(dist<depth && !taken.has(b.id)){ taken.add(b.id); if(!retained(b)) ids.push(b.id); else kept.push(b.id); } });
+    if(ids.length >= 3) zones.push({ id:e, edge:e, depth, vint:+vint.toFixed(2), ids, kept, bought:{} });   // kept (V5.149) : blocs de la bande que le voisin ne vend pas
   }
   G.dataCat = { zones, mat };
   return G.dataCat;
@@ -3532,9 +3532,21 @@ function dataBuy(zoneId, pack){
   if(selectedBlock!==null){ renderGeoPanel(blocks[selectedBlock]); renderStudiesPanel(blocks[selectedBlock]); }
   if(G.sectionA!==null && G.sectionB!==null) renderSection();
 }
+// V5.149 : ce que le pack change vraiment. Incertitude actuelle sur la profondeur du toit (moyenne des blocs de la zone qui en ont une estimation) contre l'erreur du pack, et, pour la sismique, le prix et l'erreur d'un levé neuf sur les mêmes blocs.
+function dataPackEffectHtml(z, key){
+  const um = uncertaintyMult(), errs = z.ids.map(id=>blocks[id]).filter(b=>b.estimate && b.estimate.depth!==undefined && b.estimate.depthErr).map(b=>b.estimate.depthErr), now = errs.length ? errs.reduce((t,x)=>t+x,0)/errs.length : null;
+  const after = key==='seis' ? 220*um*z.vint : 380*um, fm = c => G.mode==='sandbox' ? TR('gratuit','free') : formatM(c), r = n => Math.round(n/10)*10;
+  let t;
+  if(now===null) t = TR(`Profondeur du toit : pas encore d'estimation sur cette zone ; après achat ±${r(after)} m.`,`Reservoir top depth: no estimate on this zone yet; after purchase ±${r(after)} m.`);
+  else if(after >= now*0.9) t = TR(`Profondeur du toit : ±${r(now)} m aujourd'hui, ±${r(after)} m avec ce pack. Il n'apporte presque rien sur la profondeur ; il vaut pour ${key==='seis' ? 'les failles et l\'accès à la 3D' : 'la qualité et la maturité'}.`,`Reservoir top depth: ±${r(now)} m today, ±${r(after)} m with this pack. It adds almost nothing on depth; it is worth it for ${key==='seis' ? 'faults and access to 3D' : 'quality and maturity'}.`);
+  else t = TR(`Profondeur du toit : ±${r(now)} m aujourd'hui, ±${r(after)} m après achat (fusionné avec ce que vous savez déjà).`,`Reservoir top depth: ±${r(now)} m today, ±${r(after)} m after purchase (merged with what you already know).`);
+  if(key==='seis'){ const st = STUDIES.seismic2d, nw = z.ids.map(id=>blocks[id]).filter(b=>!b.studies.some(s=>s.type==='seismic2d')).reduce((tt,b)=>tt + (G.mode==='sandbox' ? 0 : st.cost*(b.isOffshore?st.offMult:1)), 0);
+    t += ' ' + TR(`Levé neuf sur les mêmes blocs : ${fm(nw)}, erreur ±${r(220*um)} m. Le pack coûte moins cher mais ses lignes sont plus anciennes.`,`New survey over the same blocks: ${fm(nw)}, error ±${r(220*um)} m. The pack is cheaper but its lines are older.`); }
+  return `<div class="lab-note" style="margin:2px 0 4px;line-height:1.5;">${t}</div>`;
+}
 function dataZoneCardHtml(z){
   const fm = c => G.mode==='sandbox' ? TR('Gratuit','Free') : formatM(c), nm = TR(DATA_EDGES[z.edge].fr, DATA_EDGES[z.edge].en), age = z.vint > 1.55 ? TR('très ancienne','very old') : z.vint > 1.4 ? TR('ancienne','old') : TR('assez récente','fairly recent');
-  const pack = (key, title, short, desc, price) => { const done = z.bought[key]; return `<div style="padding:6px 0;border-top:1px solid var(--line);"><b>${title}</b>${done ? TR(' <span class="done-badge">✓ Acheté</span>',' <span class="done-badge">✓ Bought</span>') : ''}<div style="margin:2px 0 4px;">${tip('data-'+z.id+'-'+key, short, desc)}</div>${done ? `<button class="study-btn study-btn-compact" onclick="dataView('${z.id}','${key}')">${TR('Consulter les données','View the data')}</button>` : `<button class="study-btn study-btn-compact" ${(G.budget>=price||G.mode==='sandbox') && (price>0||G.mode==='sandbox') ? '' : 'disabled'} onclick="dataBuy('${z.id}','${key}')">${TR('Acheter : ','Buy: ')}${fm(price)}</button>`}</div>`; };
+  const pack = (key, title, short, desc, price) => { const done = z.bought[key]; return `<div style="padding:6px 0;border-top:1px solid var(--line);"><b>${title}</b>${done ? TR(' <span class="done-badge">✓ Acheté</span>',' <span class="done-badge">✓ Bought</span>') : ''}${done ? '' : dataPackEffectHtml(z, key)}<div style="margin:2px 0 4px;">${tip('data-'+z.id+'-'+key, short, desc)}</div>${done ? `<button class="study-btn study-btn-compact" onclick="dataView('${z.id}','${key}')">${TR('Consulter les données','View the data')}</button>` : `<button class="study-btn study-btn-compact" ${(G.budget>=price||G.mode==='sandbox') && (price>0||G.mode==='sandbox') ? '' : 'disabled'} onclick="dataBuy('${z.id}','${key}')">${TR('Acheter : ','Buy: ')}${fm(price)}</button>`}</div>`; };
   return `<div class="study-card"><div class="sc-name">${TR('Zone ','Zone ')}${nm} · ${z.ids.length} ${TR('blocs','blocks')} · ${TR('bande de','band of')} ${z.depth} km</div>
     ${pack('seis', TR('Sismique 2D retraitée','Reprocessed 2D seismic'), TR(`Toit du réservoir et failles ; ouvre la 3D. ${Math.round(DATA_SEIS_FRAC*100)} % d'un levé neuf.`,`Reservoir top and faults; unlocks 3D. ${Math.round(DATA_SEIS_FRAC*100)} % of a new survey.`), TR(`Lignes du voisin, données ${age} (erreur de pointé × ${z.vint.toFixed(2).replace('.',DEC)} par rapport à un levé neuf). Donne la profondeur du toit du réservoir et les failles sur toute la zone, et ouvre la sismique 3D sur ces blocs. Prix : ${Math.round(DATA_SEIS_FRAC*100)} % d'un levé 2D neuf.`,`Neighbour's lines, ${age} data (picking error × ${z.vint.toFixed(2)} compared with a new survey). Gives the reservoir top depth and faults over the whole zone, and unlocks 3D seismic on these blocks. Price: ${Math.round(DATA_SEIS_FRAC*100)} % of a new 2D survey.`), dataZonePrice(z,'seis'))}
     ${pack('ctx', TR('Rapports régionaux','Regional reports'), TR(`Profondeur, qualité, maturité, très approximatives. Coût très bas.`,`Depth, quality, maturity, very rough. Very low cost.`), TR(`Carte géologique et rapports de puits voisins : profondeur grossière du réservoir (± ${Math.round(380*uncertaintyMult())} m), qualité du réservoir (± ${Math.round(22*uncertaintyMult())} points) et maturité de la roche-mère, sur toute la zone. Larges incertitudes, mais pour un coût très bas.`,`Geological map and neighbouring well reports: coarse reservoir depth (± ${Math.round(380*uncertaintyMult())} m), reservoir quality (± ${Math.round(22*uncertaintyMult())} points) and source rock maturity over the whole zone. Wide uncertainties at a very low cost.`), dataZonePrice(z,'ctx'))}</div>`;
@@ -3542,11 +3554,15 @@ function dataZoneCardHtml(z){
 function dataMapSvg(c){
   const g = G.gridSize, cs = Math.max(6, Math.min(14, Math.floor(300/g))), cells = [];
   const zoneOf = new Map(); c.zones.forEach(z=>z.ids.forEach(id=>zoneOf.set(id, z)));
-  blocks.forEach(b=>{ const z = zoneOf.get(b.id), col = z ? ((z.bought.seis||z.bought.ctx) ? 'var(--green)' : 'var(--amber)') : 'var(--panel2)'; cells.push(`<rect x="${b.x*cs}" y="${b.y*cs}" width="${cs-1}" height="${cs-1}" fill="${col}" opacity="${z?0.9:0.55}"/>`); });
-  return `<svg viewBox="0 0 ${g*cs} ${g*cs}" width="${Math.min(g*cs,300)}" role="img" aria-label="${TR('Carte des zones couvertes par les données des voisins','Map of the zones covered by neighbours\' data')}" style="display:block;margin:6px auto;border:1px solid var(--line);border-radius:6px;">${cells.join('')}</svg>`;
+  const keptSet = new Set(); c.zones.forEach(z=>(z.kept||[]).forEach(id=>keptSet.add(id)));
+  blocks.forEach(b=>{ const z = zoneOf.get(b.id), kp = keptSet.has(b.id), col = z ? ((z.bought.seis||z.bought.ctx) ? 'var(--green)' : 'var(--amber)') : kp ? 'var(--muted)' : 'var(--panel2)'; const foc = z && DATA_FOCUS===z.id;
+    cells.push(`<rect x="${b.x*cs}" y="${b.y*cs}" width="${cs-1}" height="${cs-1}" fill="${col}" opacity="${z?0.9:kp?0.6:0.55}"${foc ? ' stroke="var(--ink)" stroke-width="1.6"' : ''}/>`); });
+  const lg = (col, op, txt) => `<span style="display:inline-flex;align-items:center;gap:4px;margin:2px 8px 2px 0;"><i style="display:inline-block;width:11px;height:11px;border-radius:2px;background:${col};opacity:${op};border:1px solid var(--line);"></i>${txt}</span>`;
+  const legend = `<div class="lab-note" style="margin:2px 0 6px;line-height:1.5;">${lg('var(--amber)', .9, TR('à vendre','for sale'))}${lg('var(--green)', .9, TR('acheté','bought'))}${keptSet.size ? lg('var(--muted)', .6, TR('le voisin garde ce bloc','the neighbour keeps this block')) : ''}${lg('var(--panel2)', .55, TR('hors catalogue (à sonder vous-même)','not in the catalogue (survey it yourself)'))}</div>`;
+  return legend + `<svg viewBox="0 0 ${g*cs} ${g*cs}" width="${Math.min(g*cs,300)}" role="img" aria-label="${TR('Carte des zones couvertes par les données des voisins','Map of the zones covered by neighbours\' data')}" style="display:block;margin:6px auto;border:1px solid var(--line);border-radius:6px;">${cells.join('')}</svg>`;
 }
 // V5.100 : consulter ce qu'on a acheté (tableau par bloc ; pour la sismique, bouton qui trace une coupe à travers la zone)
-let DATA_VIEW = null;
+let DATA_VIEW = null, DATA_FOCUS = null;   // DATA_FOCUS (V5.149) : zone mise en évidence sur la carte du catalogue
 function dataView(zid, pack){ DATA_VIEW = { zid, pack }; dataRenderModal(); }
 function dataViewBack(){ DATA_VIEW = null; dataRenderModal(); }
 function dataViewPick(id){ dataClose(); DATA_VIEW = null; selectBlockFromSection(id); if(typeof switchTabOrScreenStudies==='function') switchTabOrScreenStudies(); }
@@ -3573,8 +3589,8 @@ function dataViewHtml(){
     <div style="margin:6px 0;">${tip('dataview-'+DATA_VIEW.pack, TR('Touchez un bloc pour ouvrir sa fiche.','Tap a block to open its sheet.'), tip0)}</div>${seis ? `<button class="study-btn study-btn-compact" onclick="dataViewSection('${z.id}')">${TR('Voir en coupe sismique','See as a seismic section')}</button>` : ''}
     <div style="max-height:55vh;overflow:auto;margin-top:8px;"><table style="width:100%;border-collapse:collapse;font-size:12px;text-align:left;"><tr>${head}</tr>${rows}</table></div></div>`;
 }
-function dataOpen(){ let el = document.getElementById('dataModal'); if(!el){ el = document.createElement('div'); el.id = 'dataModal'; document.body.appendChild(el); } el.classList.add('open'); dataRenderModal(); }
-function dataClose(){ DATA_VIEW = null; document.getElementById('dataModal')?.classList.remove('open'); }
+function dataOpen(zid){ DATA_FOCUS = zid || null; let el = document.getElementById('dataModal'); if(!el){ el = document.createElement('div'); el.id = 'dataModal'; document.body.appendChild(el); } el.classList.add('open'); dataRenderModal(); }
+function dataClose(){ DATA_VIEW = null; DATA_FOCUS = null; document.getElementById('dataModal')?.classList.remove('open'); }
 function dataRenderModal(){
   const el = document.getElementById('dataModal'); if(!el || !el.classList.contains('open')) return; if(DATA_VIEW){ el.innerHTML = dataViewHtml(); return; } const c = dataCatalog();
   keepScroll(el); el.innerHTML = `<div class="lab-cal-box"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;"><b style="font-size:15px;">${TR('🗂️ Données des voisins','🗂️ Neighbours\' data')}</b><button class="study-btn study-btn-compact" onclick="dataClose()">${TR('Fermer','Close')}</button></div>
@@ -3588,7 +3604,9 @@ function dataStudyCardHtml(b){
   const head = `<div class="study-card"><div class="sc-name">${TR('🗂️ Données des voisins','🗂️ Neighbours\' data')}</div>`;
   const open = `<button class="study-btn study-btn-compact" onclick="dataOpen()">${TR('Voir le catalogue','Open the catalogue')}</button>`;
   if(!c.zones.length) return head + `<div class="sc-desc">${TR(`Personne n'a de données à vendre dans ce bassin : il faut sonder soi-même.`,`Nobody has data to sell in this basin: you have to survey yourself.`)}</div></div>`;
-  if(!z) return head + `<div class="sc-desc">${TR(`Aucune donnée proposée pour ce bloc (${c.zones.length} zone(s) à vendre ailleurs sur la carte).`,`No data offered for this block (${c.zones.length} zone(s) for sale elsewhere on the map).`)}</div>${open}</div>`;
+  if(!z){ let best = null; c.zones.forEach(q=>q.ids.forEach(id=>{ const o = blocks[id], d = Math.max(Math.abs(o.x-b.x), Math.abs(o.y-b.y)); if(!best || d<best.d) best = { z:q, d }; }));
+    const nmz = TR(DATA_EDGES[best.z.edge].fr, DATA_EDGES[best.z.edge].en), kept = (best.z.kept||[]).includes(b.id);
+    return head + `<div class="sc-desc">${kept ? TR(`Bloc gardé par le voisin. Zone la plus proche : ${nmz}, à ${best.d} bloc${best.d>1?'s':''}.`,`Block kept by the neighbour. Nearest zone: ${nmz}, ${best.d} block${best.d>1?'s':''} away.`) : TR(`Hors catalogue. Zone la plus proche : ${nmz}, à ${best.d} bloc${best.d>1?'s':''} (les voisins ne vendent que sur les bords).`,`Not in the catalogue. Nearest zone: ${nmz}, ${best.d} block${best.d>1?'s':''} away (neighbours only sell along the edges).`)}</div><button class="study-btn study-btn-compact" onclick="dataOpen('${best.z.id}')">${TR(`Voir la zone ${nmz} sur la carte`,`See the ${nmz} zone on the map`)}</button></div>`; }
   const has = [b.studies.some(s=>s.type==='seismic2d' && s.purchased) ? TR('sismique 2D achetée','2D seismic bought') : '', b.studies.some(s=>s.type==='geocontext') ? TR('rapports achetés','reports bought') : ''].filter(Boolean).join(', ');
   return head + `<div class="sc-desc">${TR(`Ce bloc est couvert par les données du voisin (zone ${DATA_EDGES[z.edge].fr}).`,`This block is covered by the neighbour's data (${DATA_EDGES[z.edge].en} zone).`)}${has ? ' ' + has + '.' : ''}</div>${open}</div>`;
 }

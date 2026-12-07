@@ -37,7 +37,7 @@ const { chromium } = require('playwright'); const path = require('path');
     selectedBlock=dataCatalog().zones[0].ids[0]; renderStudiesPanel(blocks[selectedBlock]); o.card=/Données des voisins/.test(document.getElementById('studiesContent').innerText);
     dataOpen(); o.modal=/Zone/.test(document.getElementById('dataModal').innerText) && !!document.querySelector('#dataModal svg'); dataClose();
     // bloc hors zone
-    const outside=blocks.find(b=>!dataZoneOf(b)); renderStudiesPanel(outside); o.outside=/Aucune donnée proposée/.test(document.getElementById('studiesContent').innerText);
+    const outside=blocks.find(b=>!dataZoneOf(b)); renderStudiesPanel(outside); o.outside=/(Hors catalogue|Bloc gardé par le voisin)\. Zone la plus proche/.test(document.getElementById('studiesContent').innerText);
     // mode simple : pas de carte
     G.simple=true; renderStudiesPanel(outside); o.simple=!/Données des voisins/.test(document.getElementById('studiesContent').innerText); G.simple=false;
     return o; });
@@ -57,7 +57,7 @@ const { chromium } = require('playwright'); const path = require('path');
   ok(r.poor, 'budget insuffisant : rien acheté');
   ok(r.saved, 'le catalogue et les achats sont dans la sauvegarde');
   ok(r.card && r.modal, 'fiche du bloc et fenêtre du catalogue (avec la carte des zones)');
-  ok(r.outside, 'bloc hors zone : « Aucune donnée proposée »');
+  ok(r.outside, 'bloc hors zone : « Hors catalogue » avec la zone la plus proche (V5.149, ancien texte « Aucune donnée proposée »)');
   ok(r.simple, 'mode simple : pas de carte du catalogue');
   // anglais
   const pe=await run('en');
