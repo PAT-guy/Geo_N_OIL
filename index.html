@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.145</title>
+<title>GeoExplorer V5.146</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -337,7 +337,20 @@ body.mobile-layout #mapPanel.has-sheet #mapWrap{padding-bottom:150px;}
 .sec-layer-poly:hover{filter:brightness(1.15);}
 .sec-layer-selected{stroke:var(--amber) !important; stroke-width:1.6 !important;}
 .sl-item{display:flex; align-items:center; gap:4px;}
-.sl-swatch{width:12px; height:12px; border-radius:1px;}
+.sl-swatch{width:12px; height:12px; border-radius:1px; flex:none;}
+.sl-wrap{width:100%;}
+.sl-wrap summary{display:flex; align-items:center; gap:10px; cursor:pointer; list-style:none; padding:4px 0;}
+.sl-wrap summary::-webkit-details-marker{display:none;}
+.sl-strip{flex:1; display:flex; height:14px; border-radius:4px; overflow:hidden; border:1px solid var(--line);}
+.sl-strip i{flex:1;}
+.sl-count{font-size:12.5px; color:var(--muted); white-space:nowrap;}
+.sl-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(165px,1fr)); gap:6px 12px; padding:6px 0 2px;}
+.sl-grid .sl-item{align-items:flex-start; min-width:0;}
+.sl-grid .sl-swatch{margin-top:2px;}
+.sl-txt{display:flex; flex-direction:column; min-width:0; line-height:1.25;}
+.sl-nm{color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.sl-sub{color:var(--muted); font-size:11.5px;}
+.section-legend > .sl-item{font-size:12px;}
 
 /* ── DIAGRAPHIES ── */
 .wl-wrap{border:1px solid var(--line); background:var(--panel2); border-radius:8px; padding:6px 4px 4px; margin-bottom:6px;}
@@ -8489,6 +8502,7 @@ let SEC_SALT_CAP = [], SEC_STEMS = [], SEC_STEM_INS = 0, SEC_STEM_IS = -1, SEC_S
 let SEC_FAULT_Y0 = 0, SEC_FAULT_PH = 1; // V5.116 : haut et hauteur du cadre de la coupe (pour incliner le plan de faille)
 // V5.116 : abscisse du plan de faille à la profondeur y. Le plan penche vers le compartiment abaissé (faille normale) : sp = [x0, x1, sens], sens = +1 si le bloc de droite est le plus bas.
 function secFaultPlaneX(sp, y){ const dx = sp[1]-sp[0], t = Math.max(0, Math.min(1, (y-SEC_FAULT_Y0)/SEC_FAULT_PH)); return sp[0] + dx*(0.5 + (sp[2]||1)*0.3*(2*t-1)); }
+let SEC_LEG_OPEN = null;   // V5.146 : état de la légende repliable de la coupe (null : selon la largeur de l'écran)
 let SEC_FAULT_SPANS = [];   // V5.115 : intervalles (x de deux blocs voisins) où le test de faille est positif : le rejet y est tracé en marche
 function secSmoothPath(pts, faultPx){
   const n = pts.length; let d = '';
@@ -9909,7 +9923,7 @@ function renderSection(){
     fill="var(--blue)" text-anchor="middle">B (${bb.x},${bb.y})</text>`;
 
   // Numéro de chaque horizon (H1, H2...) en marge gauche, à la profondeur de son toit sur le premier bloc du profil : il sert à désigner la cible
-  { const d0 = dispData.find(bd=>bd.layers); if(d0){ let lastY = -99; d0.layers.forEach((ly, li)=>{ if(!ly || !(ly.thickness>1)) return; const y = yOf(ly.top); if(y < MARG.t+4 || y > MARG.t+PH-2 || y-lastY < 8) return; lastY = y; svg += `<text x="${MARG.l-3}" y="${(y+3).toFixed(1)}" font-size="7" fill="var(--muted)" text-anchor="end" style="pointer-events:none">H${li+1}</text>`; }); } }
+  { const d0 = dispData.find(bd=>bd.layers); if(d0){ let lastY = -99; d0.layers.forEach((ly, li)=>{ if(!ly || !(ly.thickness>1)) return; const y = yOf(ly.top); if(y < MARG.t+4 || y > MARG.t+PH-2 || y-lastY < 8) return; lastY = y; svg += `<text x="${MARG.l+3}" y="${(y+3).toFixed(1)}" font-size="7" font-weight="700" fill="var(--ink)" stroke="var(--panel)" stroke-width="2.4" paint-order="stroke" text-anchor="start" style="pointer-events:none">H${li+1}</text>`; }); } }
   // Indicateur d'échelle
   svg += `<text x="${MARG.l+PW}" y="${MARG.t-8}" font-size="7"
     fill="var(--muted)" text-anchor="end">${TR(`Profondeur (m)`,`Depth (m)`)}</text>`;
@@ -9963,17 +9977,21 @@ function renderSection(){
     blockData.filter(d=>d.layers).flatMap(d=>d.layers.map(l=>l.role))
   )];
   const seenNames = new Set();
-  let legendHtml = '';
+  let legendHtml = '', stripHtml = '', nLeg = 0;
   blockData.filter((d,i)=>d.layers && (!LAB_ON || labLv[i]>=0)).flatMap(d=>d.layers).forEach(layer=>{
     if(!layer?.name || seenNames.has(layer.name)) return;
     seenNames.add(layer.name);
     const roleLabel = {reservoir:TR('Réservoir','Reservoir'),source:TR('Roche-mère','Source rock'),seal:'Couverture',
       overburden:'Overburden',neutral:'Neutre',basement:'Socle'}[layer.role]||'';
-    legendHtml += `<div class="sl-item">
+    // V5.146 : légende en grille compacte (nom en gras discret, rôle et âge en petit dessous), repliable : un ruban de couleurs résume la colonne et le détail s'ouvre à la demande
+    stripHtml += `<i style="background:${layer.col || 'var(--line)'}" title="${String(layer.name).replace(/"/g,'&quot;')}"></i>`; nLeg++;
+    legendHtml += `<div class="sl-item" title="${String(layer.name).replace(/"/g,'&quot;')}">
       ${figSwatch(layer)}
-      <span style="color:var(--muted);">${layer.name}<span style="color:var(--muted);font-size:12px;"> (${roleLabel}${layerAgeText(layer) ? ' · ' + layerAgeText(layer) : ''})</span></span>
+      <span class="sl-txt"><span class="sl-nm">${layer.name}</span><span class="sl-sub">${roleLabel}${layerAgeText(layer) ? ' · ' + layerAgeText(layer) : ''}</span></span>
     </div>`;
   });
+  if(legendHtml){ const openNow = SEC_LEG_OPEN===null ? (window.innerWidth >= 860) : SEC_LEG_OPEN;
+    legendHtml = `<details class="sl-wrap" ${openNow ? 'open' : ''} ontoggle="SEC_LEG_OPEN=this.open"><summary><span class="sl-strip">${stripHtml}</span><span class="sl-count">${nLeg} ${TR('lithologies','lithologies')} ${TR('· voir le détail','· show details')}</span></summary><div class="sl-grid">${legendHtml}</div></details>`; }
   if(LAB_ON) legendHtml = `<div style="width:100%;"><div style="display:flex;align-items:center;gap:6px;font-size:12.5px;"><span style="color:#b2182b;">${TR(`− l'impédance diminue`,`− impedance decreases`)}</span><span style="flex:1;max-width:160px;height:9px;border:1px solid var(--line);background:linear-gradient(90deg,#b2182b,#f7f4ec,#2166ac);"></span><span style="color:#2166ac;">${TR(`+ elle augmente`,`+ it increases`)}</span></div>
     <div class="lab-note" style="margin:4px 0 6px;">${TR(`Amplitude des réflexions (polarité normale). Les couleurs montrent des CONTRASTES entre couches, pas des roches. Les roches n'apparaissent qu'aux puits (couleurs pleines) puis, de plus en plus pâles, jusqu'aux blocs voisins de la même province sans faille. Les deux vues ne se superposent jamais : là où la lithologie est connue, la sismique disparaît.`,`Reflection amplitude (normal polarity). Colours show CONTRASTS between layers, not rocks. Rocks only appear at wells (solid colours) then, increasingly pale, out to the neighbouring blocks of the same province without a fault. The two views never overlap: where the lithology is known, the seismic disappears.`)}</div>
     ${legendHtml ? TR('<div style="font-size:12.5px;color:var(--muted);">Lithologies débloquées :</div>','<div style="font-size:12.5px;color:var(--muted);">Unlocked lithologies:</div>') : TR('<div style="font-size:12.5px;color:var(--muted);">Aucune lithologie débloquée : forez et loguez.</div>','<div style="font-size:12.5px;color:var(--muted);">No lithology unlocked: drill and log.</div>')}</div>` + legendHtml;
