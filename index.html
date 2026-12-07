@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.158</title>
+<title>GeoExplorer V5.159</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -2819,7 +2819,9 @@ function generateGeology(gridSize, basinType, offshore, seed){
       const sealLith = !sealH ? 1
         : /anhydrit|gypse|halite|évaporit|\bsel\b/i.test(`${FRN(sealH.name)} ${FRN(sealH.lith)||''}`) ? 1.18
         : clamp(1 + ((sealH.vshale ?? 77) - 77)/35*0.35, 0.78, 1.15);
-      const sealFactor     = clamp((.15+sealFaciesVal*.8)*sealLith*leakMult*(uncInfo && uncInfo.sealGone ? (sealH ? 0.93 : 0.7) : 1), .08, .95);   // V5.119 : couverture arrachée par la discordance : la couverture de remplacement (au-dessus de la surface) ferme un peu moins bien (×0,93), aucune (×0,7)
+      const sealFactor0    = clamp((.15+sealFaciesVal*.8)*sealLith*leakMult*(uncInfo && uncInfo.sealGone ? (sealH ? 0.93 : 0.7) : 1), .08, .95);   // V5.119 : couverture arrachée par la discordance : la couverture de remplacement (au-dessus de la surface) ferme un peu moins bien (×0,93), aucune (×0,7)
+      // V5.159 : sur le flanc d'un dôme, le sel imperméable ferme le piège latéralement : bonus d'étanchéité jusqu'à 30 % de l'écart à 0,95, proportionnel à l'anneau de flanc (déjà utilisé pour le piège). Aucun tirage aléatoire en plus.
+      const sealFactor = saltFlank > 0 ? clamp(sealFactor0 + (0.95 - sealFactor0)*0.3*Math.min(1, saltFlank/0.5), .08, .95) : sealFactor0;
       // Force de génération locale : quantité d'HC que CE point produirait s'il
       // était lui-même une kitchen (richesse en matière organique × maturité).
       // Ce n'est pas encore la charge du piège — voir la migration en 2e passe

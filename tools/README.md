@@ -1164,3 +1164,7 @@ Le farm-out de V5.154 était trop généreux (coût net de 45 % pour 50 % des re
 ## V5.158 : première partie allégée
 
 À la toute première partie d'un appareil (pas de `geoexplorer_played` avant le lancement, `window.__firstRun` puis `G.firstRun`), les onglets Coupe et Gisements restent masqués : Coupe apparaît après la première étude, Gisements au premier forage (ou si l'onglet est ouvert par une action). Un message du journal annonce quand chacun apparaîtra et quand il apparaît. `applyFirstRunTabs()` est appelée par `updateHud()`. Les parties suivantes montrent tous les onglets, et aucune règle du jeu ne change. Test : `premiere_partie.js`. Les 58 anciens tests qui ne posent pas le drapeau « déjà joué » ont été relancés pour vérifier qu'aucun ne cherche un onglet masqué.
+
+## V5.159 : le sel ferme le piège de flanc
+
+Sur l'anneau de flanc d'un dôme de sel (0,4 à 1,1 rayon, déjà utilisé pour le piège), le sel imperméable ferme le piège latéralement : `sealFactor = sealFactor0 + (0,95 − sealFactor0) × 0,3 × min(1, anneau/0,5)`. Aucun tirage aléatoire de plus. Étanchéité moyenne sur 6 cartes gulf_coast : 0,572 sur le flanc contre 0,52 loin du sel. Réglage de jeu : en vrai, le sel peut aussi fracturer la couverture près de la crête, non modélisé. Test : `sel_flanc.js`. Les empreintes des bassins à sel sont redéfinies dans un commit suivant, après la suite complète.
