@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.157</title>
+<title>GeoExplorer V5.158</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -10204,7 +10204,18 @@ function updateStressLegend(){
   el.style.display = on ? 'block' : 'none'; if(!on) return;
   const az = Math.round(G.stressAz*180/Math.PI)%180; document.getElementById('lgStressG').setAttribute('transform', `rotate(${az})`); document.getElementById('lgStressTxt').textContent = TR(`azimut ${az}° (nord en haut)`,`azimuth ${az}° (north up)`);
 }
+// V5.158 : première partie de l'appareil : Coupe et Gisements n'apparaissent qu'au moment où ils servent (Coupe après la première étude, Gisements au premier forage). Les parties suivantes montrent tous les onglets. Aucun effet sur le jeu lui-même.
+function applyFirstRunTabs(){
+  const tab = n => document.querySelector(`.rtab[data-tab="${n}"]`); if(!tab('section')) return;
+  const unlock = { section: !G.firstRun || blocks.some(b=>b.studyLevel>=1) || (document.querySelector('.rtab.active')||{}).dataset?.tab==='section', gisements: !G.firstRun || G.wells.length>0 || G.drilling.length>0 || blocks.some(b=>b.dryHole) || (document.querySelector('.rtab.active')||{}).dataset?.tab==='gisements' };
+  const names = { section:TR('Coupe','Section'), gisements:TR('Gisements','Fields') }, why = { section:TR('après votre première étude','after your first study'), gisements:TR('au premier forage','at your first drilling') };
+  for(const k of ['section','gisements']){ const t = tab(k), hidden = !unlock[k];
+    if(hidden){ if(t.style.display!=='none') t.style.display = 'none'; }
+    else if(t.style.display==='none'){ t.style.display = ''; if(G.firstRun && !G.frMsg[k]){ G.frMsg[k] = 1; addLog(TR(`🧭 L'onglet ${names[k]} est maintenant disponible.`,`🧭 The ${names[k]} tab is now available.`),'ev'); } }
+    if(hidden && G.firstRun && !G.frMsg['h'+k] && G.month<=1){ G.frMsg['h'+k] = 1; addLog(TR(`🧭 L'onglet ${names[k]} apparaîtra ${why[k]}.`,`🧭 The ${names[k]} tab will appear ${why[k]}.`)); } }
+}
 function updateHud(){
+  try { applyFirstRunTabs(); } catch(e){}
   if(typeof z3dRefreshTool==='function') z3dRefreshTool();
   updateStressLegend();
   if(GS_UNC_ON && typeof blocks!=='undefined' && blocks.length && !G.simple){ const before=GS_UNC_CACHE; gsUncertainty(); if(before!==GS_UNC_CACHE) blocks.forEach(renderBlock); }
@@ -12080,6 +12091,7 @@ function applyCostMultipliers(){
 function _doStartGame(){
   clearInterval(gameLoopId); gameLoopId=null;
   deleteAutoSave(); _autoLast = Date.now();  // nouvelle partie : l'ancienne sauvegarde automatique ne doit plus être proposée
+  { let first = false; try { first = !localStorage.getItem('geoexplorer_played'); } catch(e){} window.__firstRun = first; }   // V5.158 : toute première partie de cet appareil
   try { localStorage.setItem('geoexplorer_played','1'); } catch(e){}
   const m = MODES[menuConfig.mode];
   if(m.basinChoices && !m.basinChoices.includes(menuConfig.basinType)){ const sd = menuConfig.seed ? seedToInt(String(menuConfig.seed)) : Math.floor(Math.random()*1e6); menuConfig.basinType = m.basinChoices[sd % m.basinChoices.length]; }   // hydrogène ou hélium selon la graine
@@ -12097,7 +12109,8 @@ function _doStartGame(){
     budget:         m.budget,
     month:0, speed:1, paused:false, labPick:null, labCal:{}, labProc:{}, labSecPrev:null, labOpt:{ ...LABOPT },
     price:80, svcPrice:80, gasIdx:1, priceHistory:[80], priceAlerts:[], labPickBonusProv:{}, anaDone:{}, predStats:null,
-    regMap:null,   // V5.152 : carte géologique régionale (propre à chaque partie)
+    regMap:null,
+    firstRun: !!window.__firstRun, frMsg:{},   // V5.152 : carte géologique régionale (propre à chaque partie)
     dataCat:null,   // V5.148 : le catalogue des voisins est propre à chaque partie (il persistait d'une partie à l'autre dans la même session)
     wells:[], drilling:[], sectionA:null, sectionB:null, sectionsHistory:[], marketEvents:[], informant:null, stormMonthsLeft:0, taxMonthsLeft:0, eventLog:[], calibLog:[],
     tool:'select', history:[], lastCF:0, lastRevenue:0, lastOpex:0, lastLoanPayment:0,

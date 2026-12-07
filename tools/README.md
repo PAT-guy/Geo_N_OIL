@@ -1160,3 +1160,7 @@ Le farm-out de V5.154 était trop généreux (coût net de 45 % pour 50 % des re
 ## V5.157 : « Que faire ? » dans Géologie
 
 `whatNextHtml(b)` : une recommandation et sa raison, sous le titre du bloc. Elle suit le chemin gravimétrie, sismique 2D, sismique 3D (si probabilité estimée de 20 % ou plus), puis selon la probabilité estimée : moins de 12 % laisser le bloc, 12 à 25 % forer avec un partenaire, au-delà planifier le forage. Forage en cours : attendre, avec le bouton « Suivre ce forage ». Puits productif : surveiller ; puits sec : tourner la page. N'utilise que ce que le joueur sait (études, estimation) et jamais la vraie géologie. Absent en mode Découverte. Seuils de jeu, pas des règles de l'industrie. Test : `que_faire.js`.
+
+## V5.158 : première partie allégée
+
+À la toute première partie d'un appareil (pas de `geoexplorer_played` avant le lancement, `window.__firstRun` puis `G.firstRun`), les onglets Coupe et Gisements restent masqués : Coupe apparaît après la première étude, Gisements au premier forage (ou si l'onglet est ouvert par une action). Un message du journal annonce quand chacun apparaîtra et quand il apparaît. `applyFirstRunTabs()` est appelée par `updateHud()`. Les parties suivantes montrent tous les onglets, et aucune règle du jeu ne change. Test : `premiere_partie.js`. Les 58 anciens tests qui ne posent pas le drapeau « déjà joué » ont été relancés pour vérifier qu'aucun ne cherche un onglet masqué.
