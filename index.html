@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.171</title>
+<title>GeoExplorer V5.172</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -3628,7 +3628,14 @@ const STUDIES = {
       else if(toc<0.7) genPotential = 'Pauvre';
       else if(toc<1.5) genPotential = hi>300 ? 'Bon' : 'Moyen';
       else genPotential = hi>400 ? 'Excellent' : 'Bon';
-      return { toc:toc.toFixed(2), hi:Math.round(hi), tmax:Math.round(maturityTmax), genPotential };
+      // V5.172 : toutes les roches-mères de la colonne (avant, seule la plus profonde du système supérieur était mesurée)
+      const layers = b.horizons.filter(h=>h.role==='source' && h.toc!=null && (h.thicknessLocal??h.thickness??0) >= 2).map(h=>{
+        const coal = /charbon|houille/i.test(FRN(h.name)||''), nmL = `${FRN(h.name)||''} ${FRN(h.lith)||''}`.toLowerCase();
+        const t = clamp(parseFloat(h.toc)*(coal ? 1 : 0.85 + 0.3*richness), 0.05, coal ? 90 : 12);
+        const h0 = /type iii|charbon|houille/.test(nmL) ? 200 : /type i\/ii/.test(nmL) ? 550 : /lacustre|type i\b/.test(nmL) ? 675 : 465;
+        return { name:h.name, top:Math.round(h.top ?? h.depth ?? 0), lower:!!h.lowerSys, toc:t.toFixed(2), hi:Math.round(clamp(h0*(1-conv), 15, 800)) };
+      });
+      return { toc:toc.toFixed(2), hi:Math.round(hi), tmax:Math.round(maturityTmax), genPotential, layers };
     },
   },
 };
@@ -7780,6 +7787,10 @@ function renderGeoPanel(b){
     html+=infoRow('TOC',`${r.toc} %`);
     html+=infoRow(TR('Indice d\'hydrogène (HI)','Hydrogen index (HI)'),`${r.hi} mg HC/g TOC`);
     html+=infoRow('Tmax',`${r.tmax} °C`);
+    if(r.layers && r.layers.length>1){
+      html+=`<div style="font-size:12.5px;color:var(--muted);margin:6px 0 2px;">${TR(`${r.layers.length} roches-mères dans la colonne : la mesure ci-dessus est celle de la couche principale.`,`${r.layers.length} source rocks in the column: the figures above are for the main layer.`)}</div>`;
+      r.layers.forEach(l=>{ html+=infoRow(`${l.name}${l.lower?TR(' (système inférieur)',' (lower system)'):''}`, `TOC ${l.toc} % · HI ${l.hi}`); });
+    }
     html+=`<div style="color:${r.genPotential==='Excellent'||r.genPotential==='Bon'?'var(--green)':r.genPotential==='Moyen'?'var(--amber)':'var(--red)'};font-size:12.5px;margin-top:4px;">${TR(`Potentiel générateur : `,`Generative potential: `)}${r.genPotential}</div>`;    // Le potentiel dit ce que la roche pourrait donner, le Tmax dit où elle en est : les deux se lisent ensemble
     const lecture = r.tmax<435 ? TR('Tmax sous 435 °C : roche immature, elle n\'a pas encore généré ici, quel que soit son potentiel.','Tmax below 435 °C: immature rock, it has not generated here yet, whatever its potential.') : r.tmax<=455 ? TR('Tmax entre 435 et 455 °C : fenêtre à huile, la roche génère.','Tmax between 435 and 455 °C: oil window, the rock is generating.') : TR('Tmax au-dessus de 455 °C : surmature, elle ne donne plus que du gaz.','Tmax above 455 °C: overmature, it now yields only gas.');
     html+=`<div style="color:var(--muted);font-size:12.5px;margin-top:4px;">${lecture}</div>`;
