@@ -24,6 +24,13 @@ const { chromium } = require('playwright'); const path = require('path');
     const ze = d.flat[0]; let above = 0, erEnd = 0; d.P.forEach((p,i)=>{ const c = fmColumn(d, i, stE); erEnd = Math.max(erEnd, c.er); for(let k=0;k<d.n;k++) if(c.vh[k]>1e-6 && c.vt[k] < ze-1e-6) above++; }); o.above = above; o.erEnd = erEnd;
     fmRender(10.9); o.erTxtBefore = document.getElementById('fmSvg').innerHTML.includes("Surface d'érosion"); fmRender(FM_T); o.erTxtEnd = document.getElementById('fmSvg').innerHTML.includes("Surface d'érosion");
     document.getElementById('fmClose').click(); o.closed = !document.getElementById('fmModal').classList.contains('open');
+    // failles : profil d'avant-pays (graine 22, A(0,7) B(6,10)) : marches dans les couches, traits de faille, compartiment relevé arasé
+    document.getElementById('geoSeed').value='22'; menuConfig.basinType='foreland'; menuConfig.seed='22'; labOptLaunch(); await wait(500); setSpeed(0);
+    { const A2 = blocks.find(b=>b.x===0&&b.y===7), B2 = blocks.find(b=>b.x===6&&b.y===10); secRemember(A2.id,B2.id); secReopen(A2.id,B2.id); await wait(150);
+      const t2 = getProfileBlocks(A2.id,B2.id).map(q=>q.b).sort((a,b)=>b.trapFactor-a.trapFactor)[0]; t2.well = { status:'producing', production:900, isGas:false }; selectedBlock = t2.id; fieldFormationOpen(t2.id); FM.playing = false; cancelAnimationFrame(FM.raf);
+      const d2 = FM.d; o.nF = d2.F.filter(x=>x).length; const X2 = x=>x, Y2 = z=>z; o.stepPts = fmPts(d2, X2, Y2, i=>d2.P[i].tops[0]).length - d2.P.length;
+      fmRender(10.9); o.faultLine0 = (document.getElementById('fmSvg').innerHTML.match(/stroke="#a02818"/g)||[]).length; fmRender(FM_T); o.faultLine1 = (document.getElementById('fmSvg').innerHTML.match(/stroke="#a02818"/g)||[]).length;
+      const stF = fmState(d2, FM_T); o.aboveF = 0; d2.P.forEach((p,i)=>{ const c = fmColumn(d2, i, stF); for(let k=0;k<d2.n;k++) if(c.vh[k]>1e-6 && c.vt[k] < d2.flat[0]-1e-6) o.aboveF++; }); fmClose(); }
     // sans coupe : message et pas de fenêtre
     G.sectionA = null; o.noSec = fmBuild(t.id)===null;
     return o; });
@@ -40,5 +47,8 @@ const { chromium } = require('playwright'); const path = require('path');
   ok(R.temp[3] > R.temp[0] && R.temp[0] >= 14, 'la température monte avec l\'enfouissement ('+R.temp.join(', ')+' °C)');
   ok(R.above===0, 'aucune couche ne dépasse la surface d\'érosion ('+Math.round(R.erEnd)+' m enlevés au plus fort)');
   ok(!R.erTxtBefore && (R.erEnd<=15 || R.erTxtEnd), 'la surface d\'érosion n\'est tracée qu\'après la déformation et seulement si des sommets dépassent');
+  ok(R.nF >= 1 && R.stepPts === 2*R.nF, 'failles du profil détectées ('+R.nF+') et marches dessinées dans les couches');
+  ok(R.faultLine0 === 0 && R.faultLine1 === R.nF, 'les traits de faille n\'apparaissent qu\'avec la déformation');
+  ok(R.aboveF === 0, 'compartiment relevé arasé au niveau de la surface d\'origine');
   ok(R.noSec, 'sans coupe, pas d\'animation');
   ok(errs.length===0, 'aucune erreur JS '+errs.join('|')); await br.close(); console.log(ko?'ECHECS: '+ko:'TOUT OK'); process.exit(ko?1:0); })();

@@ -8724,7 +8724,11 @@ function fmBuild(bid){
   const zmax = Math.max(...P.map(p=>p.base))*1.04, ri = ref.findIndex(h=>h.role==='reservoir'), si = ref.findIndex(h=>h.role==='source');
   let sealI = -1; for(let k=ri-1;k>=0;k--){ if(ref[k].role==='seal'){ sealI = k; break; } }
   const grad = (b.tempAtRes-14)/Math.max(0.3, b.topOfReservoir/1000);
-  return { b, P, ref, n, flat, baseFlat, zmax, ri, si: si>=0 ? si : Math.min(n-1, ri+1), sealI, ti, grad, gas:!!b.isGas };
+  // failles franchies entre deux blocs voisins du profil (tracé vrai de la dernière carte, rejet de 40 m ou plus) : marche dans les couches et trait de faille. sg : pente du plan vers la droite (+1) ou la gauche (-1) en descendant ; normale vers le compartiment abaissé, inverse vers le relevé.
+  const F = []; for(let i=0;i<P.length-1;i++){ const a = P[i].b, c = P[i+1].b, mx = (a.x+c.x)/2, my = (a.y+c.y)/2; let best = null;
+    (LAST_FAULTS||[]).forEach(f=>{ const s1 = (a.x-f.px)*f.nx + (a.y-f.py)*f.ny, s2 = (c.x-f.px)*f.nx + (c.y-f.py)*f.ny; if(s1*s2 < 0){ const T = faultThrowAt(f, mx, my); if(T >= 40 && (!best || T > best.T)) best = { f, T }; } });
+    if(!best){ F.push(0); continue; } const downRight = P[i+1].tops[ri>=0?ri:0] > P[i].tops[ri>=0?ri:0]; F.push(((downRight ? 1 : -1) * (best.f.rev ? -1 : 1))); }
+  return { b, P, F, ref, n, flat, baseFlat, zmax, ri, si: si>=0 ? si : Math.min(n-1, ri+1), sealI, ti, grad, gas:!!b.isGas };
 }
 // profondeur du toit et épaisseur visible de chaque couche d'un profil à l'instant t (colonne i)
 function fmColumn(d, i, st){
@@ -8763,8 +8767,10 @@ function fmRender(t){
   // roche-mère : halo qui monte avec la température (huile : fenêtre de 60 à 150 °C, gaz au-delà)
   const ci = d.ti, srcZ = cols[ci].vt[d.si] + cols[ci].vh[d.si]/2, tempNow = 14 + Math.max(0, srcZ)/1000*d.grad, inWin = tempNow >= 60 && cols[ci].f[d.si] >= 0.99;
   if(inWin){ const gl = clamp((tempNow-60)/40, 0, 1)*(st.ph>=2 ? 1 : 0.6); s += `<path d="${fmLayerPath(d, cols, d.si, X, Y)}" fill="${tempNow>150 ? '#c0392b' : '#e08a1e'}" fill-opacity="${(0.15+0.45*gl).toFixed(2)}"/>`; }
+  // failles : trait rouge oblique sur toute la hauteur, qui apparaît avec le rejet
+  if(st.def>0.05){ const ym = Y(d.zmax*0.5); d.F.forEach((sg,i)=>{ if(!sg) return; const xm = (X(d.P[i].t)+X(d.P[i+1].t))/2, xs = yy => xm + sg*0.22*(yy-ym); s += `<line x1="${xs(T0).toFixed(1)}" y1="${T0}" x2="${xs(T0+ih).toFixed(1)}" y2="${T0+ih}" stroke="#a02818" stroke-width="1.6" opacity="${clamp(st.def*1.5,0,1).toFixed(2)}"/>`; }); }
   // surface d'érosion : matière enlevée (fantôme hachuré) et trait de la surface, dès que des sommets dépassent
-  const erMax = Math.max(...cols.map(c=>c.er)); if(erMax > 15){ const ze = d.flat[0], a = clamp((erMax-15)/40, 0, 1), top0 = d.P.map((p,i)=>[X(p.t), Y(ze - cols[i].er)]), cut = d.P.map(p=>[X(p.t), Y(ze)]);
+  const erMax = Math.max(...cols.map(c=>c.er)); if(erMax > 15){ const ze = d.flat[0], a = clamp((erMax-15)/40, 0, 1), top0 = fmPts(d, X, Y, i=>ze - cols[i].er), cut = d.P.map(p=>[X(p.t), Y(ze)]);
     s += `<path d="M${top0.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L')}L${cut.slice().reverse().map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L')}Z" fill="#8b6b3a" fill-opacity="${(0.18*a).toFixed(2)}" stroke="#8b6b3a" stroke-dasharray="3 3" stroke-width=".9" stroke-opacity="${a.toFixed(2)}"/>`;
     s += `<line x1="${L}" x2="${L+iw}" y1="${Y(ze).toFixed(1)}" y2="${Y(ze).toFixed(1)}" stroke="#3a6ea5" stroke-width="1.3" stroke-dasharray="6 3" opacity="${a.toFixed(2)}"/><text x="${L+iw-4}" y="${(Y(ze)-4).toFixed(1)}" text-anchor="end" font-size="9.5" font-weight="700" fill="#3a6ea5" stroke="#fff" stroke-width="3" paint-order="stroke" opacity="${a.toFixed(2)}">${TR("Surface d'érosion","Erosion surface")} · ${Math.round(erMax)} m ${TR('enlevés','removed')}</text>`; }
   // piège : poche de fluide dans le réservoir sous la couverture
@@ -8791,8 +8797,11 @@ function fmRender(t){
   document.querySelectorAll('#fmSteps i').forEach((e,i)=>{ e.className = i<st.ph ? 'done' : i===st.ph ? 'on' : ''; });
   const sl = document.getElementById('fmSlide'); if(sl && !FM.dragging) sl.value = Math.round(t/FM_T*1000);
 }
+// points d'une limite de couche, avec une marche oblique à chaque faille entre deux blocs
+function fmPts(d, X, Y, yOf){ const pts = [], ym = Y(d.zmax*0.5); d.P.forEach((p,i)=>{ const x = X(p.t), y = Y(yOf(i)); const sg = i>0 ? d.F[i-1] : 0;
+    if(sg){ const xm = (X(d.P[i-1].t)+x)/2, yl = pts[pts.length-1][1], xs = yy => xm + sg*0.22*(yy-ym); pts.push([xs(yl), yl], [xs(y), y]); } pts.push([x, y]); }); return pts; }
 function fmLayerPath(d, cols, k, X, Y){
-  const top = [], bot = []; d.P.forEach((p,i)=>{ const c = cols[i]; top.push([X(p.t), Y(c.vt[k])]); bot.push([X(p.t), Y(c.vt[k]+c.vh[k])]); });
+  const top = fmPts(d, X, Y, i=>cols[i].vt[k]), bot = fmPts(d, X, Y, i=>cols[i].vt[k]+cols[i].vh[k]);
   const pts = top.concat(bot.reverse()); return 'M'+pts.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L')+'Z';
 }
 function fmCaption(d, st, tempNow){
@@ -8801,7 +8810,7 @@ function fmCaption(d, st, tempNow){
     [TR('1. Dépôt','1. Deposition'), TR(`Les couches se posent l'une sur l'autre, du socle vers la surface. Ici, la roche-mère « ${src} » se dépose parmi les premières : sa matière organique est piégée dans la boue.`, `Layers are laid down one on top of another, from the basement upward. Here the source rock "${src}" is deposited early: its organic matter is trapped in the mud.`)],
     [TR('2. Enfouissement','2. Burial'), TR(`Chaque nouvelle couche enfonce les précédentes. La roche-mère descend à ${Math.round(fmDepthNow(d, st))} m et la température monte, ${tempNow<60 ? 'encore trop froide pour fabriquer des hydrocarbures' : tempNow<=150 ? 'dans la fenêtre à huile (60 à 150 °C)' : 'au-delà de 150 °C : la roche passe au gaz'}.`, `Each new layer pushes the earlier ones down. The source rock sinks to ${Math.round(fmDepthNow(d, st))} m and the temperature rises, ${tempNow<60 ? 'still too cold to make hydrocarbons' : tempNow<=150 ? 'inside the oil window (60 to 150 °C)' : 'beyond 150 °C: the rock turns to gas'}.`)],
     [TR('3. Maturation','3. Maturation'), TR(`À ${Math.round(tempNow)} °C, la roche-mère « ${src} » est « ${d.b.maturityClass||'mature'} » : le kérogène se craque et libère ${flD}. Elle en produit tant qu'elle reste dans la bonne fenêtre.`, `At ${Math.round(tempNow)} °C the source rock "${src}" is "${d.b.maturityClass||'mature'}": kerogen cracks and releases ${fl}. It keeps producing while it stays in the right window.`)],
-    [TR('4. Structure','4. Structure'), TR(`Les couches se déforment : ${tk ? 'piège « '+tk+' »' : 'plis et failles'} se mettent en place. Il faut que la structure existe avant que les hydrocarbures arrivent, sinon ils passent sans s'arrêter.${fmErosionTxt(d, st) ? ' Les sommets qui dépassent la surface d\'origine sont arasés : c\'est la surface d\'érosion.' : ''}`, `The layers deform: ${tk ? '"'+tk+'" trap' : 'folds and faults'} take shape. The structure must exist before the hydrocarbons arrive, otherwise they pass through without stopping.${fmErosionTxt(d, st) ? ' The crests that rise above the original surface are planed off: this is the erosion surface.' : ''}`)],
+    [TR('4. Structure','4. Structure'), TR(`Les couches se déforment : ${tk ? 'piège « '+tk+' »' : 'plis et failles'} se mettent en place. Il faut que la structure existe avant que les hydrocarbures arrivent, sinon ils passent sans s'arrêter.${d.F.some(x=>x) && st.def>0 ? ' Les failles décalent les couches' + (fmErosionTxt(d, st) ? ' ; le compartiment relevé dépasse la surface d\'origine et est arasé, le compartiment abaissé garde sa couverture : c\'est la surface d\'érosion.' : '.') : (fmErosionTxt(d, st) ? ' Les sommets qui dépassent la surface d\'origine sont arasés : c\'est la surface d\'érosion.' : '')}`, `The layers deform: ${tk ? '"'+tk+'" trap' : 'folds and faults'} take shape. The structure must exist before the hydrocarbons arrive, otherwise they pass through without stopping.${d.F.some(x=>x) && st.def>0 ? ' Faults offset the layers' + (fmErosionTxt(d, st) ? '; the uplifted block rises above the original surface and is planed off, the downthrown block keeps its cover: this is the erosion surface.' : '.') : (fmErosionTxt(d, st) ? ' The crests that rise above the original surface are planed off: this is the erosion surface.' : '')}`)],
     [TR('5. Migration et piégeage','5. Migration and trapping'), TR(`${flU} est plus ${flA} que l'eau : il monte de la roche-mère vers « ${res} », glisse sous la couverture${seal ? ' « '+seal+' »' : ''} jusqu'au haut de la structure et s'y accumule. C'est le champ.`, `The ${fl} is lighter than water: it rises from the source rock into "${res}", slides under the seal${seal ? ' "'+seal+'"' : ''} to the top of the structure and accumulates there. That is the field.`)]
   ][st.ph];
   return `<b>${T[0]}</b> ${T[1]}`;
@@ -8824,7 +8833,7 @@ function fieldFormationOpen(bid){
   FM.d = d; FM.open = true; FM.t = 0; FM.playing = false; FM.speed = 1; document.getElementById('fmSpeed').value = '1';
   document.getElementById('fmTitle').textContent = '🎞 ' + TR('Formation du champ','Field formation') + ' · ' + fieldNameOf(d.b) + ' (' + d.b.x + ', ' + d.b.y + ')';
   document.getElementById('fmClose').textContent = '✕ ' + TR('Fermer','Close');
-  document.getElementById('fmNote').textContent = TR('Schéma pédagogique sur les couches réelles du profil. Simplifications : pas de compaction, structure formée avant la charge, érosion plane au niveau de la surface d\'origine (matière enlevée non redéposée), failles et sel non animés, âges non figurés.','Teaching schematic on the real layers of the profile. Simplifications: no compaction, structure formed before charge, flat erosion at the original surface level (removed material not redeposited), faults and salt not animated, ages not shown.');
+  document.getElementById('fmNote').textContent = TR('Schéma pédagogique sur les couches réelles du profil. Simplifications : pas de compaction, structure formée avant la charge, érosion plane au niveau de la surface d\'origine (matière enlevée non redéposée), failles représentées par une marche simple (le rejet grandit avec la déformation, sans glissement progressif), sel non animé, âges non figurés.','Teaching schematic on the real layers of the profile. Simplifications: no compaction, structure formed before charge, flat erosion at the original surface level (removed material not redeposited), faults shown as a simple step (throw grows with deformation, no progressive slip), salt not animated, ages not shown.');
   m.classList.add('open'); fmRender(0); fmBtn(); fmPlay();
 }
 
