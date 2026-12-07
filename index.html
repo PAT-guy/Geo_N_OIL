@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.162</title>
+<title>GeoExplorer V5.163</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -458,6 +458,36 @@ html.phone-mode .study-btn-compact{padding:8px 10px !important; min-height:36px 
 #quickModes.q-collapsed .q-mode:not([data-mode="decouverte"]){display:none;}
 #quickModes.q-collapsed .q-mode[data-mode="decouverte"]{grid-column:1/-1;padding:16px;}
 #quickModes.q-collapsed .q-mode[data-mode="decouverte"] span{-webkit-line-clamp:unset;display:block;font-size:13.5px;}
+/* V5.163 : les quatre niveaux sont des strates empilées, plus c'est profond plus c'est difficile ; hydrogène/hélium et Mode TP restent des cartes à part (ce ne sont pas des paliers de difficulté). */
+#quickModes{grid-template-columns:1fr 1fr;gap:8px;}
+.q-depth-hint{font-size:12.5px;color:var(--muted);margin:-4px 0 10px;display:flex;justify-content:space-between;gap:8px;}
+.q-depth-hint em{font-style:normal;font-family:var(--mono);white-space:nowrap;}
+#quickModes .q-mode[data-mode="decouverte"],#quickModes .q-mode[data-mode="junior"],#quickModes .q-mode[data-mode="expert"],#quickModes .q-mode[data-mode="expedition"]{
+  grid-column:1/-1;position:relative;display:flex;flex-direction:column;gap:4px;border:0;border-radius:0;margin:0;padding:22px 84px 20px 16px;
+  clip-path:polygon(0 9px,100% 0,100% calc(100% - 9px),0 100%);}
+#quickModes .q-mode[data-mode="junior"],#quickModes .q-mode[data-mode="expert"],#quickModes .q-mode[data-mode="expedition"]{margin-top:-17px;}
+#quickModes .q-mode[data-mode="decouverte"]{background:var(--c-r0);}
+#quickModes .q-mode[data-mode="junior"]{background:var(--c-r1);}
+#quickModes .q-mode[data-mode="expert"]{background:var(--c-r2);}
+#quickModes .q-mode[data-mode="expedition"]{background:var(--c-s1);padding-bottom:26px;}
+#quickModes .q-mode[data-mode="decouverte"]::after,#quickModes .q-mode[data-mode="junior"]::after,#quickModes .q-mode[data-mode="expert"]::after,#quickModes .q-mode[data-mode="expedition"]::after{position:absolute;right:14px;top:20px;font-family:var(--mono);font-size:12px;color:var(--muted);}
+#quickModes .q-mode[data-mode="decouverte"]::after{content:"0 m";}
+#quickModes .q-mode[data-mode="junior"]::after{content:"800 m";}
+#quickModes .q-mode[data-mode="expert"]::after{content:"2 000 m";}
+#quickModes .q-mode[data-mode="expedition"]::after{content:"4 000 m";}
+#quickModes .q-mode.sel{box-shadow:inset 7px 0 0 var(--ink);}
+#quickModes .q-mode.sel b{text-decoration:underline;text-underline-offset:3px;}
+#quickModes .q-mode:focus-visible{outline:none;box-shadow:inset 0 0 0 3px var(--amber);}
+#quickModes .q-mode[data-mode="decouverte"]:hover,#quickModes .q-mode[data-mode="junior"]:hover,#quickModes .q-mode[data-mode="expert"]:hover,#quickModes .q-mode[data-mode="expedition"]:hover{filter:brightness(.97);}
+#quickModes .q-mode[data-mode="h2he"],#quickModes .q-mode[data-mode="tp"]{grid-column:auto;margin-top:8px;}
+@media (max-width:720px){
+  #quickModes .q-mode[data-mode="decouverte"],#quickModes .q-mode[data-mode="junior"],#quickModes .q-mode[data-mode="expert"],#quickModes .q-mode[data-mode="expedition"]{flex-direction:column;flex-wrap:nowrap;align-items:flex-start;gap:3px;padding:16px 64px 14px 14px;clip-path:polygon(0 5px,100% 0,100% calc(100% - 5px),0 100%);}
+  #quickModes .q-mode[data-mode="junior"],#quickModes .q-mode[data-mode="expert"],#quickModes .q-mode[data-mode="expedition"]{margin-top:-13px;}
+  #quickModes .q-mode[data-mode="decouverte"]::after,#quickModes .q-mode[data-mode="junior"]::after,#quickModes .q-mode[data-mode="expert"]::after,#quickModes .q-mode[data-mode="expedition"]::after{top:15px;right:10px;font-size:11px;}
+  #quickModes .q-mode[data-mode="decouverte"] > span,#quickModes .q-mode[data-mode="junior"] > span,#quickModes .q-mode[data-mode="expert"] > span,#quickModes .q-mode[data-mode="expedition"] > span{display:none;flex-basis:auto;}
+  #quickModes .q-mode.sel > span{display:-webkit-box;}
+  #quickModes.q-collapsed .q-mode[data-mode="decouverte"] > span{display:block;}
+}
 #quickMoreBtn{display:block;width:100%;margin:8px 0 0;padding:10px;background:none;border:1px dashed var(--line-strong);border-radius:10px;color:var(--muted);font-family:var(--sans);font-size:13px;cursor:pointer;}
 #quickMoreBtn:hover{border-color:var(--ink);color:var(--text);}
 #firstVisit{display:flex;flex-direction:column;}
@@ -866,6 +896,7 @@ div[style*="line-height:1.75"]:not([style*="text-align"]):not([style*="display:f
         <div style="display:flex;gap:8px;margin-top:8px;"><button type="button" class="adv-reset" id="firstVisitGo" style="flex:1;min-height:44px;">Essayer la Découverte</button><button type="button" class="adv-reset" id="firstVisitLater" style="flex:1;min-height:44px;">Plus tard</button></div>
       </div>
       <div class="q-lbl"><span class="i18n" data-fr="Votre niveau" data-en="Your level">Votre niveau</span></div>
+      <div class="q-depth-hint"><span class="i18n" data-fr="Plus la strate est profonde, plus la partie est difficile." data-en="The deeper the layer, the harder the game.">Plus la strate est profonde, plus la partie est difficile.</span><em class="i18n" data-fr="facile ↓ difficile" data-en="easy ↓ hard">facile ↓ difficile</em></div>
       <div class="q-modes" id="quickModes">
         <button type="button" class="q-mode" data-mode="decouverte"><b><svg class="ico qm-ico" aria-hidden="true"><use href="#qm-sprout"/></svg><span class="i18n" data-fr="Découverte" data-en="Discovery">Découverte</span></b><span class="i18n" data-fr="Petite carte, règles allégées, environ 10 minutes. Pour comprendre la boucle." data-en="Small map, lighter rules, about 10 minutes. To grasp the loop.">Petite carte, règles allégées, environ 10 minutes. Pour comprendre la boucle.</span><i>12 M$ · 10 ans · 8×8</i></button>
         <button type="button" class="q-mode" data-mode="junior"><b><svg class="ico qm-ico" aria-hidden="true"><use href="#qm-hill"/></svg><span class="i18n" data-fr="Junior" data-en="Junior">Junior</span></b><span class="i18n" data-fr="Budget confortable. Pour découvrir le jeu." data-en="Comfortable budget. To discover the game.">Budget confortable. Pour découvrir le jeu.</span><i>15 M$ · 25 ans</i></button>
