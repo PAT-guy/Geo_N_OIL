@@ -1078,3 +1078,7 @@ Texte courant justifié avec césure automatique (la langue de la page suit le c
 ## V5.141 : une découverte a un nom
 
 `decouverte_champ` : chaque puits productif reçoit un nom de champ (40 toponymes, tirage propre à la graine, sans doublon dans la partie). Le premier puits productif de la campagne est une « DÉCOUVERTE » : titre de l'écran de résultat au nom du champ, et deux répliques de l'équipe (Marc annonce le débit et le champ, Inès rappelle que les voisins viennent de monter). Les suivants affichent « PUITS PRODUCTIF · nom » avec une réplique de Marc. Le bilan de fin de partie narratif reste à faire.
+
+## V5.142 : chronique de fin de partie
+
+`chronique_campagne` : le bilan s'ouvre sur un court récit bâti sur les faits de la partie (hors Découverte et TP) : durée et décompte des puits, première découverte (champ, mois, débit), meilleur puits, puits sec le plus cher et pari le plus risqué sur le papier, facteur géologique qui a le plus coûté, point bas du budget s'il est passé sous 30 % du départ. La clôture est dite par l'équipe selon le résultat (faillite : Hélène ; aucun échec : Marc ; mélange : Inès, qui désigne le facteur dominant ; aucune découverte : Inès). Aucune phrase sans donnée derrière.

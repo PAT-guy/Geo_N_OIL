@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.141</title>
+<title>GeoExplorer V5.142</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -6624,6 +6624,43 @@ function recapMarketCalibHtml(){
   }
   return parts.length ? `<div style="grid-column:1/-1;font-size:12.5px;line-height:1.55;">${parts.join('<br><br>')}</div>` : '';
 }
+// V5.142 : LA CHRONIQUE DE LA CAMPAGNE. Le bilan de fin de partie commence par un court récit construit à partir de ce qui s'est réellement passé : durée, première découverte, meilleur puits, pari le plus risqué, facteur qui a le plus coûté, point bas du budget. Pas de phrase décorative sans donnée derrière.
+function campaignStory(reason){
+  const yrs = (G.month/12).toFixed(1), basin = BASIN_NAMES[G.basinType] || G.basinType;
+  const dry = blocks.filter(b=>b.dryHole && b.dryHoleInfo && b.dryHoleInfo.method!=='strati'), prod = G.wells.map(w=>({w, b:blocks[w.blockId]})).filter(x=>x.b);
+  const geoDry = dry.filter(b=>!b.dryHoleInfo.techFail && !b.wrongTarget);
+  const cntF = {}; geoDry.forEach(b=>{ const f = b.dryHoleInfo.limitingFactor; if(FACTOR_LABEL[f]) cntF[f] = (cntF[f]||0)+1; }); const topF = Object.entries(cntF).sort((u,v)=>v[1]-u[1])[0];
+  const unitOf = b => b.isGas ? 'Mcf' : TR('barils','barrels');
+  const P = [];
+  const verdict = { win:TR('Vous avez atteint l\'objectif.','You reached the goal.'), bankrupt:TR('La campagne s\'est arrêtée faute de budget.','The campaign ended for lack of budget.'), time:TR('Le temps imparti est écoulé.','Time ran out.'), quit:TR('Vous avez quitté en cours de route.','You left along the way.') }[reason] || '';
+  P.push(TR(`Campagne de ${yrs.replace('.',DEC)} ans, ${basin}. ${prod.length+dry.length===0 ? 'Aucun puits foré : la campagne est restée sur le papier.' : `${prod.length+dry.length} puits : ${prod.length} productif${prod.length>1?'s':''}, ${dry.length} sec${dry.length>1?'s':''}.`} ${verdict}`,
+            `${yrs}-year campaign, ${basin}. ${prod.length+dry.length===0 ? 'No well drilled: the campaign stayed on paper.' : `${prod.length+dry.length} wells: ${prod.length} productive, ${dry.length} dry.`} ${verdict}`));
+  const first = blocks.find(b=>b.firstDiscovery && b.well), best = prod.slice().sort((u,v)=>(v.w.production||0)-(u.w.production||0))[0];
+  if(first){
+    const fw = first.well, same = best && best.b.id===first.id;
+    P.push(TR(`Votre première découverte, le champ ${fieldNameOf(first)} (${first.x}, ${first.y}), est tombée au mois ${fw.month ?? '?'}${same ? ' ; c\'est aussi votre meilleur puits, ' + Math.round(fw.production).toLocaleString() + ' ' + unitOf(first) + ' par mois au départ.' : '.'}${!same && best ? ` Votre meilleur puits est ${fieldNameOf(best.b)} (${best.b.x}, ${best.b.y}) : ${Math.round(best.w.production).toLocaleString()} ${unitOf(best.b)} par mois au départ.` : ''}`,
+              `Your first discovery, the ${fieldNameOf(first)} field (${first.x}, ${first.y}), came in month ${fw.month ?? '?'}${same ? '; it is also your best well, ' + Math.round(fw.production).toLocaleString() + ' ' + unitOf(first) + ' a month at start.' : '.'}${!same && best ? ` Your best well is ${fieldNameOf(best.b)} (${best.b.x}, ${best.b.y}): ${Math.round(best.w.production).toLocaleString()} ${unitOf(best.b)} a month at start.` : ''}`));
+  }
+  if(geoDry.length){
+    const risky = geoDry.filter(b=>b.estimate && b.estimate.prob!==undefined).sort((u,v)=>u.estimate.prob-v.estimate.prob)[0], costly = geoDry.slice().sort((u,v)=>(v.dryHoleInfo.cost||0)-(u.dryHoleInfo.cost||0))[0];
+    const top = topF;
+    if(costly) P.push(TR(`Le puits sec le plus cher : (${costly.x}, ${costly.y}), ${formatM(costly.dryHoleInfo.cost||0)}.${risky && risky.id!==costly.id ? ` Le pari le plus risqué sur le papier : (${risky.x}, ${risky.y}), lu à ${Math.round(risky.estimate.prob*100)} %.` : risky ? ` Il était lu à ${Math.round(risky.estimate.prob*100)} % : le risque était connu.` : ''}`,
+                          `The most expensive dry hole: (${costly.x}, ${costly.y}), ${formatM(costly.dryHoleInfo.cost||0)}.${risky && risky.id!==costly.id ? ` The riskiest bet on paper: (${risky.x}, ${risky.y}), read at ${Math.round(risky.estimate.prob*100)}%.` : risky ? ` It was read at ${Math.round(risky.estimate.prob*100)}%: the risk was known.` : ''}`));
+    if(top && geoDry.length>=2) P.push(TR(`Ce qui vous a le plus coûté : « ${FACTOR_LABEL[top[0]].toLowerCase()} » (${top[1]} puits sur ${geoDry.length} secs pour des raisons géologiques).`, `What cost you the most: “${FACTOR_LABEL[top[0]].toLowerCase()}” (${top[1]} of ${geoDry.length} geologically dry wells).`));
+  }
+  const hist = (G.history||[]).filter(h=>h.budget!==undefined); if(hist.length>3){ const low = hist.reduce((m,h)=>h.budget<m.budget?h:m, hist[0]); if(MODES[G.mode].budget && low.budget < 0.3*MODES[G.mode].budget) P.push(TR(`Le point bas du budget : ${formatM(low.budget)} au mois ${low.month}.`, `The budget low point: ${formatM(low.budget)} in month ${low.month}.`)); }
+  // une phrase de clôture dite par l'équipe, choisie d'après ce qui s'est passé (jamais décorative)
+  const close = reason==='bankrupt' ? ['fin', `Nous n'avons pas manqué de géologie, nous avons manqué de marge. La prochaine fois, je garderais de quoi forer deux puits de plus.`, `We did not lack geology, we lacked margin. Next time I would keep enough to drill two more wells.`]
+    : prod.length && !dry.length ? ['rig', `Chaque puits foré a produit. Je n'ai pas souvent vu ça.`, `Every well we drilled produced. I have not often seen that.`]
+    : prod.length ? ['geo', `${prod.length} sur ${prod.length+dry.length} : ${topF ? `les échecs viennent surtout de « ${FACTOR_LABEL[topF[0]].toLowerCase()} » : c'est là qu'il faut regarder la prochaine fois.` : 'regardez pourquoi les autres ont échoué avant la prochaine campagne.'}`, `${prod.length} out of ${prod.length+dry.length}: ${topF ? `the failures come mostly from “${FACTOR_LABEL[topF[0]].toLowerCase()}”: that is where to look next time.` : 'look at why the others failed before the next campaign.'}`]
+    : dry.length ? ['geo', `Aucune découverte. Ça ne dit pas que le bassin est vide : ça dit que nous n'avons pas encore trouvé la bonne combinaison de piège, de réservoir et de charge.`, `No discovery. That does not mean the basin is empty: it means we have not yet found the right mix of trap, reservoir and charge.`]
+    : ['geo', `Il faut forer pour savoir. Les études réduisent le risque, elles ne le suppriment pas.`, `You have to drill to know. Studies reduce risk, they do not remove it.`];
+  const t = TEAM[close[0]];
+  return `<div style="grid-column:1/-1;font-size:13.5px;line-height:1.6;text-align:justify;hyphens:auto;border-left:3px solid var(--amber);padding-left:12px;margin-bottom:6px;">`
+    + `<div style="color:var(--amber);font-size:12.5px;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;">${TR('Chronique de la campagne','Campaign chronicle')}</div>`
+    + P.map(x=>`<p style="margin:0 0 6px;">${x}</p>`).join('')
+    + `<p style="margin:6px 0 0;"><b style="color:${t.c}">${t.n}</b> <span style="color:var(--muted)">${t.r}</span> ${TR('«\u00a0'+close[1]+'\u00a0»','“'+close[2]+'”')}</p></div>`;
+}
 function showEnd(reason){
   setSpeed(0);
   try { deleteAutoSave(); } catch(e){}  // une partie terminée ne se reprend pas
@@ -6653,6 +6690,7 @@ function showEnd(reason){
     <div><span class="end-lbl">${TR(`Revenus cumulés`,`Cumulative revenue`)}</span><br><strong>${formatM(totalProd)}</strong></div>
   `;
   { const extra = recapMarketCalibHtml(); if(extra) document.getElementById('endStats').insertAdjacentHTML('beforeend', extra); }
+  try{ if(!G.simple && !MODES[G.mode].tpMode) document.getElementById('endStats').insertAdjacentHTML('afterbegin', campaignStory(reason)); }catch(e){}
   if(G.simple){
     document.getElementById('endStats').insertAdjacentHTML('beforeend', `<div style="grid-column:1/-1;font-size:12.5px;line-height:1.55;"><b>${TR(`🌱 Découverte terminée.`,`🌱 Discovery completed.`)}</b>${TR(` Vous avez fait la boucle complète : étudier, estimer, forer, apprendre du résultat. Le niveau `,` You have gone through the full loop: study, estimate, drill, learn from the result. The `)}<b>Junior</b>${TR(` ajoute une carte plus grande, la finance (emprunts, couverture, accidents), un marché qui bouge et un informateur.`,` level adds a bigger map, finance (loans, hedging, accidents), a moving market and an informant.`)}<br><button class="adv-reset" id="endJuniorBtn" style="margin-top:6px;">${TR(`Passer à Junior`,`Move up to Junior`)}</button></div>`);
     document.getElementById('endJuniorBtn')?.addEventListener('click', ()=>{ document.getElementById('endScreen').style.display='none'; document.getElementById('menu').classList.remove('hidden'); document.querySelector('.mode-card[data-mode="junior"]')?.click(); if(typeof quickRefresh==='function') quickRefresh(); });
