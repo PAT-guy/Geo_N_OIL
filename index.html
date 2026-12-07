@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.168</title>
+<title>GeoExplorer V5.169</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -7527,7 +7527,9 @@ function labDrawSecLine(){
   const chk = document.getElementById('secLineChk'); if(chk) chk.checked = LAB_SECLINE;
   let svg = document.getElementById('secLineSvg');
   const cur = (G.sectionA!=null && G.sectionB!=null) ? {a:G.sectionA, b:G.sectionB} : null;
-  const lines = (G.sectionsHistory||[]).map(h=>({a:h.a, b:h.b, cur: !!cur && ((cur.a===h.a && cur.b===h.b) || (cur.a===h.b && cur.b===h.a))}));
+  // V5.169 : une coupe qui n'a pas reçu sa sismique 2D (au moins un bloc du profil sans sismique) n'est plus gardée sur la carte, sauf si c'est la coupe affichée en ce moment
+  const seisDone = h => { try { const pb = getProfileBlocks(h.a, h.b); return !!pb && pb.length>0 && pb.every(p=>p.b.studies.some(s=>s.type==='seismic2d')); } catch(e){ return true; } };
+  const lines = (G.sectionsHistory||[]).map(h=>({a:h.a, b:h.b, cur: !!cur && ((cur.a===h.a && cur.b===h.b) || (cur.a===h.b && cur.b===h.a))})).filter(l=>l.cur || seisDone(l));
   if(cur && !lines.some(l=>l.cur)) lines.push({a:cur.a, b:cur.b, cur:true});
   lines.sort((x,y)=>(x.cur?1:0)-(y.cur?1:0)); // la coupe affichée en dernier, donc au-dessus
   if(!LAB_SECLINE || !lines.length || grid.offsetParent===null){ if(svg) svg.remove(); return; }

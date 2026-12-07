@@ -8,7 +8,7 @@ const { chromium, devices } = require('playwright'); const path = require('path'
     const o={}; document.getElementById('geoSeed').value='777'; menuConfig.daily=null; labOptLaunch(); await new Promise(r=>setTimeout(r,900));
     G.budget = 80e6; G.month = 1; LABOPT.pick = false; // la désignation de cible n'est pas l'objet de ce test
     const ids = [[0,5],[20,30],[40,60]].map(([a,b])=>[a,b]);
-    for(const [a,b] of ids){ setTool('section'); onBlockClick(a); onBlockClick(b); }
+    for(const [a,b] of ids){ setTool('section'); onBlockClick(a); onBlockClick(b); performStudy(null,'seismic2d'); }   // V5.169 : seules les coupes dont la sismique 2D est faite restent sur la carte
     o.hist = (G.sectionsHistory||[]).length; o.dedupe = (()=>{ const n=G.sectionsHistory.length; secRemember(0,5); secRemember(5,0); return G.sectionsHistory.length===n; })();
     showMobileScreen('map'); labDrawSecLine(); const svg = document.getElementById('secLineSvg');
     o.lines = svg ? svg.querySelectorAll('g[data-sec]').length : 0; o.cur = svg ? svg.querySelectorAll('marker-end, line[marker-end]').length : 0;
