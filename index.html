@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.167</title>
+<title>GeoExplorer V5.168</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -673,11 +673,15 @@ html[data-theme="dark"] #menu::before{opacity:.28;filter:brightness(.55);}
 .bv-cap{flex-shrink:0;max-height:34vh;overflow:auto;padding:8px 12px;border-top:1px solid var(--line);background:var(--panel);font-size:12.5px;line-height:1.6;}
 .bv-cap:empty{display:none;}
 #bvLayer{font-size:12.5px;color:var(--amber);font-weight:600;}
-#bvDrawer{position:absolute;top:0;right:0;bottom:0;width:min(460px,92vw);z-index:5;display:none;flex-direction:column;background:var(--panel);border-left:1px solid var(--line);box-shadow:-6px 0 18px rgba(0,0,0,.18);}
+#bvDrawer{position:absolute;top:0;right:0;bottom:0;width:var(--bvd-w,min(460px,92vw));max-width:92vw;z-index:5;display:none;flex-direction:column;background:var(--panel);border-left:1px solid var(--line);box-shadow:-6px 0 18px rgba(0,0,0,.18);}
 #bigView.drawer #bvDrawer{display:flex;}
 .bvd-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);flex-shrink:0;font-size:13px;}
 #bvdBody{flex:1;min-height:0;overflow:auto;padding:8px 12px;}
-@media (min-width:700px){ #bigView.drawer .bv-body, #bigView.drawer .bv-head, #bigView.drawer #bvActions, #bigView.drawer .bv-cap{margin-right:min(460px,92vw);} }
+@media (min-width:700px){ #bigView.drawer .bv-body, #bigView.drawer .bv-head, #bigView.drawer #bvActions, #bigView.drawer .bv-cap{margin-right:var(--bvd-w,min(460px,92vw));} }
+/* V5.168 : curseur coupe / étude. Le volet des options (carotte, sondage, forage) se redimensionne ; la coupe est redessinée dans la place restante. */
+.bvd-size{display:none;align-items:center;gap:8px;padding:6px 12px;border-bottom:1px solid var(--line);font-size:12.5px;color:var(--muted);flex-shrink:0;}
+.bvd-size input{flex:1;min-width:0;accent-color:var(--amber);}
+@media (min-width:700px){ .bvd-size{display:flex;} }
 #alertModal{position:fixed;inset:0;z-index:1310;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:20px;}
 #alertModal.open{display:flex;}
 #alertBox{background:var(--panel);border:1px solid var(--line);padding:26px;max-width:420px;width:100%;text-align:center;border-radius:12px;}
@@ -1342,7 +1346,7 @@ div[style*="line-height:1.75"]:not([style*="text-align"]):not([style*="display:f
   </div>
   <div class="bv-body" id="bvBody"><div id="bvStage"></div></div>
   <div class="sec-actions" id="bvActions" style="display:none;"></div>
-  <aside id="bvDrawer" aria-label="Options du bloc"><div class="bvd-head"><b id="bvdTitle"></b><button class="btn" id="bvdClose">✕</button></div><div id="bvdBody"></div></aside>
+  <aside id="bvDrawer" aria-label="Options du bloc"><div class="bvd-head"><b id="bvdTitle"></b><button class="btn" id="bvdClose">✕</button></div><div class="bvd-size"><span class="i18n" data-fr="Coupe" data-en="Section">Coupe</span><input type="range" id="bvdWidth" min="300" max="900" step="10" value="460" aria-label="Largeur du volet d'étude"><span class="i18n" data-fr="Étude" data-en="Study">Étude</span></div><div id="bvdBody"></div></aside>
   <div class="bv-cap" id="bvCap"></div>
 </div>
 
@@ -7876,6 +7880,15 @@ function bvCloseOptions(){
   if(bigView.open) bvRender();
 }
 document.getElementById('bvdClose').addEventListener('click', bvCloseOptions);
+{ // V5.168 : curseur coupe / étude (ordinateur uniquement : sur téléphone le volet recouvre la vue)
+  const rg = document.getElementById('bvdWidth'); let t = null;
+  const apply = (w, redraw) => { const m = Math.min(w, Math.round(innerWidth*0.92)); document.getElementById('bigView').style.setProperty('--bvd-w', m+'px'); if(redraw){ clearTimeout(t); t = setTimeout(()=>{ if(bigView.open) bvRender(); }, 90); } };
+  const limits = () => { rg.max = String(Math.max(340, Math.min(900, Math.round(innerWidth*0.7)))); };
+  limits();
+  try { const w = parseInt(sessionStorage.getItem('geoexplorer_bvd_w')||'', 10); if(w >= 300){ rg.value = String(w); apply(w, false); } } catch(e){}
+  rg.addEventListener('input', () => { const w = parseInt(rg.value, 10); apply(w, true); try { sessionStorage.setItem('geoexplorer_bvd_w', String(w)); } catch(e){} });
+  window.addEventListener('resize', limits);
+}
 document.getElementById('bvdBody').addEventListener('click', e => { if(e.target.closest('button, select, input')) setTimeout(() => { if(bigView.open) bvRender(); }, 80); });
 function closeBigView(){
   if(_bvStudiesHome) bvCloseOptions();
