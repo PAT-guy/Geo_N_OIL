@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.170</title>
+<title>GeoExplorer V5.171</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -1581,6 +1581,7 @@ div[style*="line-height:1.75"]:not([style*="text-align"]):not([style*="display:f
       <div class="seg" role="group" aria-label="Outil de carte">
         <button class="btn active" id="toolSelect"><svg class="ico"><use href="#i-pointer"/></svg> Sélection</button>
         <button class="btn" id="toolSection"><svg class="ico"><use href="#i-route"/></svg> Coupe A→B</button>
+        <button class="btn" id="toolWells" title="Trace une coupe en ligne brisée qui relie vos forages (2 à 6), par le chemin le plus court"><svg class="ico"><use href="#i-route"/></svg><span class="l-full">Coupe entre forages</span><span class="l-short">Forages</span></button>
         <button class="btn" id="toolZone" title="Sismique 3D sur une zone"><svg class="ico"><use href="#i-target"/></svg><span class="l-full">Zone 3D</span><span class="l-short">3D</span></button>
         <button class="btn" id="toolPlan"><svg class="ico"><use href="#i-target"/></svg><span class="l-full">Planifier un forage</span><span class="l-short">Forage</span></button>
       </div>
@@ -3866,17 +3867,25 @@ function performStudy(blockId, studyKey){
   updateHud();
 }
 
-function getProfileBlocks(idA, idB){
-  const ba=blocks[idA], bb=blocks[idB];
-  if(!ba||!bb) return [];
-  const dx=bb.x-ba.x, dy=bb.y-ba.y, len2=dx*dx+dy*dy||1;
-  const result=[];
-  blocks.forEach(b2=>{
-    const t=clamp(((b2.x-ba.x)*dx+(b2.y-ba.y)*dy)/len2, 0, 1);
-    const px=ba.x+dx*t, py=ba.y+dy*t;
-    if(Math.hypot(b2.x-px, b2.y-py) <= .71) result.push({b:b2, t});
+function getProfileBlocks(idA, idB, pathArg){
+  // V5.171 : une coupe peut être une ligne brisée (G.sectionPath : A, points intermédiaires, B). Droite par défaut.
+  const path = pathArg || ((G.sectionPath && G.sectionPath.length>2 && G.sectionPath[0]===idA && G.sectionPath[G.sectionPath.length-1]===idB) ? G.sectionPath : [idA, idB]);
+  if(path.some(id=>!blocks[id])) return [];
+  const segs = []; let total = 0;
+  for(let i=0;i<path.length-1;i++){ const p=blocks[path[i]], q=blocks[path[i+1]], len=Math.hypot(q.x-p.x,q.y-p.y); segs.push({p,q,len,start:total}); total += len; }
+  total = total || 1;
+  const seen = new Map();
+  segs.forEach(sg=>{
+    const dx=sg.q.x-sg.p.x, dy=sg.q.y-sg.p.y, len2=dx*dx+dy*dy||1;
+    blocks.forEach(b2=>{
+      const t=clamp(((b2.x-sg.p.x)*dx+(b2.y-sg.p.y)*dy)/len2, 0, 1);
+      const px=sg.p.x+dx*t, py=sg.p.y+dy*t, d=Math.hypot(b2.x-px, b2.y-py);
+      if(d > .71) return;
+      const tg = (sg.start + t*sg.len)/total, prev = seen.get(b2.id);
+      if(!prev || d < prev.d) seen.set(b2.id, {b:b2, t:tg, d});
+    });
   });
-  return result.sort((a,b)=>a.t-b.t);
+  return [...seen.values()].map(({b,t})=>({b,t})).sort((a,b)=>a.t-b.t);
 }
 
 // Effet de voisinage : un puits productif prouve qu'un système pétrolier fonctionne (roche-mère mature, réservoir, couverture,
@@ -7513,24 +7522,28 @@ try { if(localStorage.getItem('geoexplorer_secline')==='0') LAB_SECLINE = false;
 { const c = document.getElementById('secLineChk'); if(c) c.checked = LAB_SECLINE; }
 function labToggleSecLine(on){ LAB_SECLINE = !!on; try { localStorage.setItem('geoexplorer_secline', on ? '1' : '0'); } catch(e){} labDrawSecLine(); }
 // Toutes les coupes tracées restent affichées (la plus récente en trait plein, les autres plus discrètes et cliquables pour les rouvrir)
-function secRemember(a, b){
+function secRemember(a, b, path){
+  const p = (path && path.length>2) ? path.slice() : null;
+  G.sectionPath = p;
   G.sectionsHistory = G.sectionsHistory || [];
-  if(!G.sectionsHistory.some(h=>(h.a===a && h.b===b) || (h.a===b && h.b===a))) G.sectionsHistory.push({a, b});
+  const same = h => p ? (h.path && h.path.join()===p.join()) : (!h.path && ((h.a===a && h.b===b) || (h.a===b && h.b===a)));
+  if(!G.sectionsHistory.some(same)) G.sectionsHistory.push(p ? {a, b, path:p} : {a, b});
   if(G.sectionsHistory.length > 24) G.sectionsHistory.shift();
 }
-function secReopen(a, b){
-  G.sectionA = a; G.sectionB = b; G.labSecPrev = null;
+function secReopen(a, b, path){
+  G.sectionA = a; G.sectionB = b; G.labSecPrev = null; G.sectionPath = (path && path.length>2) ? path.slice() : null;
   labGoSection(); renderSection(); rerenderAllBlocks();
 }
 function labDrawSecLine(){
   const grid = document.getElementById('grid'); if(!grid) return;
   const chk = document.getElementById('secLineChk'); if(chk) chk.checked = LAB_SECLINE;
   let svg = document.getElementById('secLineSvg');
-  const cur = (G.sectionA!=null && G.sectionB!=null) ? {a:G.sectionA, b:G.sectionB} : null;
+  const cur = (G.sectionA!=null && G.sectionB!=null) ? {a:G.sectionA, b:G.sectionB, path:(G.sectionPath && G.sectionPath.length>2) ? G.sectionPath : null} : null;
+  const isCur = h => !!cur && (h.path ? (!!cur.path && cur.path.join()===h.path.join()) : (!cur.path && ((cur.a===h.a && cur.b===h.b) || (cur.a===h.b && cur.b===h.a))));
   // V5.169 : une coupe qui n'a pas reçu sa sismique 2D (au moins un bloc du profil sans sismique) n'est plus gardée sur la carte, sauf si c'est la coupe affichée en ce moment
-  const seisDone = h => { try { const pb = getProfileBlocks(h.a, h.b); return !!pb && pb.length>0 && pb.every(p=>p.b.studies.some(s=>s.type==='seismic2d')); } catch(e){ return true; } };
-  const lines = (G.sectionsHistory||[]).map(h=>({a:h.a, b:h.b, cur: !!cur && ((cur.a===h.a && cur.b===h.b) || (cur.a===h.b && cur.b===h.a))})).filter(l=>l.cur || seisDone(l));
-  if(cur && !lines.some(l=>l.cur)) lines.push({a:cur.a, b:cur.b, cur:true});
+  const seisDone = h => { try { const pb = getProfileBlocks(h.a, h.b, h.path || [h.a, h.b]); return !!pb && pb.length>0 && pb.every(p=>p.b.studies.some(s=>s.type==='seismic2d')); } catch(e){ return true; } };
+  const lines = (G.sectionsHistory||[]).map(h=>({a:h.a, b:h.b, path:h.path||null, cur:isCur(h)})).filter(l=>l.cur || seisDone(l));
+  if(cur && !lines.some(l=>l.cur)) lines.push({a:cur.a, b:cur.b, path:cur.path, cur:true});
   lines.sort((x,y)=>(x.cur?1:0)-(y.cur?1:0)); // la coupe affichée en dernier, donc au-dessus
   if(!LAB_SECLINE || !lines.length || grid.offsetParent===null){ if(svg) svg.remove(); return; }
   const NS = 'http://www.w3.org/2000/svg';
@@ -7541,14 +7554,23 @@ function labDrawSecLine(){
   let out = `<defs><marker id="secArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--amber)"/></marker></defs>`;
   let n = 0;
   lines.forEach(l=>{
-    const ea = grid.querySelector(`.block[data-id="${l.a}"]`), eb = grid.querySelector(`.block[data-id="${l.b}"]`); if(!ea || !eb) return;
-    const A = c(ea), B = c(eb), dx = B.x-A.x, dy = B.y-A.y, len = Math.hypot(dx, dy) || 1, u = { x:dx/len, y:dy/len };
-    const off = Math.min(len*0.4, ea.offsetWidth*0.34);
-    const x1 = (A.x + u.x*off).toFixed(1), y1 = (A.y + u.y*off).toFixed(1), x2 = (B.x - u.x*off).toFixed(1), y2 = (B.y - u.y*off).toFixed(1);
-    const ba = blocks[l.a], bb = blocks[l.b], tip = TR(`Coupe (${ba.x},${ba.y}) vers (${bb.x},${bb.y})`,`Section (${ba.x},${ba.y}) to (${bb.x},${bb.y})`) + (l.cur ? TR(' : affichée',' : shown') : TR(' : cliquer pour la rouvrir',' : click to reopen it'));
+    const ids = l.path || [l.a, l.b], els = ids.map(id=>grid.querySelector(`.block[data-id="${id}"]`)); if(els.some(e=>!e)) return;
+    const pts = els.map(c), last = pts.length-1;
+    const ba = blocks[l.a], bb = blocks[l.b], tip = (l.path ? TR(`Coupe en ligne brisée, ${l.path.length} points : (${ba.x},${ba.y}) à (${bb.x},${bb.y})`,`Bent section, ${l.path.length} points: (${ba.x},${ba.y}) to (${bb.x},${bb.y})`) : TR(`Coupe (${ba.x},${ba.y}) vers (${bb.x},${bb.y})`,`Section (${ba.x},${ba.y}) to (${bb.x},${bb.y})`)) + (l.cur ? TR(' : affichée',' : shown') : TR(' : cliquer pour la rouvrir',' : click to reopen it'));
+    const act = l.cur ? 'labGoSection(); renderSection();' : `secReopen(${l.a},${l.b}${l.path ? ','+JSON.stringify(l.path) : ''})`;
     n++;
-    out += `<g data-sec="${l.a}-${l.b}"><line class="hit" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width="10" stroke-linecap="round" onclick="event.stopPropagation(); ${l.cur ? 'labGoSection(); renderSection();' : `secReopen(${l.a},${l.b})`}"><title>${tip}</title></line>
-      <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--amber)" stroke-width="${l.cur?3:2}" stroke-linecap="round" ${l.cur?'marker-end="url(#secArrow)"':'stroke-dasharray="5 3"'} opacity="${l.cur?1:.55}" pointer-events="none"/></g>`;
+    let g = `<g data-sec="${l.a}-${l.b}"${l.path ? ' data-path="'+l.path.join('-')+'"' : ''}>`;
+    for(let i=0;i<last;i++){
+      const A = pts[i], B = pts[i+1], dx = B.x-A.x, dy = B.y-A.y, len = Math.hypot(dx, dy) || 1, u = { x:dx/len, y:dy/len };
+      const off = Math.min(len*0.4, els[i].offsetWidth*0.34), offB = Math.min(len*0.4, els[i+1].offsetWidth*0.34);
+      const sA = (i===0) ? off : 0, sB = (i===last-1) ? offB : 0;
+      const x1 = (A.x + u.x*sA).toFixed(1), y1 = (A.y + u.y*sA).toFixed(1), x2 = (B.x - u.x*sB).toFixed(1), y2 = (B.y - u.y*sB).toFixed(1);
+      const arrow = l.cur && i===last-1;
+      g += `<line class="hit" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="transparent" stroke-width="10" stroke-linecap="round" onclick="event.stopPropagation(); ${act}"><title>${tip}</title></line>
+      <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--amber)" stroke-width="${l.cur?3:2}" stroke-linecap="round" ${arrow?'marker-end="url(#secArrow)"':(l.cur?'':'stroke-dasharray="5 3"')} opacity="${l.cur?1:.55}" pointer-events="none"/>`;
+    }
+    if(l.path) for(let i=1;i<last;i++) g += `<circle cx="${pts[i].x.toFixed(1)}" cy="${pts[i].y.toFixed(1)}" r="${l.cur?4:3}" fill="var(--amber)" opacity="${l.cur?1:.55}" pointer-events="none"/>`;
+    out += g + '</g>';
   });
   svg.innerHTML = out;
   if(!n) svg.remove();
@@ -10244,6 +10266,12 @@ function renderSection(){
   svg += `<text x="${MARG.l+PW}" y="${MARG.t+PH+24}" font-size="8.5"
     fill="var(--blue)" text-anchor="middle">B (${bb.x},${bb.y})</text>`;
 
+  // V5.171 : coupe en ligne brisée : repère de chaque point intermédiaire (même distance cumulée que le profil)
+  if(G.sectionPath && G.sectionPath.length>2 && G.sectionPath[0]===G.sectionA && G.sectionPath[G.sectionPath.length-1]===G.sectionB){
+    const P = G.sectionPath.map(id=>blocks[id]); let tot = 0; const cum = [0]; for(let i=1;i<P.length;i++){ tot += Math.hypot(P[i].x-P[i-1].x, P[i].y-P[i-1].y); cum.push(tot); }
+    P.forEach((q,i)=>{ if(i===0 || i===P.length-1 || !tot) return; const x = xOf(cum[i]/tot).toFixed(1);
+      svg += `<line x1="${x}" y1="${MARG.t}" x2="${x}" y2="${MARG.t+PH}" stroke="var(--amber)" stroke-width="1" stroke-dasharray="2 3" opacity=".7" pointer-events="none"/><text x="${x}" y="${MARG.t+PH+24}" font-size="8.5" fill="var(--amber)" text-anchor="middle">(${q.x},${q.y})</text>`; });
+  }
   // Numéro de chaque horizon (H1, H2...) en marge gauche, à la profondeur de son toit sur le premier bloc du profil : il sert à désigner la cible
   { const d0 = dispData.find(bd=>bd.layers); if(d0){ let lastY = -99; d0.layers.forEach((ly, li)=>{ if(!ly || !(ly.thickness>1)) return; const y = yOf(ly.top); if(y < MARG.t+4 || y > MARG.t+PH-2 || y-lastY < 8) return; lastY = y; svg += `<text x="${MARG.l+3}" y="${(y+3).toFixed(1)}" font-size="7" font-weight="700" fill="var(--ink)" stroke="var(--panel)" stroke-width="2.4" paint-order="stroke" text-anchor="start" style="pointer-events:none">H${li+1}</text>`; }); } }
   // Indicateur d'échelle
@@ -11235,6 +11263,22 @@ function setTool(name){
 }
 document.getElementById('toolSelect').addEventListener('click',()=>setTool('select'));
 document.getElementById('toolSection').addEventListener('click',()=>setTool('section'));
+// V5.171 : coupe entre forages. Relie les forages (2 à 6) par le chemin le plus court ; au-delà de 6, on garde les 6 plus proches du bloc choisi (sinon du centre de la carte).
+function sectionBetweenWells(){
+  let wl = blocks.filter(b=>b.well || b.dryHole);
+  if(wl.length < 2){ toast(TR('Il faut au moins deux forages pour tracer une coupe entre eux.','You need at least two wells to draw a section between them.')); return; }
+  if(wl.length > 6){ const ref = selectedBlock!==null && blocks[selectedBlock] ? blocks[selectedBlock] : { x:(Math.max(...blocks.map(b=>b.x)))/2, y:(Math.max(...blocks.map(b=>b.y)))/2 };
+    wl = wl.map(b=>({b, d:Math.hypot(b.x-ref.x, b.y-ref.y)})).sort((p,q)=>p.d-q.d || p.b.id-q.b.id).slice(0,6).map(p=>p.b); }
+  const ids = wl.map(b=>b.id).sort((a,b)=>a-b); let best = null, bestLen = Infinity;
+  const len = path => path.reduce((t,id,i)=> i ? t + Math.hypot(blocks[id].x-blocks[path[i-1]].x, blocks[id].y-blocks[path[i-1]].y) : 0, 0);
+  const perm = (rest, cur) => { if(!rest.length){ const L = len(cur); if(L < bestLen - 1e-9){ bestLen = L; best = cur.slice(); } return; } rest.forEach((id,i)=>{ cur.push(id); perm(rest.slice(0,i).concat(rest.slice(i+1)), cur); cur.pop(); }); };
+  perm(ids, []);
+  if(best[0] > best[best.length-1]) best.reverse();   // sens canonique : le plus petit identifiant en A
+  G.sectionA = best[0]; G.sectionB = best[best.length-1]; G.labSecPrev = null; secRemember(G.sectionA, G.sectionB, best.length>2 ? best : null);
+  setTool('select'); showMobileScreen('section'); renderSection(); rerenderAllBlocks();
+  toast(TR(`Coupe entre ${best.length} forages tracée.`,`Section between ${best.length} wells drawn.`));
+}
+document.getElementById('toolWells').addEventListener('click', sectionBetweenWells);
 document.getElementById('toolPlan').addEventListener('click',()=>setTool('plan'));
 document.getElementById('toolZone').addEventListener('click',()=>setTool('zone'));
 
@@ -12320,7 +12364,7 @@ function _doStartGame(){
     regMap:null,
     firstRun: !!window.__firstRun, frMsg:{},   // V5.152 : carte géologique régionale (propre à chaque partie)
     dataCat:null,   // V5.148 : le catalogue des voisins est propre à chaque partie (il persistait d'une partie à l'autre dans la même session)
-    wells:[], drilling:[], sectionA:null, sectionB:null, sectionsHistory:[], marketEvents:[], informant:null, stormMonthsLeft:0, taxMonthsLeft:0, eventLog:[], calibLog:[],
+    wells:[], drilling:[], sectionA:null, sectionB:null, sectionPath:null, sectionsHistory:[], marketEvents:[], informant:null, stormMonthsLeft:0, taxMonthsLeft:0, eventLog:[], calibLog:[],
     tool:'select', history:[], lastCF:0, lastRevenue:0, lastOpex:0, lastLoanPayment:0,
     priceTrend:0, priceTrendTarget:0, revealFieldsMode:false,
     // Finance
