@@ -1220,3 +1220,6 @@ Onglet « Épaisseur » (`drawIso`, `isoGrid`, `isoLegend`, `tools/tests/isopaqu
 
 ## V5.175 : case « Montrer la fermeture »
 En Senior et en Grande exploration, la zone verte de fermeture de la coupe reste masquée par défaut (V5.132). Une case « Montrer la fermeture » apparaît à côté de « Traits de coupe » dans ces deux modes seulement et la réaffiche. Elle se décoche à chaque nouvelle partie (`secClosSync`).
+
+## V5.176 : barre de couleur des profondeurs dans la 3D
+Le modèle 3D affiche une barre de couleur à droite (chaud = peu profond, froid = profond) avec la profondeur minimale et maximale de la zone, sous la rose du nord. La fermeture était déjà teintée en vert sur la surface 3D (calculée sur les profondeurs mesurées de la zone), donc elle n'a pas été rajoutée.
