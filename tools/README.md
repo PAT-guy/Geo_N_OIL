@@ -1156,3 +1156,7 @@ Le farm-out de V5.154 était trop généreux (coût net de 45 % pour 50 % des re
 - Géologue de sonde : plancher de `wsgEffect` relevé de ×0,6 à ×0,85 (un mauvais suivi ne coûte plus bien plus que de ne pas jouer) ; plafond ×1,15 inchangé. Textes mis à jour (« Pas encore branché » devenu « Appliqué à un forage réel »). Test `geologue_sonde.js` ajusté.
 - Farm-out : les investissements d'EOR, de CO2, d'injection de gaz et de maintenance sont payés au prorata de la part détenue (`w.wi`). Les barils différés relâchés par l'infrastructure restent à 100 % (limite).
 - Carte régionale : troisième dimension, la profondeur du toit du réservoir en trois classes (tercile de la carte, un tirage sur dix glisse), qui informe même quand la maturité est uniforme. Test `carte_regionale.js` ajusté (champ `dep`).
+
+## V5.157 : « Que faire ? » dans Géologie
+
+`whatNextHtml(b)` : une recommandation et sa raison, sous le titre du bloc. Elle suit le chemin gravimétrie, sismique 2D, sismique 3D (si probabilité estimée de 20 % ou plus), puis selon la probabilité estimée : moins de 12 % laisser le bloc, 12 à 25 % forer avec un partenaire, au-delà planifier le forage. Forage en cours : attendre, avec le bouton « Suivre ce forage ». Puits productif : surveiller ; puits sec : tourner la page. N'utilise que ce que le joueur sait (études, estimation) et jamais la vraie géologie. Absent en mode Découverte. Seuils de jeu, pas des règles de l'industrie. Test : `que_faire.js`.

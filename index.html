@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.156</title>
+<title>GeoExplorer V5.157</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -7472,6 +7472,23 @@ function anaPanelHtml(b){
   const btn = (t, label) => `<button class="lab-pick ${G.anaDone[b.id+'|'+t]?'sel':''}" onclick="window.__qz.anaOpen(${b.id},'${t}')">${G.anaDone[b.id+'|'+t]?'✓ ':''}${label}</button>`;
   return `<div class="ps-section">${TR('Analyses du métier','Trade analyses')}</div><div class="lab-note" style="margin-bottom:6px;">${TR('À vous de calculer, avec les données de ce bloc. Une analyse réussie rapporte une prime.','Do the calculation with this block\'s data. A passed analysis earns a bonus.')}</div><div class="lab-chips">${btn('limiting',TR('🔍 Facteur limitant','🔍 Limiting factor'))}${btn('volumes',TR('📐 Volumes','📐 Volumes'))}${b.well?btn('decline',TR('📉 Déclin','📉 Decline')):''}${b.well?btn('welltest',TR('🧪 Essai de puits','🧪 Well test')):''}</div>`;
 }
+// V5.157 : « Que faire ? » : une seule recommandation pour le bloc sélectionné, avec sa raison, d'après ce que vous savez déjà (études faites, probabilité estimée, forage en cours). Conseil de jeu, pas une vérité : il ne regarde jamais la vraie géologie.
+function whatNextHtml(b){
+  if(G.simple || !b) return '';
+  const e = b.estimate, p = e && e.prob !== undefined ? e.prob : null, has = t => b.studies.some(q=>q.type===t);
+  const grav = blocks.some(x=>x.studies.some(q=>q.type==='gravity')), dr = G.drilling.find(x=>x.blockId===b.id);
+  let t, why, btn = '';
+  if(b.well){ t = TR('Laisser produire et surveiller','Let it produce and monitor'); why = TR('Le puits produit. Regardez le déclin et l\'eau ; EOR ou maintenance ne valent que si le puits en profite vraiment.','The well is producing. Watch decline and water; EOR or maintenance only pay if the well really benefits.'); }
+  else if(b.dryHole){ t = TR('Tourner la page','Move on'); why = TR('Puits sec : lisez le bilan pour comprendre le facteur limitant, puis regardez les blocs voisins (un peu moins prometteurs).','Dry hole: read the review for the limiting factor, then look at neighbouring blocks (slightly less promising).'); }
+  else if(dr){ t = TR('Attendre le forage','Wait for the drilling'); why = TR('Le forage est lancé. Vous pouvez étudier un autre bloc pendant l\'attente.','Drilling is under way. You can study another block while you wait.'); if(window.__wsg && dr.method!=='strati' && dr.method!=='frac' && !dr.wsg) btn = `<button class="study-btn study-btn-compact" onclick="__wsg.follow(${b.id})">${TR('🪨 Suivre ce forage','🪨 Follow this well')}</button>`; }
+  else if(!grav){ t = TR('Lancer la gravimétrie régionale','Run the regional gravity survey'); why = TR('Une seule campagne pour toute la carte : elle dit où chercher avant de dépenser sur un bloc.','One campaign for the whole map: it tells where to look before spending on a block.'); btn = `<button class="study-btn study-btn-compact" onclick="performStudy(null,'gravity')">${TR('Lancer','Run')}</button>`; }
+  else if(b.studyLevel < 2){ t = TR('Sismique 2D sur un profil par ce bloc','2D seismic on a profile through this block'); why = (p!==null && p < 0.12) ? TR('Probabilité estimée faible (moins de 12 %) : une sismique 2D peut l\'écarter à bon prix, ou la relever.','Low estimated probability (under 12 %): 2D seismic can rule it out cheaply, or raise it.') : TR('La gravimétrie ne voit que la structure d\'ensemble. Tracez une coupe A→B par ce bloc, puis lancez la sismique 2D.','Gravity only sees the overall structure. Draw an A→B section through this block, then run 2D seismic.'); }
+  else if(!has('seismic3d') && p !== null && p >= 0.2){ t = TR('Sismique 3D avant de forer','3D seismic before drilling'); why = TR(`Probabilité estimée à ${Math.round(p*100)} % avec une incertitude encore large : la 3D resserre profondeur, probabilité et qualité.`,`Estimated probability ${Math.round(p*100)} % with a still wide uncertainty: 3D narrows depth, probability and quality.`); btn = `<button class="study-btn study-btn-compact" onclick="performStudy(${b.id},'seismic3d')">${TR('Sismique 3D','3D seismic')}</button>`; }
+  else if(p !== null && p < 0.12){ t = TR('Laisser ce bloc','Leave this block'); why = TR(`Probabilité estimée à ${Math.round(p*100)} % : sous 12 % il ne vaut ni un forage ni un partenaire. Cherchez un meilleur bloc.`,`Estimated probability ${Math.round(p*100)} %: under 12 % it is worth neither a well nor a partner. Look for a better block.`); }
+  else if(p !== null && p < 0.25){ t = TR('Forer seulement avec un partenaire','Drill only with a partner'); why = TR(`Probabilité estimée à ${Math.round(p*100)} % : risqué. Un farm-out de 25 % réduit la mise (fiche Farm-out dans Études).`,`Estimated probability ${Math.round(p*100)} %: risky. A 25 % farm-out reduces the stake (Farm-out card in Studies).`); }
+  else { t = TR('Planifier le forage','Plan the well'); why = p !== null ? TR(`Probabilité estimée à ${Math.round(p*100)} % et études faites : vérifiez le coût et le gain espéré dans le résumé de forage.`,`Estimated probability ${Math.round(p*100)} % and studies done: check cost and expected gain in the drilling summary.`) : TR('Études faites : vérifiez le coût et le gain espéré dans le résumé de forage.','Studies done: check cost and expected gain in the drilling summary.'); }
+  return `<div class="study-card" style="margin:8px 0;"><div class="sc-name">${TR('Que faire ?','What next?')}</div><div class="sc-desc"><b>${t}</b>. ${why}</div>${btn}</div>`;
+}
 function renderGeoPanel(b){
   const el=document.getElementById('geoContent');
   if(!b){el.innerHTML=TR('<div style="color:var(--muted);font-size:12.5px;padding:16px 0;">Cliquez un bloc sur la carte pour voir ce que vous savez de lui.</div>','<div style="color:var(--muted);font-size:12.5px;padding:16px 0;">Click a block on the map to see what you know about it.</div>')+nextStepsHtml();return;}
@@ -7487,6 +7504,7 @@ function renderGeoPanel(b){
   if(b.well) chips.push(TR('<span class="chip ok">Puits productif</span>','<span class="chip ok">Productive well</span>'));
   else if(b.dryHole) chips.push(TR('<span class="chip ko">Puits sec</span>','<span class="chip ko">Dry hole</span>'));
   let html=`<div class="blk-head"><h2 class="blk-title">${TR(`${TR(`Bloc (`,`Block (`)}`,`Block (`)}${b.x}, ${b.y})</h2>${chips.join('')}</div>`;
+  html += whatNextHtml(b);   // V5.157
 
   // Carte de probabilité : estimation et incertitude annoncée (± erreur nominale)
   if(!drilled){
