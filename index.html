@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.140</title>
+<title>GeoExplorer V5.141</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -516,6 +516,7 @@ html.phone-mode .study-btn-compact{padding:8px 10px !important; min-height:36px 
 @keyframes drillPulse{0%,100%{transform:scale(1);}50%{transform:scale(1.15);}}
 #drillRevealTitle{font-size:16px;font-weight:bold;letter-spacing:1px;margin-bottom:6px;}
 #drillRevealSub{font-size:12.5px;color:var(--muted);margin-bottom:10px;min-height:1.4em;}
+#drillRevealDetail .dr-voice{margin-top:8px;padding-left:8px;border-left:3px solid var(--line-strong);color:var(--text);}
 #drillRevealDetail{font-size:12.5px;color:var(--muted);line-height:1.6;text-align:left;}
 .pause-nav-btn{width:100%;text-align:left;margin-top:8px;font-size:12.5px;padding:12px 14px;}
 /* Les boutons secondaires des menus (pause, accueil, TP) étaient rendus en simples liens soulignés
@@ -6930,7 +6931,7 @@ function playNextDrillReveal(){
     const success = geoOk && techOk;
     drillAnimState(success ? 'ok' : 'dry');
     icon.textContent = success ? '⛽' : '✗';
-    title.textContent = success ? TR('PUITS PRODUCTIF !','PRODUCTIVE WELL!') : TR('PUITS SEC','DRY HOLE');
+    title.textContent = success ? (b.firstDiscovery ? TR(`DÉCOUVERTE · ${fieldNameOf(b)}`,`DISCOVERY · ${fieldNameOf(b)}`) : TR(`PUITS PRODUCTIF · ${fieldNameOf(b)}`,`PRODUCTIVE WELL · ${fieldNameOf(b)}`)) : TR('PUITS SEC','DRY HOLE');
     title.style.color = success ? 'var(--green)' : 'var(--red)';
     if(success){
       const w = b.well;
@@ -6938,7 +6939,8 @@ function playNextDrillReveal(){
       const factorEntries = Object.entries(w.factors).sort((a,z)=>z[1]-a[1]);
       const [bestName] = factorEntries[0];
       detail.innerHTML = `${TR(`Le facteur le plus solide sur ce bloc : `,`The strongest factor on this block: `)}<b>${FACTOR_LABEL[bestName]}</b>
-        (${(factorEntries[0][1]*100).toFixed(0)}%) : ${FACTOR_EXPLAIN_GOOD[bestName]}.`;
+        (${(factorEntries[0][1]*100).toFixed(0)}%) : ${FACTOR_EXPLAIN_GOOD[bestName]}.`
+        + discoveryLines(b).map(([k,fr,en])=>`<div class="dr-voice"><b style="color:${TEAM[k].c}">${TEAM[k].n}</b> <span style="color:var(--muted)">${TEAM[k].r}</span> ${TR('«\u00a0'+fr+'\u00a0»','“'+en+'”')}</div>`).join('');
     } else if(!techOk){
       sub.textContent = TR('Échec technique du matériel','Equipment technical failure');
       detail.innerHTML = TR(`La géologie n'était pas forcément en cause ici : c'est la fiabilité de l'équipement qui a joué.
@@ -10442,11 +10444,8 @@ function teamVoice(kind, o){
   } else if(kind==='drill'){
     const unit = b.isGas ? 'Mcf' : TR('barils','barrels');
     if(b.well){
-      const q = Math.round((b.well.production||0));
-      if(!G.voice.first){ G.voice.first = 1;
-        teamSay('rig', `${q.toLocaleString()} ${unit} par mois au démarrage. Notre premier puits productif, ${pos}. Je le dirai à l'équipe ce soir.`, `${q.toLocaleString()} ${unit} a month at start. Our first producing well, ${pos}. I will tell the crew tonight.`);
-        teamSay('geo', `Ça prouve que le système fonctionne ici. Les voisins viennent de monter : regardons-les avant de dépenser ailleurs.`, `That proves the system works here. The neighbours just went up: let us look at them before spending elsewhere.`);
-      } else teamSay('rig', `Il débite ${q.toLocaleString()} ${unit} par mois à la mise en service, ${pos}.`, `It flows ${q.toLocaleString()} ${unit} a month at start-up, ${pos}.`);
+      if(!G.voice.first){ G.voice.first = 1; b.firstDiscovery = true; }
+      discoveryLines(b).forEach(([k,fr,en])=>teamSay(k, fr, en));
     } else if(!o.geoOk){
       const why = { 'piège':['Le piège n\'était pas fermé comme on le pensait.','The trap was not closed the way we thought.'], 'réservoir':['La roche était là, mais trop pauvre pour produire.','The rock was there, but too poor to produce.'], 'couverture':['La couverture a fui : le réservoir existait, mais il s\'est vidé.','The seal leaked: the reservoir existed, but it had emptied.'], 'charge':['Rien n\'est arrivé jusqu\'ici : la roche-mère n\'a pas chargé ce piège.','Nothing got here: the source rock never charged this trap.'], 'frac':['La fracturation n\'a pas ouvert assez de roche.','The fracturing did not open enough rock.'] }[o.limiting];
       const pc = (b.estimate && b.estimate.prob!==undefined) ? Math.round(b.estimate.prob*100) : null, low = pc!==null && pc < 15;
@@ -10456,6 +10455,21 @@ function teamVoice(kind, o){
     } else teamSay('rig', `Incident de forage sur ${pos}. Ça arrive, même avec du bon matériel. Le trou est à reprendre, la géologie n'a pas été jugée.`, `Drilling incident on ${pos}. It happens, even with good equipment. The hole can be re-entered; the geology was not judged.`);
   }
   teamBudget();
+}
+// V5.141 : une découverte a un nom. Le champ prend un toponyme (tirage propre à la graine, sans doublon dans la partie) ; l'équipe réagit dans le journal et sur l'écran de résultat.
+const FIELD_NAMES = ['Haute-Roche','Les Vignes','Cap Noir','Fontaine-Sèche','Combe Rouge','La Garrigue','Pierre-Levée','Val d\'Ombre','Brûle-Loup','Clairefontaine','Mont-Salin','Les Grands Aulnes','Roc-Ambre','La Combelle','Bois-du-Sel','Terre-Neuve','Source Perdue','Les Sept Chênes','Pont-de-Pierre','Saint-Aubin','Cime Dorée','La Brèche','Rivière Basse','Grande Lande','Mas des Pins','Feu-de-Mer','Écorce','L\'Aubépin','Gué-du-Loup','Marais Clair','Haut-Fourneau','La Sorgue Noire','Pré-des-Cloches','Crête-Blanche','Étang Gris','Les Trois Sœurs','Vieux-Port','Ronce','Coteau Fumant','Le Sillon'];
+function fieldNameOf(b){
+  if(b.fieldName) return b.fieldName;
+  const used = new Set(blocks.map(q=>q.fieldName).filter(Boolean)), h = seedToInt(`${G.seedNum ?? 'x'}|champ|${b.id}`);
+  for(let i=0;i<FIELD_NAMES.length;i++){ const n = FIELD_NAMES[(h+i)%FIELD_NAMES.length]; if(!used.has(n)) return (b.fieldName = n); }
+  return (b.fieldName = `${FIELD_NAMES[h%FIELD_NAMES.length]} ${b.id}`);
+}
+function discoveryLines(b){   // [personne, français, anglais]
+  const q = Math.round(b.well ? (b.well.production||0) : 0), unit = b.isGas ? 'Mcf' : TR('barils','barrels'), nm = fieldNameOf(b), pos = `(${b.x}, ${b.y})`;
+  if(b.firstDiscovery) return [
+    ['rig', `${q.toLocaleString()} ${unit} par mois au démarrage. Notre premier puits productif : le champ ${nm}, ${pos}. Je le dirai à l'équipe ce soir.`, `${q.toLocaleString()} ${unit} a month at start. Our first producing well: the ${nm} field, ${pos}. I will tell the crew tonight.`],
+    ['geo', `Ça prouve que le système fonctionne ici. Les voisins viennent de monter : regardons-les avant de dépenser ailleurs.`, `That proves the system works here. The neighbours just went up: let us look at them before spending elsewhere.`] ];
+  return [ ['rig', `Champ ${nm} : il débite ${q.toLocaleString()} ${unit} par mois à la mise en service, ${pos}.`, `${nm} field: it flows ${q.toLocaleString()} ${unit} a month at start-up, ${pos}.`] ];
 }
 function teamBudget(){
   if(!teamOn() || G.mode==='sandbox') return; G.voice = G.voice || {};

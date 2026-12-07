@@ -1,0 +1,22 @@
+// V5.141 : une découverte reçoit un nom de champ (déterministe pour la graine, sans doublon) ; la première est annoncée par l'équipe, y compris dans l'écran de résultat.
+const { chromium } = require('playwright'); const path = require('path');
+(async()=>{ const br = await chromium.launch(); let ko = 0; const ok = (c,m)=>{ if(!c){ ko++; console.log('ECHEC', m); } else console.log('ok', m); }; const errs = [];
+  const pg = await br.newPage({ viewport:{ width:1300, height:900 } }); pg.on('pageerror', e=>errs.push(e.message));
+  await pg.addInitScript(()=>{ try{ localStorage.setItem('geoexplorer_tutorialSeen','1'); localStorage.setItem('geoexplorer_played','1'); }catch(e){} });
+  await pg.goto('file://'+path.resolve(__dirname,'../../index.html')); await pg.waitForTimeout(500);
+  const R = await pg.evaluate(async()=>{ const wait = ms=>new Promise(r=>setTimeout(r,ms)); const o = {};
+    const start = async sd=>{ document.getElementById('geoSeed').value=sd; menuConfig.mode='junior'; menuConfig.basinType='paris'; menuConfig.seed=sd; menuConfig.gridSize=12; labOptLaunch(); await wait(400); setSpeed(0); };
+    await start('2'); const A = blocks[10], B = blocks[11], C = blocks[40];
+    const nA = fieldNameOf(A); o.det1 = nA; o.again = fieldNameOf(A) === nA;
+    o.names = new Set(blocks.slice(0,40).map(q=>fieldNameOf(q))).size;
+    await start('2'); o.det2 = fieldNameOf(blocks[10]);
+    await start('2'); const b = blocks[20]; b.well = { production:1840, status:'producing' }; b.isGas = false; G.voice = {}; teamVoice('drill', { b, geoOk:true, techOk:true, limiting:'charge', tooDeep:false, isFrac:false });
+    o.first = !!b.firstDiscovery; o.nm = fieldNameOf(b); o.logged = [...document.querySelectorAll('#logEntries .log-entry.voice')].map(e=>e.textContent).filter(t=>t.includes(o.nm));
+    const c = blocks[30]; c.well = { production:900, status:'producing' }; teamVoice('drill', { b:c, geoOk:true, techOk:true, limiting:'charge', tooDeep:false, isFrac:false }); o.second = !!c.firstDiscovery; o.linesSecond = discoveryLines(c).length; o.linesFirst = discoveryLines(b).length;
+    return o; });
+  console.log(JSON.stringify(R));
+  ok(R.again && R.names === 40, 'nom stable pour un bloc et 40 blocs, 40 noms distincts ('+R.names+')');
+  ok(R.det1 === R.det2, 'même graine, même nom ('+R.det1+')');
+  ok(R.first && R.logged.length >= 1, 'première découverte : l\'équipe cite le champ '+R.nm);
+  ok(!R.second && R.linesFirst === 2 && R.linesSecond === 1, 'seule la première a deux répliques (première '+R.linesFirst+', suivante '+R.linesSecond+')');
+  ok(errs.length===0, 'aucune erreur JS '+errs.join('|')); await br.close(); console.log(ko?'ECHECS: '+ko:'TOUT OK'); process.exit(ko?1:0); })();

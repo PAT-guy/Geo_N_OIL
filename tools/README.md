@@ -1074,3 +1074,7 @@ Texte courant justifié avec césure automatique (la langue de la page suit le c
 ## V5.140 : la voix de l'équipe
 
 `voix_equipe` : trois personnes commentent la campagne dans le journal, en une ou deux phrases, à partir de l'état réel du jeu. Inès (géologue) cite le bloc le mieux placé après la gravimétrie, la probabilité lue après la 3D (et reconnaît quand le risque était connu), et nomme la vraie cause d'un puits sec (piège, réservoir, couverture, charge). Marc (chef de forage) annonce le débit au démarrage, signale un matériel trop faible pour la profondeur et distingue l'incident technique d'un verdict géologique. Hélène (finances) parle une seule fois sous le quart du budget de départ, une seconde fois sous 12 %, et de nouveau si le budget remonte puis retombe. Aucune réplique n'invente une information : tout vient des données déjà calculées. Pas de voix en bac à sable ni en travaux pratiques.
+
+## V5.141 : une découverte a un nom
+
+`decouverte_champ` : chaque puits productif reçoit un nom de champ (40 toponymes, tirage propre à la graine, sans doublon dans la partie). Le premier puits productif de la campagne est une « DÉCOUVERTE » : titre de l'écran de résultat au nom du champ, et deux répliques de l'équipe (Marc annonce le débit et le champ, Inès rappelle que les voisins viennent de monter). Les suivants affichent « PUITS PRODUCTIF · nom » avec une réplique de Marc. Le bilan de fin de partie narratif reste à faire.
