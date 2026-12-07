@@ -11,7 +11,7 @@ const { chromium } = require('playwright'); const path = require('path');
         const a=by(1,T.y), z=by(N-2,T.y); G.sectionA=a.id; G.sectionB=z.id; performStudy(null,'seismic2d'); renderSection();
         const svg=document.getElementById('sectionSvg'), zone=svg.querySelector('.sec-closure'), btn=[...document.querySelectorAll('#sectionInterpret button')].find(b=>/perpendiculaire|perpendicular/.test(b.textContent));
         if(zone && btn){ o.found=true; o.title=zone.querySelector('title').textContent; o.txt=document.getElementById('sectionInterpret').textContent.replace(/\s+/g,' ');
-          menuConfig.mode='expert'; renderSection(); o.expertNoZone = !document.getElementById('sectionSvg').querySelector('.sec-closure'); menuConfig.mode='expedition'; renderSection(); o.expeditionNoZone = !document.getElementById('sectionSvg').querySelector('.sec-closure'); menuConfig.mode='junior'; renderSection();   // V5.132 : pas de zone verte en Senior ni en Grande exploration
+          menuConfig.mode='expert'; renderSection(); o.expertNoZone = !document.getElementById('sectionSvg').querySelector('.sec-closure'); menuConfig.mode='expedition'; renderSection(); o.expeditionNoZone = !document.getElementById('sectionSvg').querySelector('.sec-closure'); menuConfig.mode='expert'; secClosSync(true); o.lblExpert = getComputedStyle(document.getElementById('secClosLbl')).display!=='none'; document.getElementById('secClosChk').click(); o.checkedZone = !!document.getElementById('sectionSvg').querySelector('.sec-closure'); document.getElementById('secClosChk').click(); o.uncheckedNoZone = !document.getElementById('sectionSvg').querySelector('.sec-closure'); menuConfig.mode='junior'; secClosSync(true); o.lblJunior = getComputedStyle(document.getElementById('secClosLbl')).display!=='none'; renderSection();   // V5.175 : case Montrer la fermeture ; V5.132 : pas de zone verte en Senior ni en Grande exploration
           const crest=LAST_CREST; o.crestId=crest.id; const cb=blocks[crest.id]; btn.click(); await new Promise(r=>setTimeout(r,200));
           const A=blocks[G.sectionA], B=blocks[G.sectionB]; o.perp = A.x===cb.x && B.x===cb.x && A.y!==B.y; o.span=[A.y,B.y]; break; } } }
     // pas de zone sans sommet fermé : un profil monoclinal
@@ -21,6 +21,7 @@ const { chromium } = require('playwright'); const path = require('path');
   ok(/Fermeture sur ce profil/.test(r.title||'') && /Non prouvée latéralement/.test(r.title||''),'info-bulle de la zone : '+(r.title||'').slice(0,100));
   ok(/Fermeture sur ce profil : \d+m/.test(r.txt||''),'le texte d\'interprétation donne la même fermeture');
   ok(r.expertNoZone && r.expeditionNoZone,'V5.132 : la zone verte n\'est pas dessinée en Senior ni en Grande exploration');
+  ok(r.lblExpert && r.checkedZone && r.uncheckedNoZone && !r.lblJunior,'V5.175 : la case « Montrer la fermeture » n\'apparaît qu\'en Senior et Grande exploration et réaffiche la zone verte ('+JSON.stringify([r.lblExpert,r.checkedZone,r.uncheckedNoZone,r.lblJunior])+')');
   ok(r.perp,'le bouton trace la coupe perpendiculaire passant par le bloc du sommet ('+JSON.stringify(r.span)+')');
   ok(r.monoFound && r.noZone,'un profil sans sommet fermé n\'a ni zone ni bouton');
   ok(errs.length===0,'aucune erreur JS '+errs.join('|'));
