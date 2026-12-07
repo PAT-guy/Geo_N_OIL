@@ -1191,3 +1191,6 @@ Accueil simple uniquement. Bassin : une ligne « Bassin ▾ » soulignée (DOM :
 
 ## V5.166 : Hydrogène et hélium devient le socle
 Sous les quatre strates, un séparateur « Autres parcours, hors échelle de difficulté » (`.q-sep`, dans la grille mais pas un `.q-mode`) puis Hydrogène et hélium en bande ardoise (mélange de `--c-s2` et `--ink`) au contact rectiligne (discordance) et au figuré cristallin (obliques et croix). Mode TP devient une simple ligne sans fond. Le forage pointillé peut maintenant descendre jusqu'au socle ; il reste masqué pour le Mode TP. Les identifiants et les attributs `data-mode` sont inchangés.
+
+## V5.167 : accueil plus fluide, phrase de profondeur retirée
+La phrase « Plus la strate est profonde, plus la partie est difficile » est supprimée (Grande exploration est plus grande et plus longue, Senior a le budget le plus serré : la profondeur ne dit pas la difficulté). Le séparateur devient « Autres parcours ». Entrée en cascade (`homeUp`), transitions sur `.q-mode`, liens et bouton Démarrer, défilement doux, rythme vertical unifié. Tout le mouvement est sous `prefers-reduced-motion: no-preference`.

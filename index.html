@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.166</title>
+<title>GeoExplorer V5.167</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -598,6 +598,32 @@ html[data-theme="dark"] #menu::before{opacity:.28;filter:brightness(.55);}
 #menu.simple #quickModes.q-collapsed .q-sep{display:none;}
 #menu.simple #quickModes.q-collapsed .q-mode:not([data-mode="decouverte"]){display:none;}
 @media (max-width:720px){#menu.simple #quickModes .q-mode[data-mode="h2he"] > span{display:none;} #menu.simple #quickModes .q-mode[data-mode="h2he"].sel > span{display:-webkit-box;}}
+/* V5.167 : accueil plus fluide. Entrée en cascade, transitions douces sur la sélection et les survols, défilement doux, rythme vertical régulier. Tout est coupé si le visiteur réduit les animations. */
+@keyframes homeUp{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
+@media (prefers-reduced-motion:no-preference){
+  #menu.simple{scroll-behavior:smooth;}
+  #menu.simple .menu-logo,#menu.simple .menu-title,#menu.simple .menu-sub{animation:homeUp .5s ease-out both;}
+  #menu.simple .menu-title{animation-delay:.06s;}
+  #menu.simple .menu-sub{animation-delay:.12s;}
+  #menu.simple #firstVisit{animation:homeUp .5s ease-out .2s both;}
+  #menu.simple #quickModes .q-mode[data-mode="decouverte"]{animation:homeUp .55s ease-out .22s both;}
+  #menu.simple #quickModes .q-mode[data-mode="junior"]{animation:homeUp .55s ease-out .3s both;}
+  #menu.simple #quickModes .q-mode[data-mode="expert"]{animation:homeUp .55s ease-out .38s both;}
+  #menu.simple #quickModes .q-mode[data-mode="expedition"]{animation:homeUp .55s ease-out .46s both;}
+  #menu.simple #quickModes .q-sep,#menu.simple #quickModes .q-mode[data-mode="h2he"],#menu.simple #quickModes .q-mode[data-mode="tp"]{animation:homeUp .55s ease-out .54s both;}
+  #menu.simple .q-basin-row,#menu.simple #quickMiniBtn,#menu.simple #menuCustomBtn,#menu.simple .home-tools{animation:homeUp .5s ease-out .6s both;}
+  #menu.simple .q-mode,#menu.simple .home-tools button,#menu.simple #quickMiniBtn,#menu.simple #menuCustomBtn,#menu.simple #firstVisit .adv-reset{transition:filter .2s ease,box-shadow .25s ease,color .2s ease,background-color .2s ease,transform .15s ease;}
+  #menu.simple .start-bar #startBtn{transition:filter .2s ease,transform .15s ease;}
+}
+#menu.simple #quickModes .q-mode:active,#menu.simple .start-bar #startBtn:active{transform:scale(.99);}
+#menu.simple .start-bar #startBtn:hover{filter:brightness(1.08);}
+#menu.simple .home-tools button:hover,#menu.simple #quickMiniBtn:hover,#menu.simple #menuCustomBtn:hover{color:var(--amber);background:none;border:0;}
+#menu.simple #quickBasin:focus-visible{outline:none;border-bottom-color:var(--amber);box-shadow:0 1px 0 var(--amber);}
+#menu.simple .q-lbl{margin-top:0;margin-bottom:12px;}
+#menu.simple #quickModes{margin-top:0;}
+#menu.simple .q-basin-row{margin-top:30px;}
+#menu.simple #quickMiniBtn{margin-top:16px;}
+#menu.simple .home-tools{margin-top:30px;margin-bottom:6px;}
 #menu.hidden{display:none;}
 /* Le bouton DÉMARRER reste visible en bas de l'accueil sur toutes les tailles d'écran (il passait sous le pli sur ordinateur depuis la V4.22). */
 #menu .menu-card #startBtn{position:sticky; bottom:12px; z-index:4; box-shadow:0 6px 18px rgba(0,0,0,.18);}
@@ -954,7 +980,6 @@ div[style*="line-height:1.75"]:not([style*="text-align"]):not([style*="display:f
 
     <div class="menu-section" id="tab-quick">
       <div class="q-lbl"><span class="i18n" data-fr="Votre niveau" data-en="Your level">Votre niveau</span></div>
-      <div class="q-depth-hint"><span class="i18n" data-fr="Plus la strate est profonde, plus la partie est difficile." data-en="The deeper the layer, the harder the game.">Plus la strate est profonde, plus la partie est difficile.</span></div>
       <div id="firstVisit" style="display:none;margin-bottom:12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:12.5px;line-height:1.5;">
         <span class="fv-txt"><b>🌱 <span class="i18n" data-fr="Première visite ?" data-en="First visit?">Première visite ?</span></b> <span class="i18n" data-fr="Commencez par Découverte : petite carte, environ 10 minutes." data-en="Start with Discovery: small map, about 10 minutes.">Commencez par Découverte : petite carte, environ 10 minutes.</span></span>
         <div style="display:flex;gap:8px;margin-top:8px;"><button type="button" class="adv-reset" id="firstVisitGo" style="flex:1;min-height:44px;">Essayer la Découverte</button><button type="button" class="adv-reset" id="firstVisitLater" style="flex:1;min-height:44px;">Plus tard</button></div>
@@ -964,7 +989,7 @@ div[style*="line-height:1.75"]:not([style*="text-align"]):not([style*="display:f
         <button type="button" class="q-mode" data-mode="junior"><b><svg class="ico qm-ico" aria-hidden="true"><use href="#qm-hill"/></svg><span class="i18n" data-fr="Junior" data-en="Junior">Junior</span></b><span class="i18n" data-fr="Budget confortable. Pour découvrir le jeu." data-en="Comfortable budget. To discover the game.">Budget confortable. Pour découvrir le jeu.</span><i>15 M$ · 25 ans</i></button>
         <button type="button" class="q-mode" data-mode="expert"><b><svg class="ico qm-ico" aria-hidden="true"><use href="#qm-derrick"/></svg><span class="i18n" data-fr="Senior" data-en="Senior">Senior</span></b><span class="i18n" data-fr="Budget serré, marché volatile. Chaque forage compte." data-en="Tight budget, volatile market. Every well counts.">Budget serré, marché volatile. Chaque forage compte.</span><i>8 M$ · 20 ans</i></button>
         <button type="button" class="q-mode" data-mode="expedition"><b><svg class="ico qm-ico" aria-hidden="true"><use href="#qm-globe"/></svg><span class="i18n" data-fr="Grande exploration" data-en="Grand exploration">Grande exploration</span></b><span class="i18n" data-fr="Carte 30×30, plusieurs provinces géologiques, budget étendu." data-en="30×30 map, several geological provinces, larger budget.">Carte 30×30, plusieurs provinces géologiques, budget étendu.</span><i>45 M$ · 35 ans</i></button>
-        <div class="q-sep"><span class="i18n" data-fr="Autres parcours, hors échelle de difficulté" data-en="Other tracks, outside the difficulty scale">Autres parcours, hors échelle de difficulté</span></div>
+        <div class="q-sep"><span class="i18n" data-fr="Autres parcours" data-en="Other tracks">Autres parcours</span></div>
         <button type="button" class="q-mode" data-mode="h2he"><b><svg class="ico qm-ico" aria-hidden="true"><use href="#i-flask"/></svg><span class="i18n" data-fr="Hydrogène et hélium" data-en="Hydrogen and helium">Hydrogène et hélium</span></b><span class="i18n" data-fr="Ressources de la transition : hydrogène naturel (serpentinisation du socle) ou hélium (uranium du craton piégé sous le sel). Budget 10 M$, objectif 30 M$, 20 ans." data-en="Transition resources: natural hydrogen (basement serpentinization) or helium (craton uranium trapped under salt). $10M budget, $30M goal, 20 years.">Ressources de la transition : hydrogène naturel (serpentinisation du socle) ou hélium (uranium du craton piégé sous le sel). Budget 10 M$, objectif 30 M$, 20 ans.</span></button>
         <button type="button" class="q-mode sm" data-mode="tp"><b><svg class="ico qm-ico" aria-hidden="true"><use href="#qm-cap"/></svg><span class="i18n" data-fr="Mode TP" data-en="Practice mode">Mode TP</span></b><span class="i18n" data-fr="Objectif géologique, pas financier : identifiez les 2 meilleures cibles et justifiez-les." data-en="Geological goal, not financial: identify the 2 best targets and justify them.">Objectif géologique, pas financier : identifiez les 2 meilleures cibles et justifiez-les.</span></button>
       </div>
