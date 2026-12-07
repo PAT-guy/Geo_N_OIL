@@ -1132,3 +1132,7 @@ V5.149 (issue d'un Council) : (1) la carte du catalogue est légendée (à vendr
 ## V5.151 : voisins placés selon la graine
 
 Le voisin n'occupe plus forcément tout le bord : un tronçon de 55 à 100 % de sa longueur (au moins 3 blocs vendus), à une position tirée sur un flux propre à la graine (`catalogue|span|bord`). Sur 8 graines : 8 dispositions différentes, 16 zones sur 17 partielles. Le champ `span` de chaque zone donne le tronçon. Test : `donnees_voisins_graine.js`.
+
+## V5.152 : carte géologique régionale qualitative
+
+Nouvelle fiche dans Études (30 k$, ×1,8 en mer, gratuite en bac à sable, achat unique par partie, `G.regMap` remis à zéro à chaque partie). La carte est découpée en 3×3 régions (2×2 si la grille fait moins de 9). Pour chaque région : maturité dominante de la roche mère (hachures si moins de 60 % des blocs la partagent) et épaisseur de réservoir en trois classes (terciles de la carte). Un tirage sur cinq glisse d'une classe (flux `regmap|noise`) : c'est une tendance, pas une mesure. Aucun chiffre par bloc dans les données. Limite honnête : sur un bassin à maturité uniforme (gulf_coast testé), les couleurs sont identiques partout et seule l'épaisseur informe. Test : `carte_regionale.js`.

@@ -1,0 +1,23 @@
+// V5.152 : carte géologique régionale qualitative (3×3 régions, maturité dominante et épaisseur de réservoir en 3 classes, sans chiffre par bloc).
+const { chromium } = require('playwright'); const path = require('path');
+(async()=>{ const br = await chromium.launch(); let ko = 0; const ok = (c,m)=>{ if(!c){ ko++; console.log('ECHEC', m); } else console.log('ok', m); }; const errs = [];
+  const pg = await br.newPage({ viewport:{ width:430, height:900 } }); pg.on('pageerror', e=>errs.push(e.message));
+  await pg.addInitScript(()=>{ try{ localStorage.setItem('geoexplorer_tutorialSeen','1'); localStorage.setItem('geoexplorer_played','1'); }catch(e){} });
+  await pg.goto('file://'+path.resolve(__dirname,'../../index.html')); await pg.waitForTimeout(500);
+  const R = await pg.evaluate(async()=>{ const wait = ms=>new Promise(r=>setTimeout(r,ms)); const o = {};
+    const start = async sd=>{ document.getElementById('geoSeed').value=sd; menuConfig.mode='expert'; menuConfig.basinType='foreland'; menuConfig.seed=sd; menuConfig.gridSize=12; labOptLaunch(); await wait(300); setSpeed(0); };
+    await start('5'); o.before = G.regMap; const b0 = G.budget; onBlockClick(0); await wait(50);
+    o.cardBefore = document.getElementById('studiesContent').innerHTML.includes('Carte géologique régionale');
+    regMapBuy(); await wait(50); o.paid = b0 - G.budget; const m = G.regMap; o.n = m.n; o.cells = m.cells.filter(Boolean).length;
+    o.classes = [...new Set(m.cells.filter(Boolean).map(c=>c.thk))].sort().join(''); o.mats = [...new Set(m.cells.filter(Boolean).map(c=>c.mat))];
+    o.keys = Object.keys(m.cells[0]).sort().join(','); o.svg = document.getElementById('studiesContent').innerHTML.includes('<svg viewBox="0 0 188 188"');
+    regMapBuy(); o.once = (b0 - G.budget) === o.paid;
+    const sig = JSON.stringify(m.cells); await start('5'); o.reset = G.regMap === null; onBlockClick(0); regMapBuy(); o.same = JSON.stringify(G.regMap.cells) === sig;
+    await start('6'); regMapBuy(); o.diff = JSON.stringify(G.regMap.cells) !== sig; return o; });
+  console.log(JSON.stringify(R));
+  ok(R.before === null && R.cardBefore, 'avant achat : pas de carte, la fiche est proposée');
+  ok(R.paid > 0, 'achat débité ('+R.paid+')'); ok(R.once, 'second achat sans effet');
+  ok(R.n === 3 && R.cells >= 8, 'grille 3×3 ('+R.cells+' régions)'); ok(R.classes.length >= 2, 'au moins deux classes d\'épaisseur distinctes');
+  ok(R.keys === 'i,j,mat,mixed,n,off,thk', 'aucune valeur chiffrée par bloc dans les cellules ('+R.keys+')'); ok(R.svg, 'la carte s\'affiche dans le panneau Études');
+  ok(R.reset, 'remise à zéro à la nouvelle partie'); ok(R.same, 'même graine, même carte'); ok(R.diff, 'autre graine, autre carte');
+  ok(errs.length===0, 'aucune erreur JS '+errs.join('|')); await br.close(); console.log(ko?'ECHECS: '+ko:'TOUT OK'); process.exit(ko?1:0); })();
