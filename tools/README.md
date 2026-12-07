@@ -1213,3 +1213,7 @@ Quand la colonne contient plusieurs roches-mères (système inférieur, Permien)
 
 ## V5.173 : rose du nord dans le modèle 3D
 La vue 3D (Modèle 3D et Volume par couches) affiche une rose des vents en haut à droite. La flèche N suit la rotation et l'inclinaison de la vue, avec la convention de la carte : nord en haut, y croissant vers le sud. `draw3d` et `drawVol` sont des enveloppes qui appellent `draw3dBase` et `drawVolBase` puis `drawNorth`.
+
+## V5.174 : 3D enrichie et carte d'épaisseur
+Modèle 3D : éclairage de Lambert (lumière nord-ouest, pente calculée sur la hauteur exagérée), courbes de niveau posées sur la surface, mâts de puits (vert producteur, rouge sec), repères de coordonnées sur le pourtour, échelle de 100 m et valeur du relief amplifié.
+Onglet « Épaisseur » (`drawIso`, `isoGrid`, `isoLegend`, `tools/tests/isopaque.js`) : épaisseur d'une couche = toit de la couche suivante moins son toit, d'après `volModel`. Couche au choix (réservoir par défaut), courbes d'isopaques, valeur dans chaque case. Hachuré : colonne qui ne vient ni d'un puits ni d'une sismique 2D (référence ou extrapolation), car la sismique 3D ne cale que le toit du réservoir.
