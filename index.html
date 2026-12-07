@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.149</title>
+<title>GeoExplorer V5.150</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -9661,7 +9661,7 @@ function renderSection(){
         const full = pts.filter(p=>!p.skipTop && !p.skipBase);
         let best = full[0] || pts[0];
         full.forEach(p=>{ if((p.yBase-p.yTop) > (best.yBase-best.yTop)) best = p; });
-        fragments.push({ name: refLayer.name || '', isKey, best, bandH: best.yBase-best.yTop, li });
+        fragments.push({ name: refLayer.name || '', isKey, best, bandH: best.yBase-best.yTop, li, x0: pts[0].x, x1: pts[pts.length-1].x });
         group = [];
       };
       dispData.forEach((bd, idx)=>{
@@ -9694,9 +9694,12 @@ function renderSection(){
         const known = labVisibleAtX(f.best.x);
         const label = (LAB_ON && !known) ? 'H' + (f.li+1) : secShortName(f.name);
         const halfW = label.length*fontSz*.32;
-        const labelX = clamp(f.best.x, MARG.l+halfW, MARG.l+PW-halfW);
+        let labelX = clamp(f.best.x, MARG.l+halfW, MARG.l+PW-halfW);
         const labelY = f.best.yTop + f.bandH/2 + fontSz*.32;
         const estW = label.length*fontSz*0.62;
+        // V5.149 : un trait de faille ne coupe plus l'étiquette : on la décale de l'autre côté du plan, à l'intérieur du même fragment de couche ; si elle n'y tient pas, elle est posée du côté le plus large
+        { const bad = x => SEC_FAULT_SPANS.some(sp=>Math.abs(x - secFaultPlaneX(sp, labelY)) < estW/2 + 4), lo = Math.max(f.x0, MARG.l) + estW/2 + 2, hi = Math.min(f.x1, MARG.l+PW) - estW/2 - 2;
+          if(bad(labelX)){ let best2 = null; for(let k=0;k<=24;k++){ const x = lo + (hi-lo)*k/24; if(hi>lo && !bad(x) && (best2===null || Math.abs(x-labelX) < Math.abs(best2-labelX))) best2 = x; } if(best2!==null) labelX = best2; else return; } }
         svg += `<rect x="${(labelX-estW/2-2).toFixed(1)}" y="${(labelY-fontSz-1).toFixed(1)}"
           width="${(estW+4).toFixed(1)}" height="${(fontSz+3).toFixed(1)}" rx="2"
           fill="var(--sec-paper)" opacity=".72"/>`;
@@ -14951,6 +14954,7 @@ html.no-anim .dra.ok .oil{transform:scaleY(1);} html.no-anim .dra.dry .dryx{opac
 #tutoSlideBody, .glossary-term, #lmText, .lab-note, .q-brief, .mode-desc, .pc-note, .sc-desc, .k-txt, #basinBrief, .fb-sub{ text-align:justify; text-justify:inter-word; hyphens:auto; -webkit-hyphens:auto; overflow-wrap:break-word; }
 /* V5.146 : sur téléphone, les cartes étroites (Bloc, Études, interprétation de la coupe) restent alignées à gauche : la justification y creusait des trous de plusieurs mots */
 @media (max-width:480px){ .kcard .k-txt, .ps-detail, .study-card .sc-desc, #sectionInterpret div, .wl-read, .wl-note{ text-align:left; hyphens:manual; } }
+.kcard .k-txt{text-align:left; hyphens:manual;}   /* V5.150 : cartes étroites du Bloc, même sur grand écran (le panneau de droite est étroit) */
 .sc-lock{font-size:12.5px; color:var(--muted); padding-top:2px;}
 .study-card:has(.sc-lock){padding:8px 12px; background:transparent; border-style:dashed;}
 .study-card:has(.sc-lock) .sc-name{margin-bottom:2px; color:var(--muted);}
