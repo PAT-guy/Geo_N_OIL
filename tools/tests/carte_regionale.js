@@ -18,6 +18,6 @@ const { chromium } = require('playwright'); const path = require('path');
   ok(R.before === null && R.cardBefore, 'avant achat : pas de carte, la fiche est proposée');
   ok(R.paid > 0, 'achat débité ('+R.paid+')'); ok(R.once, 'second achat sans effet');
   ok(R.n === 3 && R.cells >= 8, 'grille 3×3 ('+R.cells+' régions)'); ok(R.classes.length >= 2, 'au moins deux classes d\'épaisseur distinctes');
-  ok(R.keys === 'i,j,mat,mixed,n,off,thk', 'aucune valeur chiffrée par bloc dans les cellules ('+R.keys+')'); ok(R.svg, 'la carte s\'affiche dans le panneau Études');
+  ok(R.keys === 'dep,i,j,mat,mixed,n,off,thk', 'aucune valeur chiffrée par bloc dans les cellules ('+R.keys+')'); ok(R.svg, 'la carte s\'affiche dans le panneau Études');
   ok(R.reset, 'remise à zéro à la nouvelle partie'); ok(R.same, 'même graine, même carte'); ok(R.diff, 'autre graine, autre carte');
   ok(errs.length===0, 'aucune erreur JS '+errs.join('|')); await br.close(); console.log(ko?'ECHECS: '+ko:'TOUT OK'); process.exit(ko?1:0); })();

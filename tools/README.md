@@ -1150,3 +1150,9 @@ Appareils : `rigTight()` = (cours des services − 85)/45 borné à [0 ; 1] ; 0 
 ## V5.155 : farm-out rééquilibré
 
 Le farm-out de V5.154 était trop généreux (coût net de 45 % pour 50 % des revenus : meilleur que forer seul dès que probabilité × valeur restait sous 110 % du coût, et partenaire sans discernement). Corrections : prime ramenée à 1,0 (le partenaire paie exactement sa part) ; appétit selon la probabilité estimée du bloc (`farmMax` : refus sous 12 %, 25 % au plus sous 25 %, 50 % au-delà) ; un seul farm-out à la fois (`farmBusy` : un autre bloc choisi ou en forage avec partenaire). Effet : le farm-out reste un outil de réduction du risque, il coûte de l'espérance au lieu d'en gagner. Test : `farm_out_appareils.js` étendu.
+
+## V5.156 : réglages après la série V5.151 à V5.155
+
+- Géologue de sonde : plancher de `wsgEffect` relevé de ×0,6 à ×0,85 (un mauvais suivi ne coûte plus bien plus que de ne pas jouer) ; plafond ×1,15 inchangé. Textes mis à jour (« Pas encore branché » devenu « Appliqué à un forage réel »). Test `geologue_sonde.js` ajusté.
+- Farm-out : les investissements d'EOR, de CO2, d'injection de gaz et de maintenance sont payés au prorata de la part détenue (`w.wi`). Les barils différés relâchés par l'infrastructure restent à 100 % (limite).
+- Carte régionale : troisième dimension, la profondeur du toit du réservoir en trois classes (tercile de la carte, un tirage sur dix glisse), qui informe même quand la maturité est uniforme. Test `carte_regionale.js` ajusté (champ `dep`).

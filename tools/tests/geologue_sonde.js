@@ -52,7 +52,7 @@ const { chromium } = require('playwright'); const path = require('path');
     return o; });
   console.log(JSON.stringify(R));
   ok(R.card,'carte du mini-jeu dans le menu');
-  ok(Math.abs(R.eff[0]-0.6)<1e-9 && Math.abs(R.eff[1]-1)<1e-9 && Math.abs(R.eff[2]-1.15)<1e-9 && R.eff[3]>0.6 && R.eff[3]<1 && R.effMono,'effet : 0,6 à 1,0 (70/100) à 1,15, croissant');
+  ok(Math.abs(R.eff[0]-0.85)<1e-9 && Math.abs(R.eff[1]-1)<1e-9 && Math.abs(R.eff[2]-1.15)<1e-9 && R.eff[3]>0.85 && R.eff[3]<1 && R.effMono,'effet : 0,85 à 1,0 (70/100) à 1,15, croissant');
   ok(R.mean.expert>=80 && R.expertMin>=60,'le bon géologue marque haut (moyenne '+R.mean.expert+', pire '+R.expertMin+')');
   ok(R.mean.expert-R.mean.naive>=20,'forer sans rien décider est nettement moins bon (écart '+(R.mean.expert-R.mean.naive).toFixed(1)+')');
   ok(R.mean.expert-R.mean.coreall>=10,'tout carotter coûte : pas de stratégie dominante (écart '+(R.mean.expert-R.mean.coreall).toFixed(1)+')');
