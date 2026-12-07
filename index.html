@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.164</title>
+<title>GeoExplorer V5.165</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -556,6 +556,37 @@ html[data-theme="dark"] #menu::before{opacity:.28;filter:brightness(.55);}
 #menu.simple #quickModes .q-mode[data-mode="decouverte"],#menu.simple #quickModes .q-mode[data-mode="junior"],#menu.simple #quickModes .q-mode[data-mode="expert"],#menu.simple #quickModes .q-mode[data-mode="expedition"]{padding-top:20px;padding-bottom:30px;}
 @media (max-width:720px){#menu.simple #quickModes .q-mode[data-mode="junior"],#menu.simple #quickModes .q-mode[data-mode="expert"],#menu.simple #quickModes .q-mode[data-mode="expedition"]{margin-top:-20px;}}
 #menu.simple .home-tools button{min-height:40px;}
+/* V5.165 : le reste de l'accueil s'intègre à la coupe. Bassin en ligne, Mini-jeux et Personnaliser en liens discrets, « Première visite » en bandeau qui pointe la strate Découverte, forage pointillé du logo à la strate choisie, barre Démarrer au sol. */
+#menu.simple .q-lbl,#menu.simple .q-depth-hint{width:fit-content;background:var(--bg);position:relative;z-index:3;}
+#menu.simple .q-depth-hint{padding-right:8px;}
+#menu.simple .q-basin-row{display:flex;align-items:baseline;gap:12px;margin-top:22px;}
+#menu.simple .q-basin-row .q-lbl{margin:0;flex:none;}
+#menu.simple #quickBasin{flex:1;min-width:0;border:0;border-bottom:1px solid var(--line-strong);border-radius:0;background:transparent;padding:8px 22px 8px 2px;font-size:15px;}
+#menu.simple #quickMiniBtn,#menu.simple #menuCustomBtn{display:inline-flex;width:auto;min-height:40px;border:0;border-radius:0;background:none;padding:6px 2px;margin:10px 18px 0 0;color:var(--text);font-size:14px;text-decoration:underline;text-underline-offset:3px;}
+#menu.simple #quickMiniBtn .mini-ico{font-size:16px;}
+#menu.simple #quickMiniBtn .mini-txt{flex:none;}
+#menu.simple #quickMiniBtn .mini-txt b{font-size:14px;font-weight:500;}
+#menu.simple #quickMiniBtn .mini-txt>span{display:none;}
+#menu.simple #quickMiniBtn .mini-chip{padding:2px 8px;font-size:11.5px;}
+#menu.simple #quickMiniBtn+#menuCustomBtn{margin-top:10px;}
+#menu.simple #firstVisit{position:relative;z-index:3;flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:6px;margin-bottom:22px;padding:10px 14px !important;background:var(--ink) !important;color:var(--on-ink);font-size:13.5px;}
+#menu.simple #firstVisit::after{content:"";position:absolute;left:34px;bottom:-9px;border:9px solid transparent;border-bottom:0;border-top-color:var(--ink);}
+#menu.simple #firstVisit .fv-txt{flex:1 1 220px;}
+#menu.simple #firstVisit > div{flex:0 0 auto;margin:0 !important;gap:12px;align-items:center;}
+#menu.simple #firstVisit .adv-reset{min-height:40px;flex:none !important;border:0 !important;background:none !important;color:var(--on-ink) !important;text-decoration:underline !important;text-underline-offset:3px;padding:6px 4px !important;}
+#menu.simple #firstVisit #firstVisitGo{background:var(--on-ink) !important;color:var(--ink) !important;text-decoration:none !important;padding:6px 14px !important;font-weight:600;}
+#menu.simple .start-bar{background:var(--ink);color:var(--on-ink);margin-top:26px;padding-top:14px;box-shadow:none;}
+#menu.simple .start-bar .start-sum{color:var(--on-ink);opacity:.8;}
+#menu.simple .start-bar #startBtn{background:var(--amber);color:var(--on-ink);}
+#menu.simple::after{content:"";position:absolute;left:var(--dx,50%);top:var(--dt,0);height:var(--dh,0);width:12px;margin-left:-6px;z-index:2;pointer-events:none;background-image:radial-gradient(circle at 50% calc(100% - 5px),var(--amber) 5px,transparent 5.5px),repeating-linear-gradient(to bottom,var(--amber) 0 7px,transparent 7px 12px);background-size:100% 100%,2px 100%;background-position:0 0,50% 0;background-repeat:no-repeat;transition:height .25s ease-out;}
+@media (prefers-reduced-motion:reduce){#menu.simple::after{transition:none;}}
+@media (min-width:721px){
+  #menu.simple #quickModes .q-mode[data-mode="decouverte"],#menu.simple #quickModes .q-mode[data-mode="junior"],#menu.simple #quickModes .q-mode[data-mode="expert"],#menu.simple #quickModes .q-mode[data-mode="expedition"]{display:grid;grid-template-columns:1fr 1fr;column-gap:28px;row-gap:3px;align-content:start;}
+  #menu.simple #quickModes .q-mode > b{grid-column:1;}
+  #menu.simple #quickModes .q-mode > span{grid-column:1;}
+  #menu.simple #quickModes .q-mode > i{grid-column:2;grid-row:1 / span 2;justify-self:end;align-self:center;margin:0;font-size:13px;}
+}
+@media (max-width:720px){#menu.simple::after{display:none;}}
 #menu.hidden{display:none;}
 /* Le bouton DÉMARRER reste visible en bas de l'accueil sur toutes les tailles d'écran (il passait sous le pli sur ordinateur depuis la V4.22). */
 #menu .menu-card #startBtn{position:sticky; bottom:12px; z-index:4; box-shadow:0 6px 18px rgba(0,0,0,.18);}
@@ -911,12 +942,12 @@ div[style*="line-height:1.75"]:not([style*="text-align"]):not([style*="display:f
     <div id="menuBackRow"><button type="button" class="est-clear" id="menuSimpleBtn">← <span class="i18n" data-fr="Accueil simple" data-en="Simple home">Accueil simple</span></button></div>
 
     <div class="menu-section" id="tab-quick">
-      <div id="firstVisit" style="display:none;margin-bottom:12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:12.5px;line-height:1.5;">
-        <b>🌱 <span class="i18n" data-fr="Première visite ?" data-en="First visit?">Première visite ?</span></b> <span class="i18n" data-fr="Essayez le mode Découverte : une petite carte, environ 10 minutes, pour comprendre pourquoi on étudie avant de forer." data-en="Try Discovery mode: a small map, about 10 minutes, to see why you study before drilling.">Essayez le mode Découverte : une petite carte, environ 10 minutes, pour comprendre pourquoi on étudie avant de forer.</span>
-        <div style="display:flex;gap:8px;margin-top:8px;"><button type="button" class="adv-reset" id="firstVisitGo" style="flex:1;min-height:44px;">Essayer la Découverte</button><button type="button" class="adv-reset" id="firstVisitLater" style="flex:1;min-height:44px;">Plus tard</button></div>
-      </div>
       <div class="q-lbl"><span class="i18n" data-fr="Votre niveau" data-en="Your level">Votre niveau</span></div>
       <div class="q-depth-hint"><span class="i18n" data-fr="Plus la strate est profonde, plus la partie est difficile." data-en="The deeper the layer, the harder the game.">Plus la strate est profonde, plus la partie est difficile.</span></div>
+      <div id="firstVisit" style="display:none;margin-bottom:12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:12.5px;line-height:1.5;">
+        <span class="fv-txt"><b>🌱 <span class="i18n" data-fr="Première visite ?" data-en="First visit?">Première visite ?</span></b> <span class="i18n" data-fr="Commencez par Découverte : petite carte, environ 10 minutes." data-en="Start with Discovery: small map, about 10 minutes.">Commencez par Découverte : petite carte, environ 10 minutes.</span></span>
+        <div style="display:flex;gap:8px;margin-top:8px;"><button type="button" class="adv-reset" id="firstVisitGo" style="flex:1;min-height:44px;">Essayer la Découverte</button><button type="button" class="adv-reset" id="firstVisitLater" style="flex:1;min-height:44px;">Plus tard</button></div>
+      </div>
       <div class="q-modes" id="quickModes">
         <button type="button" class="q-mode" data-mode="decouverte"><b><svg class="ico qm-ico" aria-hidden="true"><use href="#qm-sprout"/></svg><span class="i18n" data-fr="Découverte" data-en="Discovery">Découverte</span></b><span class="i18n" data-fr="Petite carte, règles allégées, environ 10 minutes. Pour comprendre la boucle." data-en="Small map, lighter rules, about 10 minutes. To grasp the loop.">Petite carte, règles allégées, environ 10 minutes. Pour comprendre la boucle.</span><i>12 M$ · 10 ans · 8×8</i></button>
         <button type="button" class="q-mode" data-mode="junior"><b><svg class="ico qm-ico" aria-hidden="true"><use href="#qm-hill"/></svg><span class="i18n" data-fr="Junior" data-en="Junior">Junior</span></b><span class="i18n" data-fr="Budget confortable. Pour découvrir le jeu." data-en="Comfortable budget. To discover the game.">Budget confortable. Pour découvrir le jeu.</span><i>15 M$ · 25 ans</i></button>
@@ -925,8 +956,8 @@ div[style*="line-height:1.75"]:not([style*="text-align"]):not([style*="display:f
         <button type="button" class="q-mode" data-mode="h2he"><b><svg class="ico qm-ico" aria-hidden="true"><use href="#i-flask"/></svg><span class="i18n" data-fr="Hydrogène et hélium" data-en="Hydrogen and helium">Hydrogène et hélium</span></b><span class="i18n" data-fr="Ressources de la transition : hydrogène naturel (serpentinisation du socle) ou hélium (uranium du craton piégé sous le sel). Budget 10 M$, objectif 30 M$, 20 ans." data-en="Transition resources: natural hydrogen (basement serpentinization) or helium (craton uranium trapped under salt). $10M budget, $30M goal, 20 years.">Ressources de la transition : hydrogène naturel (serpentinisation du socle) ou hélium (uranium du craton piégé sous le sel). Budget 10 M$, objectif 30 M$, 20 ans.</span></button>
         <button type="button" class="q-mode sm" data-mode="tp"><b><svg class="ico qm-ico" aria-hidden="true"><use href="#qm-cap"/></svg><span class="i18n" data-fr="Mode TP" data-en="Practice mode">Mode TP</span></b><span class="i18n" data-fr="Objectif géologique, pas financier : identifiez les 2 meilleures cibles et justifiez-les." data-en="Geological goal, not financial: identify the 2 best targets and justify them.">Objectif géologique, pas financier : identifiez les 2 meilleures cibles et justifiez-les.</span></button>
       </div>
-      <div class="q-lbl"><span class="i18n" data-fr="Bassin" data-en="Basin">Bassin</span></div>
-      <select id="quickBasin" class="drill-select" aria-label="Bassin géologique"></select>
+      <div class="q-basin-row"><div class="q-lbl"><span class="i18n" data-fr="Bassin" data-en="Basin">Bassin</span></div>
+      <select id="quickBasin" class="drill-select" aria-label="Bassin géologique"></select></div>
       <div class="q-brief" id="quickBrief"></div>
       <div class="q-sum" id="quickSummary"></div>
       <button type="button" id="quickMiniBtn"><span class="mini-ico" aria-hidden="true">🎮</span><span class="mini-txt"><b><span class="i18n" data-fr="Mini-jeux" data-en="Mini-games">Mini-jeux</span></b><span class="i18n" data-fr="S'entraîner entre deux parties : quiz, lecture de logs, sismique, console de forage" data-en="Practice between games: quizzes, log reading, seismic, drilling console">S'entraîner entre deux parties : quiz, lecture de logs, sismique, console de forage</span></span><span class="mini-chip" id="quickMiniCount"></span></button>
@@ -11564,7 +11595,22 @@ const QUICK_BASINS = [['random',TR('🎲 Aléatoire (libre)','🎲 Random (free)
     else document.querySelector(`.mg-card[data-quiz="${b.dataset.quiz}"]`)?.click();
   }));
 })();
+function homeDrillUpdate(){
+  try {
+    const menu = document.getElementById('menu'); if(!menu || !menu.classList.contains('simple') || menu.classList.contains('hidden')) return;
+    const sub = menu.querySelector('.menu-sub'), logo = menu.querySelector('.menu-logo');
+    let band = document.querySelector('#quickModes .q-mode.sel'); if(!band || !band.getClientRects().length) band = document.querySelector('#quickModes .q-mode[data-mode="decouverte"]');
+    if(!sub || !logo || !band || band.dataset.mode==='h2he' || band.dataset.mode==='tp'){ menu.style.setProperty('--dh','0px'); return; }
+    const mr = menu.getBoundingClientRect(), sr = sub.getBoundingClientRect(), lr = logo.getBoundingClientRect(), br = band.getBoundingClientRect();
+    const y0 = sr.bottom - mr.top + menu.scrollTop + 6, y1 = br.top - mr.top + menu.scrollTop;
+    menu.style.setProperty('--dx', (lr.left + lr.width/2 - mr.left)+'px'); menu.style.setProperty('--dt', y0+'px'); menu.style.setProperty('--dh', Math.max(0, y1 - y0)+'px');
+  } catch(e){}
+}
+window.addEventListener('resize', homeDrillUpdate);
+window.addEventListener('load', ()=>{ homeDrillUpdate(); setTimeout(homeDrillUpdate, 300);
+  try { const ro = new ResizeObserver(()=>homeDrillUpdate()); const c = document.querySelector('#menu .menu-card'); if(c) ro.observe(c); } catch(e){} });
 function quickRefresh(){
+  setTimeout(homeDrillUpdate, 0);
   { const n = document.querySelectorAll('#quickTrain .mg-grid button').length, c = document.getElementById('quickMiniCount'); if(c) c.textContent = TR(`${n} jeux`,`${n} games`); }
   document.querySelectorAll('#quickModes .q-mode').forEach(b=>b.classList.toggle('sel', b.dataset.mode===menuConfig.mode));
   const sel = document.getElementById('quickBasin'); if(sel) sel.value = menuConfig.basinType;
