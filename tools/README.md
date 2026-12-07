@@ -1086,3 +1086,11 @@ Texte courant justifié avec césure automatique (la langue de la page suit le c
 ## V5.143 : l'équipe réagit aux événements, le champ a un nom partout
 
 Accident de forage (Marc : vanne fermée, durée, amende, lien avec le programme de forage), grève (Hélène : frais fixes réels par mois), tempête (Marc, seulement s'il y a des puits en mer) et taxe exceptionnelle (Hélène : pourcentage et durée) donnent maintenant une réplique avec les chiffres du jeu. Le nom du champ figure aussi dans la bulle de la carte et dans la liste des puits actifs. Les événements humains nouveaux (partenaire qui se retire, foreur blessé) ne sont pas ajoutés : ils demanderaient une mécanique de partenariat que le jeu n'a pas, et une réplique sans conséquence serait du décor.
+
+## V5.144 : failles inverses (compression)
+
+Dans les bassins en compression (avant-pays 50 %, Aquitaine 25 %, Permien 20 %, Paris 15 %, Mer du Nord 10 %, autres 0 à 10 %) une faille de rejet de 60 m ou plus peut être inverse (`f.rev`, flux aléatoire `seed|inverse|i`). Le bloc relevé se plisse en anticlinal contre le plan (amplitude 0,35 fois le rejet, crête à 0,6 à 1,1 case), ce qui crée une fermeture de toit. Rift, Gulf Coast et marge passive : probabilité nulle. Les failles de croissance, aveugles ou appariées (horst, graben) ne sont jamais inverses. Sur la coupe, le plan est dessiné du côté du bloc relevé (`faultRev` du bloc, lu comme un pendage sismique).
+
+Limite assumée : le modèle est une colonne verticale par bloc. Un vrai chevauchement qui répète des couches sur une même verticale n'est pas représenté ; ce qui existe est le pli de propagation de faille et le rejet inverse apparent. Les amplitudes sont des réglages de jeu.
+
+Test : `node tools/tests/faille_inverse.js`.

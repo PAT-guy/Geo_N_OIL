@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.143</title>
+<title>GeoExplorer V5.144</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -2364,7 +2364,9 @@ function faultEnv(f, x, y){ if(!f.len) return 1; const s = -(x-f.px)*f.ny + (y-f
 function faultDisp(f, x, y){ const side = (x-f.px)*f.nx + (y-f.py)*f.ny;
   // V5.123 : roll-over. Sur le bloc abaissé d'une faille de croissance, les couches plongent vers le plan et se relèvent en s'en éloignant : un anticlinal d'effondrement dont la crête est à f.d0 cases du plan.
   let roll = 0; if(f.growth){ const dd = side*(f.throw>0 ? 1 : -1); if(dd>0) roll = f.RO*faultEnv(f,x,y)*Math.exp(-Math.pow((dd-f.d0)/f.wr, 2)); }
-  if(side<=0) return -roll; return f.throw*faultEnv(f,x,y)*(f.R ? Math.exp(-side/f.R) : 1) - roll; }
+  // V5.144 : faille inverse. Le toit (bloc relevé) se plisse en anticlinal contre le plan : pli de propagation de faille, dont la crête est à f.d0 cases du plan. Simplification : colonne verticale, donc pas de couches répétées (pas de vrai chevauchement).
+  let fold = 0; if(f.rev){ const du = -side*(f.throw>0 ? 1 : -1); if(du>0) fold = f.RV*faultEnv(f,x,y)*Math.exp(-Math.pow((du-f.d0)/f.wr, 2)); }
+  if(side<=0) return -roll - fold; return f.throw*faultEnv(f,x,y)*(f.R ? Math.exp(-side/f.R) : 1) - roll - fold; }
 function faultThrowAt(f, x, y){ return Math.abs(f.throw)*faultEnv(f,x,y); }
 function faultTipH(f, colH){ return Math.max(f.tipFrac*colH, 1.3*Math.abs(f.throw)); }   // hauteur de la tête au-dessus du toit du réservoir : une fraction de la colonne, au moins 1,3 fois le rejet (sinon les couches minces se renverseraient)
 function faultTaper(f, h, colH){ return f.tipFrac ? clamp(1 - h/faultTipH(f, colH), 0, 1) : f.growth ? clamp(1 - f.growth*h/Math.max(colH, 1), 0, 1) : 1; }   // V5.123 : faille de croissance : le rejet diminue vers le haut (growth = part perdue au sommet de la colonne)
@@ -2546,6 +2548,12 @@ function generateGeology(gridSize, basinType, offshore, seed){
   const GROWTH_P = { gulf_coast:.7, passive:.4, north_sea:.2, rift:.15, random:.1, fluvial:.1, aquitaine:.05 };
   faults.forEach((f,i)=>{ const rg = makeRng(seedToInt(seed+'|croissance|'+i)), u = rg(), g = 0.45 + 0.4*rg(), ro = 0.25 + 0.2*rg(), d0 = 0.7 + 0.5*rg(), wr = 0.5 + 0.3*rg();
     if(!f.tipFrac && Math.abs(f.throw) >= 100 && u < (GROWTH_P[basinType] ?? 0)){ f.growth = g; f.RO = ro*Math.abs(f.throw); f.d0 = d0; f.wr = wr; if(!f.R) { f.R = 3 + 2*rg(); } } });
+
+  // V5.144 : failles inverses (compression : avant-pays, bassins inversés). Tirage par faille sur un flux propre : les autres propriétés ne bougent pas. Le rejet garde son signe (le bloc qui descend dans le modèle reste celui du mur) ;
+  // le toit se plisse en anticlinal d'amplitude 0,35 fois le rejet. Les failles de croissance, aveugles ou appariées ne sont jamais inverses. Bassins en extension (rift, Gulf Coast, marge passive) : probabilité nulle.
+  const REV_P = { foreland:.5, permian:.2, aquitaine:.25, paris:.15, north_sea:.1, random:.1, fluvial:.05, reef:.05 };
+  faults.forEach((f,i)=>{ const rr = makeRng(seedToInt(seed+'|inverse|'+i)), u = rr(), d0 = 0.6 + 0.5*rr(), wr = 0.5 + 0.3*rr();
+    if(!f.growth && !f.tipFrac && Math.abs(f.throw) >= 60 && u < (REV_P[basinType] ?? 0)){ f.rev = true; f.RV = 0.35*Math.abs(f.throw); f.d0 = d0; f.wr = wr; if(!f.R) f.R = 3 + 2*rr(); } });
 
   // V5.120 : horsts et grabens. Deux failles parallèles de même normale et de rejets opposés : le bloc entre elles descend (graben) ou monte (horst), et rien ne bouge au-delà. Les paires sont ajoutées
   // APRÈS les failles isolées (leurs tirages par indice ne changent pas) et tirées sur un flux propre. Les deux plans partagent longueur, atténuation, tête aveugle, gouge et ouverture : le fossé a une seule extension.
@@ -2777,8 +2785,8 @@ function generateGeology(gridSize, basinType, offshore, seed){
       const pinchTrap = (pinchT > 0.12 && pinchT < 0.9) ? 0.7*Math.exp(-Math.pow((pinchT-0.3)/0.14, 2)) : 0;
       const saltFlank = inSalt ? 0 : saltRing;
       // V5.34 : une faille étanche arrête la migration contre son plan et forme un piège côté abaissé ; une faille qui fuit (petit rejet sans argile, ou réactivée et ouverte) vide la couverture voisine.
-      let faultTrap = 0, leakMult = 1, faultRole = null, faultInfo = null, faultAz = null, faultAzT = 0;   // faultAz : azimut de la plus grande faille à moins d'une case (rejet de 40 m ou plus), lu par la sismique 3D
-      faults.forEach(f=>{ const d = (x-f.px)*f.nx + (y-f.py)*f.ny, T = faultThrowAt(f, x, y); if(Math.abs(d)<=1.0 && T>=40 && T>faultAzT){ faultAzT = T; faultAz = f.az; } });
+      let faultTrap = 0, leakMult = 1, faultRole = null, faultInfo = null, faultAz = null, faultAzT = 0, faultRev = false;   // faultAz : azimut de la plus grande faille à moins d'une case (rejet de 40 m ou plus), lu par la sismique 3D
+      faults.forEach(f=>{ const d = (x-f.px)*f.nx + (y-f.py)*f.ny, T = faultThrowAt(f, x, y); if(Math.abs(d)<=1.0 && T>=40 && T>faultAzT){ faultAzT = T; faultAz = f.az; faultRev = !!f.rev; } });
       const sealTop = reservoirIdx>0 ? horizons.slice(0, reservoirIdx).reverse().find(h=>h.role==='seal' && !h.eroded) : null, hSeal = sealTop ? horizons[reservoirIdx].top - sealTop.top : 0;
       faults.forEach(f=>{ const d = (x-f.px)*f.nx + (y-f.py)*f.ny; if(Math.abs(d)>0.75 || inSalt) return; const T = faultThrowAt(f, x, y); if(T<20) return;
         const wO = faultOpenAt(f, x, y), sc = faultSealCore(horizons, T, faultGougeAt(f, x, y), wO); if(!sc) return; const lowered = f.throw>0 ? d>0 : d<0, breach = faultTaper(f, hSeal, colH) > 0.35;   // V5.36 : une faille ne vide la couverture que si elle la traverse
@@ -2837,7 +2845,7 @@ function generateGeology(gridSize, basinType, offshore, seed){
         id, x, y, horizons, systems, topOfReservoir, tempAtRes, tempAtSrc, pressureRes,
         maturity, maturityClass, isGas, res: RESOURCE_BASINS[basinType] || null,
         gradient, exhumation, paleoTemp, srcTopDepth, // exposés pour les quiz générés (Rock-Eval, Maturation) : aucun effet sur la géologie
-        trapFactor, trapKind, resFactor, sealFactor, genStrength, trueQuality, upperGen, faultJuxt, faultRole, faultInfo, faultAz, chan:chanInfo,
+        trapFactor, trapKind, resFactor, sealFactor, genStrength, trueQuality, upperGen, faultJuxt, faultRole, faultInfo, faultAz, faultRev, chan:chanInfo,
         resThicknessLocal, inSalt, faultThrow, isOffshore, provinceIdx, srcAbsent, unconf: uncInfo,
       });
     }
@@ -3003,7 +3011,7 @@ function generateGeology(gridSize, basinType, offshore, seed){
       unconf:b.unconf, gradient:b.gradient, exhumation:b.exhumation, paleoTemp:b.paleoTemp, srcTopDepth:b.srcTopDepth,
       trapFactor:b.trapFactor, trapKind:b.trapKind, resFactor:b.resFactor, sealFactor:b.sealFactor, srcFactor:b.srcFactor,
       genStrength:b.genStrength,
-      resThicknessLocal:b.resThicknessLocal, inSalt:b.inSalt, faultThrow:b.faultThrow, provinceIdx:b.provinceIdx, srcAbsent:b.srcAbsent, chargeFrom:b.chargeFrom, viaFault:b.viaFault, upperGen:b.upperGen, faultRole:b.faultRole, faultInfo:b.faultInfo, faultAz:b.faultAz,
+      resThicknessLocal:b.resThicknessLocal, inSalt:b.inSalt, faultThrow:b.faultThrow, provinceIdx:b.provinceIdx, srcAbsent:b.srcAbsent, chargeFrom:b.chargeFrom, viaFault:b.viaFault, upperGen:b.upperGen, faultRole:b.faultRole, faultInfo:b.faultInfo, faultAz:b.faultAz, faultRev:b.faultRev,
       isOffshore:b.isOffshore,
       studies: [],
       studyLevel: 0,
@@ -9195,7 +9203,7 @@ function renderSection(){
     // 230 m en une rampe étalée sur plusieurs blocs, et le trait rouge passait au travers de couches sans décalage. Les simples flancs de pli, que le test
     // ne retient pas, restent lissés (c'était l'effet « escalier » d'origine).
     const faultBetween = (a,b) => { if(idxs[b]-idxs[a] !== 1) return false; const i0 = idxs[a], i1 = idxs[b], d0 = dispData[i0], d1 = dispData[i1]; if(!d0.b || !d1.b) return false;
-      const ft = gsFaultTest(d0.b, d1.b, dispData[i0-1] && dispData[i0-1].b, dispData[i1+1] && dispData[i1+1].b); if(ft && ft.level){ SEC_FAULT_SPANS.push([xOf(d0.t), xOf(d1.t), (d1.layers[0].top >= d0.layers[0].top) ? 1 : -1]); return true; } return false; };
+      const ft = gsFaultTest(d0.b, d1.b, dispData[i0-1] && dispData[i0-1].b, dispData[i1+1] && dispData[i1+1].b); if(ft && ft.level){ SEC_FAULT_SPANS.push([xOf(d0.t), xOf(d1.t), ((d1.layers[0].top >= d0.layers[0].top) ? 1 : -1) * ((d0.b.faultRev || d1.b.faultRev) ? -1 : 1)]); return true; } return false; };
     const brk = (a,b) => (idxs[b]-idxs[a] !== 1) || faultBetween(a,b); // trou de données ou faille
     for(let pass=0; pass<SEC_SHIFT_PASSES; pass++){
       shift = shift.map((v,k)=>{
