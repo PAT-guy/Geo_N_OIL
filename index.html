@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.138</title>
+<title>GeoExplorer V5.155</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -197,9 +197,11 @@ body.simple-ui #krgBtn{display:none !important;}
 /* Guide : fil d'étapes et action recommandée */
 #guideBar{display:flex; align-items:center; gap:18px; padding:10px 20px; border-bottom:1px solid var(--line); background:var(--bg); flex-wrap:wrap; flex-shrink:0;}
 #guideBar.collapsed{padding:4px 20px; justify-content:flex-end;}
-.guide-steps{display:flex; align-items:center; gap:0; list-style:none; padding:0; margin:0; flex-wrap:wrap;}
+.guide-steps{display:flex; align-items:center; gap:0; list-style:none; padding:0; margin:0; width:100%;}   /* V5.139 : barre d'avancement continue, le trait entre deux étapes se remplit */
 .guide-steps li{display:flex; align-items:center; gap:7px; font-size:12.5px; color:var(--muted);}
-.guide-steps li + li::before{content:''; width:22px; height:1px; background:var(--line-strong); margin:0 8px;}
+.guide-steps li + li{flex:1 1 auto; min-width:0;}
+.guide-steps li + li::before{content:''; flex:1 1 14px; min-width:14px; height:4px; border-radius:2px; margin:0 8px; background:linear-gradient(90deg, var(--green) calc(var(--f,0)*100%), var(--line) calc(var(--f,0)*100%));}
+.guide-steps li .gs-n{font-weight:400; color:var(--muted); white-space:nowrap;}
 .gs-dot{width:22px; height:22px; border-radius:50%; border:1px solid var(--line-strong); display:flex; align-items:center; justify-content:center; font-size:12.5px; font-weight:600; flex:none;}
 .guide-steps li.done .gs-dot{background:var(--green); border-color:var(--green); color:#fff;}
 .guide-steps li.done .gs-dot .ico{width:13px; height:13px; stroke-width:2.6; vertical-align:0;}
@@ -223,6 +225,7 @@ body.mobile-layout .guide-mini{display:flex; align-items:center; gap:10px; width
 .guide-mini .gm-bars{display:flex; gap:4px;}
 .guide-mini .gm-bars i{width:26px; height:4px; border-radius:2px; background:var(--line);}
 .guide-mini .gm-bars i.on{background:var(--ink);}
+.guide-mini .gm-bars i.cur{background:linear-gradient(90deg, var(--ink) calc(var(--f,0)*100%), var(--line) calc(var(--f,0)*100%));}
 body.mobile-layout .guide-text{min-width:0; flex-basis:100%;}
 body.mobile-layout .guide-act{width:100%; padding:13px 14px; font-size:14px;}
 /* Légende de la carte */
@@ -334,7 +337,20 @@ body.mobile-layout #mapPanel.has-sheet #mapWrap{padding-bottom:150px;}
 .sec-layer-poly:hover{filter:brightness(1.15);}
 .sec-layer-selected{stroke:var(--amber) !important; stroke-width:1.6 !important;}
 .sl-item{display:flex; align-items:center; gap:4px;}
-.sl-swatch{width:12px; height:12px; border-radius:1px;}
+.sl-swatch{width:12px; height:12px; border-radius:1px; flex:none;}
+.sl-wrap{width:100%;}
+.sl-wrap summary{display:flex; align-items:center; gap:10px; cursor:pointer; list-style:none; padding:4px 0;}
+.sl-wrap summary::-webkit-details-marker{display:none;}
+.sl-strip{flex:1; display:flex; height:14px; border-radius:4px; overflow:hidden; border:1px solid var(--line);}
+.sl-strip i{flex:1;}
+.sl-count{font-size:12.5px; color:var(--muted); white-space:nowrap;}
+.sl-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(165px,1fr)); gap:6px 12px; padding:6px 0 2px;}
+.sl-grid .sl-item{align-items:flex-start; min-width:0;}
+.sl-grid .sl-swatch{margin-top:2px;}
+.sl-txt{display:flex; flex-direction:column; min-width:0; line-height:1.25;}
+.sl-nm{color:var(--ink); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.sl-sub{color:var(--muted); font-size:11.5px;}
+.section-legend > .sl-item{font-size:12px;}
 
 /* ── DIAGRAPHIES ── */
 .wl-wrap{border:1px solid var(--line); background:var(--panel2); border-radius:8px; padding:6px 4px 4px; margin-bottom:6px;}
@@ -372,6 +388,8 @@ html.phone-mode .study-btn-compact{padding:8px 10px !important; min-height:36px 
 .log-entry.ev{color:var(--text);}
 .log-entry.good{color:var(--green);}
 .log-entry.bad{color:var(--red);}
+.log-entry.voice{color:var(--text); border-left:3px solid var(--line-strong); padding-left:8px; margin:2px 0; font-style:normal;}
+.log-entry.voice .tv-n{font-weight:700;} .log-entry.voice .tv-r{color:var(--muted); font-size:12px; margin-right:4px;}
 .log-entry .le-date{color:var(--muted); font-size:12.5px;}
 .log-entry.clickable{cursor:pointer;border-radius:6px;padding-left:4px;padding-right:4px;}
 .log-entry.clickable:hover,.log-entry.clickable:focus-visible{background:var(--panel2);outline:none;}
@@ -511,6 +529,7 @@ html.phone-mode .study-btn-compact{padding:8px 10px !important; min-height:36px 
 @keyframes drillPulse{0%,100%{transform:scale(1);}50%{transform:scale(1.15);}}
 #drillRevealTitle{font-size:16px;font-weight:bold;letter-spacing:1px;margin-bottom:6px;}
 #drillRevealSub{font-size:12.5px;color:var(--muted);margin-bottom:10px;min-height:1.4em;}
+#drillRevealDetail .dr-voice{margin-top:8px;padding-left:8px;border-left:3px solid var(--line-strong);color:var(--text);}
 #drillRevealDetail{font-size:12.5px;color:var(--muted);line-height:1.6;text-align:left;}
 .pause-nav-btn{width:100%;text-align:left;margin-top:8px;font-size:12.5px;padding:12px 14px;}
 /* Les boutons secondaires des menus (pause, accueil, TP) étaient rendus en simples liens soulignés
@@ -2358,7 +2377,9 @@ function faultEnv(f, x, y){ if(!f.len) return 1; const s = -(x-f.px)*f.ny + (y-f
 function faultDisp(f, x, y){ const side = (x-f.px)*f.nx + (y-f.py)*f.ny;
   // V5.123 : roll-over. Sur le bloc abaissé d'une faille de croissance, les couches plongent vers le plan et se relèvent en s'en éloignant : un anticlinal d'effondrement dont la crête est à f.d0 cases du plan.
   let roll = 0; if(f.growth){ const dd = side*(f.throw>0 ? 1 : -1); if(dd>0) roll = f.RO*faultEnv(f,x,y)*Math.exp(-Math.pow((dd-f.d0)/f.wr, 2)); }
-  if(side<=0) return -roll; return f.throw*faultEnv(f,x,y)*(f.R ? Math.exp(-side/f.R) : 1) - roll; }
+  // V5.144 : faille inverse. Le toit (bloc relevé) se plisse en anticlinal contre le plan : pli de propagation de faille, dont la crête est à f.d0 cases du plan. Simplification : colonne verticale, donc pas de couches répétées (pas de vrai chevauchement).
+  let fold = 0; if(f.rev){ const du = -side*(f.throw>0 ? 1 : -1); if(du>0) fold = f.RV*faultEnv(f,x,y)*Math.exp(-Math.pow((du-f.d0)/f.wr, 2)); }
+  if(side<=0) return -roll - fold; return f.throw*faultEnv(f,x,y)*(f.R ? Math.exp(-side/f.R) : 1) - roll - fold; }
 function faultThrowAt(f, x, y){ return Math.abs(f.throw)*faultEnv(f,x,y); }
 function faultTipH(f, colH){ return Math.max(f.tipFrac*colH, 1.3*Math.abs(f.throw)); }   // hauteur de la tête au-dessus du toit du réservoir : une fraction de la colonne, au moins 1,3 fois le rejet (sinon les couches minces se renverseraient)
 function faultTaper(f, h, colH){ return f.tipFrac ? clamp(1 - h/faultTipH(f, colH), 0, 1) : f.growth ? clamp(1 - f.growth*h/Math.max(colH, 1), 0, 1) : 1; }   // V5.123 : faille de croissance : le rejet diminue vers le haut (growth = part perdue au sommet de la colonne)
@@ -2540,6 +2561,12 @@ function generateGeology(gridSize, basinType, offshore, seed){
   const GROWTH_P = { gulf_coast:.7, passive:.4, north_sea:.2, rift:.15, random:.1, fluvial:.1, aquitaine:.05 };
   faults.forEach((f,i)=>{ const rg = makeRng(seedToInt(seed+'|croissance|'+i)), u = rg(), g = 0.45 + 0.4*rg(), ro = 0.25 + 0.2*rg(), d0 = 0.7 + 0.5*rg(), wr = 0.5 + 0.3*rg();
     if(!f.tipFrac && Math.abs(f.throw) >= 100 && u < (GROWTH_P[basinType] ?? 0)){ f.growth = g; f.RO = ro*Math.abs(f.throw); f.d0 = d0; f.wr = wr; if(!f.R) { f.R = 3 + 2*rg(); } } });
+
+  // V5.144 : failles inverses (compression : avant-pays, bassins inversés). Tirage par faille sur un flux propre : les autres propriétés ne bougent pas. Le rejet garde son signe (le bloc qui descend dans le modèle reste celui du mur) ;
+  // le toit se plisse en anticlinal d'amplitude 0,35 fois le rejet. Les failles de croissance, aveugles ou appariées ne sont jamais inverses. Bassins en extension (rift, Gulf Coast, marge passive) : probabilité nulle.
+  const REV_P = { foreland:.5, permian:.2, aquitaine:.25, paris:.15, north_sea:.1, random:.1, fluvial:.05, reef:.05 };
+  faults.forEach((f,i)=>{ const rr = makeRng(seedToInt(seed+'|inverse|'+i)), u = rr(), d0 = 0.6 + 0.5*rr(), wr = 0.5 + 0.3*rr();
+    if(!f.growth && !f.tipFrac && Math.abs(f.throw) >= 60 && u < (REV_P[basinType] ?? 0)){ f.rev = true; f.RV = 0.35*Math.abs(f.throw); f.d0 = d0; f.wr = wr; if(!f.R) f.R = 3 + 2*rr(); } });
 
   // V5.120 : horsts et grabens. Deux failles parallèles de même normale et de rejets opposés : le bloc entre elles descend (graben) ou monte (horst), et rien ne bouge au-delà. Les paires sont ajoutées
   // APRÈS les failles isolées (leurs tirages par indice ne changent pas) et tirées sur un flux propre. Les deux plans partagent longueur, atténuation, tête aveugle, gouge et ouverture : le fossé a une seule extension.
@@ -2771,8 +2798,8 @@ function generateGeology(gridSize, basinType, offshore, seed){
       const pinchTrap = (pinchT > 0.12 && pinchT < 0.9) ? 0.7*Math.exp(-Math.pow((pinchT-0.3)/0.14, 2)) : 0;
       const saltFlank = inSalt ? 0 : saltRing;
       // V5.34 : une faille étanche arrête la migration contre son plan et forme un piège côté abaissé ; une faille qui fuit (petit rejet sans argile, ou réactivée et ouverte) vide la couverture voisine.
-      let faultTrap = 0, leakMult = 1, faultRole = null, faultInfo = null, faultAz = null, faultAzT = 0;   // faultAz : azimut de la plus grande faille à moins d'une case (rejet de 40 m ou plus), lu par la sismique 3D
-      faults.forEach(f=>{ const d = (x-f.px)*f.nx + (y-f.py)*f.ny, T = faultThrowAt(f, x, y); if(Math.abs(d)<=1.0 && T>=40 && T>faultAzT){ faultAzT = T; faultAz = f.az; } });
+      let faultTrap = 0, leakMult = 1, faultRole = null, faultInfo = null, faultAz = null, faultAzT = 0, faultRev = false;   // faultAz : azimut de la plus grande faille à moins d'une case (rejet de 40 m ou plus), lu par la sismique 3D
+      faults.forEach(f=>{ const d = (x-f.px)*f.nx + (y-f.py)*f.ny, T = faultThrowAt(f, x, y); if(Math.abs(d)<=1.0 && T>=40 && T>faultAzT){ faultAzT = T; faultAz = f.az; faultRev = !!f.rev; } });
       const sealTop = reservoirIdx>0 ? horizons.slice(0, reservoirIdx).reverse().find(h=>h.role==='seal' && !h.eroded) : null, hSeal = sealTop ? horizons[reservoirIdx].top - sealTop.top : 0;
       faults.forEach(f=>{ const d = (x-f.px)*f.nx + (y-f.py)*f.ny; if(Math.abs(d)>0.75 || inSalt) return; const T = faultThrowAt(f, x, y); if(T<20) return;
         const wO = faultOpenAt(f, x, y), sc = faultSealCore(horizons, T, faultGougeAt(f, x, y), wO); if(!sc) return; const lowered = f.throw>0 ? d>0 : d<0, breach = faultTaper(f, hSeal, colH) > 0.35;   // V5.36 : une faille ne vide la couverture que si elle la traverse
@@ -2831,7 +2858,7 @@ function generateGeology(gridSize, basinType, offshore, seed){
         id, x, y, horizons, systems, topOfReservoir, tempAtRes, tempAtSrc, pressureRes,
         maturity, maturityClass, isGas, res: RESOURCE_BASINS[basinType] || null,
         gradient, exhumation, paleoTemp, srcTopDepth, // exposés pour les quiz générés (Rock-Eval, Maturation) : aucun effet sur la géologie
-        trapFactor, trapKind, resFactor, sealFactor, genStrength, trueQuality, upperGen, faultJuxt, faultRole, faultInfo, faultAz, chan:chanInfo,
+        trapFactor, trapKind, resFactor, sealFactor, genStrength, trueQuality, upperGen, faultJuxt, faultRole, faultInfo, faultAz, faultRev, chan:chanInfo,
         resThicknessLocal, inSalt, faultThrow, isOffshore, provinceIdx, srcAbsent, unconf: uncInfo,
       });
     }
@@ -2997,7 +3024,7 @@ function generateGeology(gridSize, basinType, offshore, seed){
       unconf:b.unconf, gradient:b.gradient, exhumation:b.exhumation, paleoTemp:b.paleoTemp, srcTopDepth:b.srcTopDepth,
       trapFactor:b.trapFactor, trapKind:b.trapKind, resFactor:b.resFactor, sealFactor:b.sealFactor, srcFactor:b.srcFactor,
       genStrength:b.genStrength,
-      resThicknessLocal:b.resThicknessLocal, inSalt:b.inSalt, faultThrow:b.faultThrow, provinceIdx:b.provinceIdx, srcAbsent:b.srcAbsent, chargeFrom:b.chargeFrom, viaFault:b.viaFault, upperGen:b.upperGen, faultRole:b.faultRole, faultInfo:b.faultInfo, faultAz:b.faultAz,
+      resThicknessLocal:b.resThicknessLocal, inSalt:b.inSalt, faultThrow:b.faultThrow, provinceIdx:b.provinceIdx, srcAbsent:b.srcAbsent, chargeFrom:b.chargeFrom, viaFault:b.viaFault, upperGen:b.upperGen, faultRole:b.faultRole, faultInfo:b.faultInfo, faultAz:b.faultAz, faultRev:b.faultRev,
       isOffshore:b.isOffshore,
       studies: [],
       studyLevel: 0,
@@ -3460,10 +3487,12 @@ function dataCatalog(){
   for(const e of ['N','S','W','E']){
     const r = SR('catalogue','edge|'+e);
     const present = r() < mat*0.55, depth = Math.max(1, Math.min(2 + Math.floor(r()*3), Math.floor(g/4))), vint = 1.25 + 0.6*r();
+    // V5.151 : le voisin n'occupe pas forcément tout le bord : un tronçon de 55 à 100 % de sa longueur, à une position tirée sur un flux propre à la graine (la couverture change d'une carte à l'autre)
+    const rs = SR('catalogue','span|'+e), frac = 0.55 + 0.45*rs(), start = Math.round(rs()*(1-frac)*g), len = Math.max(3, Math.round(frac*g));
     if(!present) continue;
-    const ids = [];
-    blocks.forEach(b=>{ const dist = e==='N' ? b.y : e==='S' ? g-1-b.y : e==='W' ? b.x : g-1-b.x; if(dist<depth && !taken.has(b.id)){ taken.add(b.id); if(!retained(b)) ids.push(b.id); } });
-    if(ids.length >= 3) zones.push({ id:e, edge:e, depth, vint:+vint.toFixed(2), ids, bought:{} });
+    const ids = [], kept = [];
+    blocks.forEach(b=>{ const dist = e==='N' ? b.y : e==='S' ? g-1-b.y : e==='W' ? b.x : g-1-b.x, along = (e==='N'||e==='S') ? b.x : b.y; if(along < start || along >= start+len) return; if(dist<depth && !taken.has(b.id)){ taken.add(b.id); if(!retained(b)) ids.push(b.id); else kept.push(b.id); } });
+    if(ids.length >= 3) zones.push({ id:e, edge:e, depth, vint:+vint.toFixed(2), ids, kept, span:[start, Math.min(g, start+len)-1], bought:{} });   // kept (V5.149) : blocs de la bande que le voisin ne vend pas
   }
   G.dataCat = { zones, mat };
   return G.dataCat;
@@ -3505,9 +3534,21 @@ function dataBuy(zoneId, pack){
   if(selectedBlock!==null){ renderGeoPanel(blocks[selectedBlock]); renderStudiesPanel(blocks[selectedBlock]); }
   if(G.sectionA!==null && G.sectionB!==null) renderSection();
 }
+// V5.149 : ce que le pack change vraiment. Incertitude actuelle sur la profondeur du toit (moyenne des blocs de la zone qui en ont une estimation) contre l'erreur du pack, et, pour la sismique, le prix et l'erreur d'un levé neuf sur les mêmes blocs.
+function dataPackEffectHtml(z, key){
+  const um = uncertaintyMult(), errs = z.ids.map(id=>blocks[id]).filter(b=>b.estimate && b.estimate.depth!==undefined && b.estimate.depthErr).map(b=>b.estimate.depthErr), now = errs.length ? errs.reduce((t,x)=>t+x,0)/errs.length : null;
+  const after = key==='seis' ? 220*um*z.vint : 380*um, fm = c => G.mode==='sandbox' ? TR('gratuit','free') : formatM(c), r = n => Math.round(n/10)*10;
+  let t;
+  if(now===null) t = TR(`Profondeur du toit : pas encore d'estimation sur cette zone ; après achat ±${r(after)} m.`,`Reservoir top depth: no estimate on this zone yet; after purchase ±${r(after)} m.`);
+  else if(after >= now*0.9) t = TR(`Profondeur du toit : ±${r(now)} m aujourd'hui, ±${r(after)} m avec ce pack. Il n'apporte presque rien sur la profondeur ; il vaut pour ${key==='seis' ? 'les failles et l\'accès à la 3D' : 'la qualité et la maturité'}.`,`Reservoir top depth: ±${r(now)} m today, ±${r(after)} m with this pack. It adds almost nothing on depth; it is worth it for ${key==='seis' ? 'faults and access to 3D' : 'quality and maturity'}.`);
+  else t = TR(`Profondeur du toit : ±${r(now)} m aujourd'hui, ±${r(after)} m après achat (fusionné avec ce que vous savez déjà).`,`Reservoir top depth: ±${r(now)} m today, ±${r(after)} m after purchase (merged with what you already know).`);
+  if(key==='seis'){ const st = STUDIES.seismic2d, nw = z.ids.map(id=>blocks[id]).filter(b=>!b.studies.some(s=>s.type==='seismic2d')).reduce((tt,b)=>tt + (G.mode==='sandbox' ? 0 : st.cost*(b.isOffshore?st.offMult:1)), 0);
+    t += ' ' + TR(`Levé neuf sur les mêmes blocs : ${fm(nw)}, erreur ±${r(220*um)} m. Le pack coûte moins cher mais ses lignes sont plus anciennes.`,`New survey over the same blocks: ${fm(nw)}, error ±${r(220*um)} m. The pack is cheaper but its lines are older.`); }
+  return `<div class="lab-note" style="margin:2px 0 4px;line-height:1.5;">${t}</div>`;
+}
 function dataZoneCardHtml(z){
   const fm = c => G.mode==='sandbox' ? TR('Gratuit','Free') : formatM(c), nm = TR(DATA_EDGES[z.edge].fr, DATA_EDGES[z.edge].en), age = z.vint > 1.55 ? TR('très ancienne','very old') : z.vint > 1.4 ? TR('ancienne','old') : TR('assez récente','fairly recent');
-  const pack = (key, title, short, desc, price) => { const done = z.bought[key]; return `<div style="padding:6px 0;border-top:1px solid var(--line);"><b>${title}</b>${done ? TR(' <span class="done-badge">✓ Acheté</span>',' <span class="done-badge">✓ Bought</span>') : ''}<div style="margin:2px 0 4px;">${tip('data-'+z.id+'-'+key, short, desc)}</div>${done ? `<button class="study-btn study-btn-compact" onclick="dataView('${z.id}','${key}')">${TR('Consulter les données','View the data')}</button>` : `<button class="study-btn study-btn-compact" ${(G.budget>=price||G.mode==='sandbox') && (price>0||G.mode==='sandbox') ? '' : 'disabled'} onclick="dataBuy('${z.id}','${key}')">${TR('Acheter : ','Buy: ')}${fm(price)}</button>`}</div>`; };
+  const pack = (key, title, short, desc, price) => { const done = z.bought[key]; return `<div style="padding:6px 0;border-top:1px solid var(--line);"><b>${title}</b>${done ? TR(' <span class="done-badge">✓ Acheté</span>',' <span class="done-badge">✓ Bought</span>') : ''}${done ? '' : dataPackEffectHtml(z, key)}<div style="margin:2px 0 4px;">${tip('data-'+z.id+'-'+key, short, desc)}</div>${done ? `<button class="study-btn study-btn-compact" onclick="dataView('${z.id}','${key}')">${TR('Consulter les données','View the data')}</button>` : `<button class="study-btn study-btn-compact" ${(G.budget>=price||G.mode==='sandbox') && (price>0||G.mode==='sandbox') ? '' : 'disabled'} onclick="dataBuy('${z.id}','${key}')">${TR('Acheter : ','Buy: ')}${fm(price)}</button>`}</div>`; };
   return `<div class="study-card"><div class="sc-name">${TR('Zone ','Zone ')}${nm} · ${z.ids.length} ${TR('blocs','blocks')} · ${TR('bande de','band of')} ${z.depth} km</div>
     ${pack('seis', TR('Sismique 2D retraitée','Reprocessed 2D seismic'), TR(`Toit du réservoir et failles ; ouvre la 3D. ${Math.round(DATA_SEIS_FRAC*100)} % d'un levé neuf.`,`Reservoir top and faults; unlocks 3D. ${Math.round(DATA_SEIS_FRAC*100)} % of a new survey.`), TR(`Lignes du voisin, données ${age} (erreur de pointé × ${z.vint.toFixed(2).replace('.',DEC)} par rapport à un levé neuf). Donne la profondeur du toit du réservoir et les failles sur toute la zone, et ouvre la sismique 3D sur ces blocs. Prix : ${Math.round(DATA_SEIS_FRAC*100)} % d'un levé 2D neuf.`,`Neighbour's lines, ${age} data (picking error × ${z.vint.toFixed(2)} compared with a new survey). Gives the reservoir top depth and faults over the whole zone, and unlocks 3D seismic on these blocks. Price: ${Math.round(DATA_SEIS_FRAC*100)} % of a new 2D survey.`), dataZonePrice(z,'seis'))}
     ${pack('ctx', TR('Rapports régionaux','Regional reports'), TR(`Profondeur, qualité, maturité, très approximatives. Coût très bas.`,`Depth, quality, maturity, very rough. Very low cost.`), TR(`Carte géologique et rapports de puits voisins : profondeur grossière du réservoir (± ${Math.round(380*uncertaintyMult())} m), qualité du réservoir (± ${Math.round(22*uncertaintyMult())} points) et maturité de la roche-mère, sur toute la zone. Larges incertitudes, mais pour un coût très bas.`,`Geological map and neighbouring well reports: coarse reservoir depth (± ${Math.round(380*uncertaintyMult())} m), reservoir quality (± ${Math.round(22*uncertaintyMult())} points) and source rock maturity over the whole zone. Wide uncertainties at a very low cost.`), dataZonePrice(z,'ctx'))}</div>`;
@@ -3515,11 +3556,15 @@ function dataZoneCardHtml(z){
 function dataMapSvg(c){
   const g = G.gridSize, cs = Math.max(6, Math.min(14, Math.floor(300/g))), cells = [];
   const zoneOf = new Map(); c.zones.forEach(z=>z.ids.forEach(id=>zoneOf.set(id, z)));
-  blocks.forEach(b=>{ const z = zoneOf.get(b.id), col = z ? ((z.bought.seis||z.bought.ctx) ? 'var(--green)' : 'var(--amber)') : 'var(--panel2)'; cells.push(`<rect x="${b.x*cs}" y="${b.y*cs}" width="${cs-1}" height="${cs-1}" fill="${col}" opacity="${z?0.9:0.55}"/>`); });
-  return `<svg viewBox="0 0 ${g*cs} ${g*cs}" width="${Math.min(g*cs,300)}" role="img" aria-label="${TR('Carte des zones couvertes par les données des voisins','Map of the zones covered by neighbours\' data')}" style="display:block;margin:6px auto;border:1px solid var(--line);border-radius:6px;">${cells.join('')}</svg>`;
+  const keptSet = new Set(); c.zones.forEach(z=>(z.kept||[]).forEach(id=>keptSet.add(id)));
+  blocks.forEach(b=>{ const z = zoneOf.get(b.id), kp = keptSet.has(b.id), col = z ? ((z.bought.seis||z.bought.ctx) ? 'var(--green)' : 'var(--amber)') : kp ? 'var(--muted)' : 'var(--panel2)'; const foc = z && DATA_FOCUS===z.id;
+    cells.push(`<rect x="${b.x*cs}" y="${b.y*cs}" width="${cs-1}" height="${cs-1}" fill="${col}" opacity="${z?0.9:kp?0.6:0.55}"${foc ? ' stroke="var(--ink)" stroke-width="1.6"' : ''}/>`); });
+  const lg = (col, op, txt) => `<span style="display:inline-flex;align-items:center;gap:4px;margin:2px 8px 2px 0;"><i style="display:inline-block;width:11px;height:11px;border-radius:2px;background:${col};opacity:${op};border:1px solid var(--line);"></i>${txt}</span>`;
+  const legend = `<div class="lab-note" style="margin:2px 0 6px;line-height:1.5;">${lg('var(--amber)', .9, TR('à vendre','for sale'))}${lg('var(--green)', .9, TR('acheté','bought'))}${keptSet.size ? lg('var(--muted)', .6, TR('le voisin garde ce bloc','the neighbour keeps this block')) : ''}${lg('var(--panel2)', .55, TR('hors catalogue (à sonder vous-même)','not in the catalogue (survey it yourself)'))}</div>`;
+  return legend + `<svg viewBox="0 0 ${g*cs} ${g*cs}" width="${Math.min(g*cs,300)}" role="img" aria-label="${TR('Carte des zones couvertes par les données des voisins','Map of the zones covered by neighbours\' data')}" style="display:block;margin:6px auto;border:1px solid var(--line);border-radius:6px;">${cells.join('')}</svg>`;
 }
 // V5.100 : consulter ce qu'on a acheté (tableau par bloc ; pour la sismique, bouton qui trace une coupe à travers la zone)
-let DATA_VIEW = null;
+let DATA_VIEW = null, DATA_FOCUS = null;   // DATA_FOCUS (V5.149) : zone mise en évidence sur la carte du catalogue
 function dataView(zid, pack){ DATA_VIEW = { zid, pack }; dataRenderModal(); }
 function dataViewBack(){ DATA_VIEW = null; dataRenderModal(); }
 function dataViewPick(id){ dataClose(); DATA_VIEW = null; selectBlockFromSection(id); if(typeof switchTabOrScreenStudies==='function') switchTabOrScreenStudies(); }
@@ -3546,8 +3591,8 @@ function dataViewHtml(){
     <div style="margin:6px 0;">${tip('dataview-'+DATA_VIEW.pack, TR('Touchez un bloc pour ouvrir sa fiche.','Tap a block to open its sheet.'), tip0)}</div>${seis ? `<button class="study-btn study-btn-compact" onclick="dataViewSection('${z.id}')">${TR('Voir en coupe sismique','See as a seismic section')}</button>` : ''}
     <div style="max-height:55vh;overflow:auto;margin-top:8px;"><table style="width:100%;border-collapse:collapse;font-size:12px;text-align:left;"><tr>${head}</tr>${rows}</table></div></div>`;
 }
-function dataOpen(){ let el = document.getElementById('dataModal'); if(!el){ el = document.createElement('div'); el.id = 'dataModal'; document.body.appendChild(el); } el.classList.add('open'); dataRenderModal(); }
-function dataClose(){ DATA_VIEW = null; document.getElementById('dataModal')?.classList.remove('open'); }
+function dataOpen(zid){ DATA_FOCUS = zid || null; let el = document.getElementById('dataModal'); if(!el){ el = document.createElement('div'); el.id = 'dataModal'; document.body.appendChild(el); } el.classList.add('open'); dataRenderModal(); }
+function dataClose(){ DATA_VIEW = null; DATA_FOCUS = null; document.getElementById('dataModal')?.classList.remove('open'); }
 function dataRenderModal(){
   const el = document.getElementById('dataModal'); if(!el || !el.classList.contains('open')) return; if(DATA_VIEW){ el.innerHTML = dataViewHtml(); return; } const c = dataCatalog();
   keepScroll(el); el.innerHTML = `<div class="lab-cal-box"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;"><b style="font-size:15px;">${TR('🗂️ Données des voisins','🗂️ Neighbours\' data')}</b><button class="study-btn study-btn-compact" onclick="dataClose()">${TR('Fermer','Close')}</button></div>
@@ -3561,7 +3606,9 @@ function dataStudyCardHtml(b){
   const head = `<div class="study-card"><div class="sc-name">${TR('🗂️ Données des voisins','🗂️ Neighbours\' data')}</div>`;
   const open = `<button class="study-btn study-btn-compact" onclick="dataOpen()">${TR('Voir le catalogue','Open the catalogue')}</button>`;
   if(!c.zones.length) return head + `<div class="sc-desc">${TR(`Personne n'a de données à vendre dans ce bassin : il faut sonder soi-même.`,`Nobody has data to sell in this basin: you have to survey yourself.`)}</div></div>`;
-  if(!z) return head + `<div class="sc-desc">${TR(`Aucune donnée proposée pour ce bloc (${c.zones.length} zone(s) à vendre ailleurs sur la carte).`,`No data offered for this block (${c.zones.length} zone(s) for sale elsewhere on the map).`)}</div>${open}</div>`;
+  if(!z){ let best = null; c.zones.forEach(q=>q.ids.forEach(id=>{ const o = blocks[id], d = Math.max(Math.abs(o.x-b.x), Math.abs(o.y-b.y)); if(!best || d<best.d) best = { z:q, d }; }));
+    const nmz = TR(DATA_EDGES[best.z.edge].fr, DATA_EDGES[best.z.edge].en), kept = (best.z.kept||[]).includes(b.id);
+    return head + `<div class="sc-desc">${kept ? TR(`Bloc gardé par le voisin. Zone la plus proche : ${nmz}, à ${best.d} bloc${best.d>1?'s':''}.`,`Block kept by the neighbour. Nearest zone: ${nmz}, ${best.d} block${best.d>1?'s':''} away.`) : TR(`Hors catalogue. Zone la plus proche : ${nmz}, à ${best.d} bloc${best.d>1?'s':''} (les voisins ne vendent que sur les bords).`,`Not in the catalogue. Nearest zone: ${nmz}, ${best.d} block${best.d>1?'s':''} away (neighbours only sell along the edges).`)}</div><button class="study-btn study-btn-compact" onclick="dataOpen('${best.z.id}')">${TR(`Voir la zone ${nmz} sur la carte`,`See the ${nmz} zone on the map`)}</button></div>`; }
   const has = [b.studies.some(s=>s.type==='seismic2d' && s.purchased) ? TR('sismique 2D achetée','2D seismic bought') : '', b.studies.some(s=>s.type==='geocontext') ? TR('rapports achetés','reports bought') : ''].filter(Boolean).join(', ');
   return head + `<div class="sc-desc">${TR(`Ce bloc est couvert par les données du voisin (zone ${DATA_EDGES[z.edge].fr}).`,`This block is covered by the neighbour's data (${DATA_EDGES[z.edge].en} zone).`)}${has ? ' ' + has + '.' : ''}</div>${open}</div>`;
 }
@@ -3580,6 +3627,7 @@ function performStudy(blockId, studyKey){
     if(G.mode!=='sandbox') G.budget -= baseCost;
     st.doRegional(rng);
     addLog(TR(`🛰 Levé gravimétrique régional : carte structurale de toute la concession. ${formatM(baseCost)}`,`🛰 Regional gravity survey: structural map of the whole licence. ${formatM(baseCost)}`), 'ev');
+    teamVoice('study', { b:null, key:studyKey });
     updateHud();
     if(selectedBlock!==null){ renderGeoPanel(blocks[selectedBlock]); renderStudiesPanel(blocks[selectedBlock]); }
     return;
@@ -3636,6 +3684,7 @@ function performStudy(blockId, studyKey){
   if(selectedBlock===blockId){ renderGeoPanel(b); renderStudiesPanel(b); }
   if(G.sectionA!==null && G.sectionB!==null) renderSection();
   addLog(TR(`${st.name} sur bloc (${b.x},${b.y}) : ${formatM(cost)}`,`${st.name} on block (${b.x},${b.y}): ${formatM(cost)}`), 'ev');
+  teamVoice('study', { b, key:studyKey });
   if(studyKey==='core' && b.strati && !b.well && !b.dryHole) addLog(TR(`🧫 Carotte du sondage (${b.x},${b.y}) analysée : la lithologie de la colonne est dévoilée sur la coupe.`,`🧫 Survey hole core (${b.x},${b.y}) analysed: the lithology of the column is revealed on the section.`), 'good');
   updateHud();
 }
@@ -4782,7 +4831,7 @@ function progForecast(b, prog, TD){
   });
 }
 // Évaluation sur la VRAIE géologie du bloc, au forage. `rng` : tirage déterministe. Renvoie les incidents, leur coût et si le puits est perdu.
-function progEvaluate(b, prog, TD, baseCost, rng){
+function progEvaluate(b, prog, TD, baseCost, rng, boMult=1){
   const W = progWorld(b, TD), inc = []; let extra = 0, lost = false;
   const secs = progSections(prog, TD);
   secs.forEach((s,i)=>{
@@ -4792,7 +4841,7 @@ function progEvaluate(b, prog, TD, baseCost, rng){
     if(under > 0.005){ pBO = clamp((under-0.04)/0.14, 0, 0.95); const c = baseCost*(0.04 + 1.2*under); extra += c; inc.push({ type:'kick', sec:i, v:under, cost:c, text:TR(`Venue d'effluents (kick) en section ${i+1} : la boue (${s.w.toFixed(2)} sg) est sous la pression des pores (+${under.toFixed(2)} sg)`,`Kick in section ${i+1}: the mud (${s.w.toFixed(2)} sg) is below the pore pressure (+${under.toFixed(2)} sg)`) }); }
     if(over > 0){ const c = baseCost*(0.05 + 1.5*over); extra += c; if(under > 0.005) pBO = Math.max(pBO, 0.5);
       inc.push({ type:'loss', sec:i, v:over, cost:c, text:TR(`Pertes de circulation en section ${i+1} : la boue (${s.w.toFixed(2)} sg) dépasse la pression de fracturation (+${over.toFixed(2)} sg)`,`Lost circulation in section ${i+1}: the mud (${s.w.toFixed(2)} sg) exceeds the fracture pressure (+${over.toFixed(2)} sg)`), pLost:clamp((over-0.05)/0.2, 0, 0.6) }); }
-    if(pBO > 0 && rng() < pBO){ lost = true; inc.push({ type:'blowout', sec:i, cost:0, text:TR(`Éruption non maîtrisée en section ${i+1} : puits perdu`,`Uncontrolled blowout in section ${i+1}: well lost`) }); }
+    if(pBO > 0 && rng() < clamp(pBO*boMult, 0, 0.95)){ lost = true; inc.push({ type:'blowout', sec:i, cost:0, text:TR(`Éruption non maîtrisée en section ${i+1} : puits perdu`,`Uncontrolled blowout in section ${i+1}: well lost`) }); }
     if(last && obTD > 0.12){ const p = clamp((obTD-0.12)/0.25, 0, 0.7); if(rng() < p){ const c = baseCost*0.06; extra += c; const freed = rng() < 0.7; if(!freed) lost = true;
       inc.push({ type:'stuck', sec:i, v:obTD, cost:c, text: freed ? TR(`Coincement par pression différentielle en fond de trou (surpression de la boue ${obTD.toFixed(2)} sg), outil dégagé`,`Differential sticking at the bottom (mud overbalance ${obTD.toFixed(2)} sg), tool freed`) : TR(`Coincement par pression différentielle (surpression de la boue ${obTD.toFixed(2)} sg), outil perdu : puits perdu`,`Differential sticking (mud overbalance ${obTD.toFixed(2)} sg), tool lost: well lost`) }); } }
   });
@@ -4885,6 +4934,26 @@ function progRevealHtml(b){
   return `<div style="margin-top:8px;font-size:12.5px;"><b>${TR('Incidents de forage','Drilling incidents')}</b><ul style="margin:4px 0 0 16px;padding:0;">${b.progInc.map(x=>`<li>${x.text}${x.cost>0?` (-${formatM(x.cost)})`:''}</li>`).join('')}</ul></div>`;
 }
 
+// V5.154 : marché des appareils de forage et farm-out.
+// Appareils : la tension suit le cours (avec le décalage des services, G.svcPrice). Cours de 85 $ ou moins : appareils libres ; 130 $ ou plus : 0 à 3 mois d'attente. Le coût du jour est déjà porté par drillCostFactor() : ici, seul le délai s'ajoute.
+const rigTight = () => clamp((((G.svcPrice ?? G.price) || 80) - 85)/45, 0, 1);
+const rigWaitMax = () => Math.ceil(rigTight()*3);
+const rigWaitFor = (blockId) => rigWaitMax() ? Math.min(rigWaitMax(), Math.floor(rigTight()*3 + SR('rig', `${blockId}|${G.month}`)())) : 0;
+// Farm-out : un partenaire prend une part du puits. Il paie sa part du coût avec une prime de 10 % (accès au prospect) et touche la même part des revenus nets. Il supporte aussi sa part d'un puits sec. Il demande au moins une sismique 2D sur le bloc.
+const FARM_PREMIUM = 1.0, FARM_SHARES = [0.25, 0.5];   // V5.155 : prime ramenée à 1,0 (le partenaire paie exactement sa part)
+// V5.155 : appétit du partenaire selon la probabilité estimée du bloc (ce que vous voyez aussi) : sous 12 % il refuse, sous 25 % il ne prend que 25 %, au-delà jusqu'à 50 %. Un seul farm-out à la fois (choisi ou en cours de forage).
+const farmMax = b => { const p = (b.estimate && b.estimate.prob) || 0; return p < 0.12 ? 0 : p < 0.25 ? 0.25 : 0.5; };
+const farmBusy = b => blocks.some(o=>o.id!==b.id && ((o.farm && !o.well && !o.dryHole) || G.drilling.some(d=>d.blockId===o.id && d.farm)));
+const farmEligible = b => !G.simple && !b.well && !b.dryHole && b.studyLevel>=2 && !G.drilling.some(d=>d.blockId===b.id) && !farmBusy(b);
+function farmSet(blockId, share){ const b = blocks[blockId]; if(!b || !farmEligible(b) || share > farmMax(b)) return; b.farm = share>0 ? { share } : null; renderStudiesPanel(b); if(typeof updateDrillSummary==='function') updateDrillSummary(b.id); }
+function farmCardHtml(b){
+  if(!G.simple && !b.well && !b.dryHole && b.studyLevel>=2 && !G.drilling.some(d=>d.blockId===b.id) && farmBusy(b)) return `<div class="study-card"><div class="sc-name">${TR('🤝 Farm-out','🤝 Farm-out')}</div><div class="sc-desc">${TR('Un seul farm-out à la fois : un autre bloc a déjà un partenaire en cours de négociation ou de forage.','One farm-out at a time: another block already has a partner being negotiated or drilling.')}</div></div>`;
+  if(!farmEligible(b)) return '';
+  const fm = farmMax(b);
+  if(!fm) return `<div class="study-card"><div class="sc-name">${TR('🤝 Farm-out','🤝 Farm-out')}</div><div class="sc-desc">${TR('Aucun partenaire : la probabilité estimée de ce bloc est trop faible (moins de 12 %).','No partner: this block\'s estimated probability is too low (under 12 %).')}</div></div>`;
+  const cur = b.farm ? b.farm.share : 0, btn = sh => `<button class="study-btn study-btn-compact" style="${cur===sh?'outline:2px solid var(--amber);':''}" onclick="farmSet(${b.id},${sh})">${sh ? Math.round(sh*100)+' %' : TR('Seul','Alone')}</button>`;
+  return `<div class="study-card"><div class="sc-name">${TR('🤝 Farm-out','🤝 Farm-out')}${cur ? `<span class="done-badge">${Math.round(cur*100)} %</span>` : ''}</div><div class="sc-desc">${TR(`Un partenaire prend une part du puits : il paie sa part du coût de forage (même si le puits est sec) et touche la même part des revenus nets. Vous gardez l'exploitation. Utile sur un prospect incertain, coûteux si le puits réussit.`,`A partner takes a share of the well: it pays its share of the drilling cost (even if the well is dry) and receives the same share of net revenue. You keep the operatorship. Useful on an uncertain prospect, costly if the well succeeds.`)}</div><div style="display:flex;gap:6px;flex-wrap:wrap;">${btn(0)}${FARM_SHARES.filter(x=>x<=fm).map(btn).join('')}</div>${fm<0.5 ? `<div class="sc-desc">${TR('Probabilité estimée sous 25 % : le partenaire ne prend que 25 %.','Estimated probability under 25 %: the partner only takes 25 %.')}</div>` : ''}</div>`;
+}
 function drillBlock(blockId, method, equip, est, prog){
   const b = blocks[blockId];
   if(b.well||b.dryHole){addLog(TR('Ce bloc est déjà foré.','This block is already drilled.'),'bad');return;}
@@ -4902,17 +4971,21 @@ function drillBlock(blockId, method, equip, est, prog){
   const offMult = siteCost(b, cf);
   const pf = prog ? progCostFactors(prog, depth, eq, offMult) : null;
   const cost = depth * eq.costM * me.costMult * offMult * (pf ? pf.mult : 1) + (pf ? pf.casing : 0) + (method==='frac' ? fracCompletion(lat, cf) : 0);
-  if(G.budget < cost && G.mode!=='sandbox'){addLog(TR('Budget insuffisant pour ce forage.','Insufficient budget for this well.'),'bad');return;}
-  G.budget -= cost;
+  const farmShare = (method!=='strati' && b.farm && farmEligible(b)) ? b.farm.share : 0, farmPay = cost*farmShare*FARM_PREMIUM;   // V5.154
+  if(G.budget + farmPay < cost && G.mode!=='sandbox'){addLog(TR('Budget insuffisant pour ce forage.','Insufficient budget for this well.'),'bad');return;}
+  G.budget -= cost; G.budget += farmPay;
   if(method==='frac'){ const fw = fracWater(lat); waterState().pool -= fw.fromPool; }
   if(!G.simple && !b.predAtDrill) b.predAtDrill = gsPredSnapshot(b);   // V5.29 : ce que le jeu annonçait (avec son intervalle) avant le forage
   b.planned = false; b.estAtDrill = (b.playerEst && b.playerEst.p!==null && b.playerEst.p!==undefined) ? {p:b.playerEst.p, own:true} : (b.estimate?.prob!==undefined ? {p:b.estimate.prob, own:false} : null);
 
-  const drillingMonths = method==='strati' ? Math.max(1, Math.round(depth/1200)) : Math.max(2, Math.round(depth/600*(1 + (prog ? 0.12*prog.shoes.length : 0))));
-  G.drilling.push({blockId, method, equip, cost, depth, cf, lat, az:azLat, prog: prog || null, startMonth:G.month, endMonth:G.month+drillingMonths,
+  const rigWait = G.simple ? 0 : rigWaitFor(blockId);
+  const drillingMonths = (method==='strati' ? Math.max(1, Math.round(depth/1200)) : Math.max(2, Math.round(depth/600*(1 + (prog ? 0.12*prog.shoes.length : 0))))) + rigWait;
+  G.drilling.push({blockId, method, equip, cost, depth, cf, lat, az:azLat, prog: prog || null, startMonth:G.month, endMonth:G.month+drillingMonths, rigWait, farm: farmShare ? { share:farmShare, pay:farmPay } : null,
                    est: est && (est.p!==null || est.bucket!==null) ? {p:est.p, bucket:est.bucket} : null});
   b.el?.classList.add('drilling');
   if(method==='strati') addLog(TR(`🧪 Sondage stratigraphique lancé : bloc (${b.x},${b.y}).`,`🧪 Stratigraphic test well started: block (${b.x},${b.y}).`), 'ev');
+  if(farmShare) addLog(TR(`🤝 Farm-out : le partenaire prend ${Math.round(farmShare*100)} % du puits et verse ${formatM(farmPay)}.`,`🤝 Farm-out: the partner takes ${Math.round(farmShare*100)} % of the well and pays ${formatM(farmPay)}.`),'ev');
+  if(rigWait) addLog(TR(`🏗 Marché des appareils tendu : ${rigWait} mois d'attente avant la mise en train du forage.`,`🏗 Tight rig market: ${rigWait} months wait before spudding.`),'bad');
   addLog(TR(`⏳ Forage lancé : bloc (${b.x},${b.y}), prof. estimée ${Math.round(depth)}m, ${drillingMonths} mois.`,`⏳ Drilling started: block (${b.x},${b.y}), estimated depth ${Math.round(depth)} m, ${drillingMonths} months.`),'ev');
 
   // Suggestion concrète pour combler l'attente : lancer une autre étude
@@ -4924,6 +4997,7 @@ function drillBlock(blockId, method, equip, est, prog){
     if(otherToStudy) addLog(TR(`💡 Pendant l'attente, vous pouvez lancer une étude sur un autre bloc : ça ne met pas ce forage en pause.`,`💡 While you wait, you can run a study on another block: it does not pause this drilling.`));
   }
   updateHud(); renderBlock(b);
+  if(selectedBlock===blockId) renderStudiesPanel(b);   // V5.153 : la fiche « Suivre ce forage » apparaît tout de suite
 }
 
 // Le résultat d'un forage ne doit pas apparaître (icône, journal, compteur) avant la révélation : on le retient jusqu'à la fin du suspense.
@@ -4946,8 +5020,10 @@ function resolveDrillingCore(d){
   if(!d.reentry || b.td===undefined) b.td = wellTdDefault(b);   // V5.81
   const rd = SR('drill', `${d.blockId}|${d.method}` + (d.reentry ? '|re' : ''));   // reprise : nouveau tirage pour la panne, pas de seconde chance sur la géologie
   const isFrac = d.method==='frac', sh = isFrac ? shaleTrue(b) : null;
-  let geoOk  = isFrac ? (rd(), sh.ok) : rd() < clamp(b.trueProbability*discoveryBoost(b), 0, 0.95);
-  if(d.reentry) geoOk = d.priorTechFail ? true : (SR('drill', `${d.blockId}|${d.method}`)() < clamp(b.trueProbability*discoveryBoost(b), 0, 0.95));
+  const wsgP = (!isFrac && d.wsg) ? d.wsg.p : 1;   // V5.153 : suivi par le géologue de sonde (même nombre de tirages, seule la chance change)
+  let geoOk  = isFrac ? (rd(), sh.ok) : rd() < clamp(b.trueProbability*discoveryBoost(b)*wsgP, 0, 0.95);
+  if(d.reentry) geoOk = d.priorTechFail ? true : (SR('drill', `${d.blockId}|${d.method}`)() < clamp(b.trueProbability*discoveryBoost(b)*wsgP, 0, 0.95));
+  if(d.wsg && !isFrac) addLog(TR(`🪨 Suivi par le géologue de sonde : chances ×${d.wsg.p.toFixed(2).replace('.',',')}, risque d'éruption ×${d.wsg.bo.toFixed(1).replace('.',',')}.`,`🪨 Wellsite geologist follow-up: chances ×${d.wsg.p.toFixed(2)}, blowout risk ×${d.wsg.bo.toFixed(1)}.`), d.wsg.p>=1?'ev':'bad');
   const labResIdx = STRAT.findIndex(l=>l.role==='reservoir');
   const labMissed = !isFrac && G.labPick!=null && G.labPick!==labResIdx;
   if(labMissed && !isFrac) geoOk = false;
@@ -4957,8 +5033,9 @@ function resolveDrillingCore(d){
   const trueDepth = isFrac ? (b.srcTopDepth || b.topOfReservoir) : (G.labPick!=null && b.horizons[G.labPick]) ? b.horizons[G.labPick].top : b.topOfReservoir;
   const techRel = eqReliability(eq, d.prog ? trueDepth*(1 + PROG_LOAD*d.prog.shoes.length) : trueDepth), techRoll = rd() < techRel;
   const settleDelta = (trueDepth - d.depth) * eq.costM * me.costMult * siteCost(b, d.cf ?? 1);
+  const fs = d.farm ? d.farm.share : 0;   // V5.154 : le partenaire supporte sa part des écarts de coût
   if(Math.abs(settleDelta) > 1000){
-    G.budget -= settleDelta; d.cost += settleDelta;
+    G.budget -= settleDelta*(1-fs); d.cost += settleDelta;
     addLog(settleDelta>0
       ? TR(`💸 Dépassement de forage bloc (${b.x},${b.y}) : réservoir à ${Math.round(trueDepth)} m au lieu de ${Math.round(d.depth)} m estimés, +${formatM(settleDelta)}.`,`💸 Drilling overrun block (${b.x},${b.y}): reservoir at ${Math.round(trueDepth)} m instead of the estimated ${Math.round(d.depth)} m, +${formatM(settleDelta)}.`)
       : TR(`💰 Économie de forage bloc (${b.x},${b.y}) : réservoir à ${Math.round(trueDepth)} m au lieu de ${Math.round(d.depth)} m estimés, ${formatM(-settleDelta)} récupérés.`,`💰 Drilling saving block (${b.x},${b.y}): reservoir at ${Math.round(trueDepth)} m instead of the estimated ${Math.round(d.depth)} m, ${formatM(-settleDelta)} recovered.`), settleDelta>0?'bad':'good');
@@ -4966,8 +5043,9 @@ function resolveDrillingCore(d){
   const tooDeep = trueDepth > eq.maxDepth;
   if(tooDeep) addLog(TR(`⚠ Matériel insuffisant : le réservoir est à ${Math.round(trueDepth)} m, au-delà de la limite de ${eq.maxDepth} m du matériel choisi.`,`⚠ Insufficient equipment: the reservoir is at ${Math.round(trueDepth)} m, beyond the ${eq.maxDepth} m limit of the chosen equipment.`), 'bad');
   let progRes = null;
-  if(d.prog){ progRes = progEvaluate(b, d.prog, trueDepth, d.cost, SR('prog', `${d.blockId}|${d.method}`)); G.budget -= progRes.extra; d.cost += progRes.extra; progRes.inc.forEach(x=>addLog('⚠ '+x.text+(x.cost>0?` (-${formatM(x.cost)})`:''), x.type==='blowout'||x.type==='lostwell'||(x.type==='stuck'&&progRes.lost)?'bad':'ev')); b.progInc = progRes.inc; b.progLost = progRes.lost; }
+  if(d.prog){ progRes = progEvaluate(b, d.prog, trueDepth, d.cost, SR('prog', `${d.blockId}|${d.method}`), d.wsg ? d.wsg.bo : 1); G.budget -= progRes.extra*(1-fs); d.cost += progRes.extra; progRes.inc.forEach(x=>addLog('⚠ '+x.text+(x.cost>0?` (-${formatM(x.cost)})`:''), x.type==='blowout'||x.type==='lostwell'||(x.type==='stuck'&&progRes.lost)?'bad':'ev')); b.progInc = progRes.inc; b.progLost = progRes.lost; }
   const techOk = techRoll && !tooDeep && !(progRes && progRes.lost);
+  if(fs){ d.grossCost = d.cost; d.cost = d.cost*(1-fs); }   // coût propre (hors part du partenaire) pour les bilans
   // Facteur du système pétrolier le plus limitant sur CE bloc (vraie
   // géologie), pour pouvoir expliquer après coup pourquoi ça a marché ou non.
   const factors = {piège:b.trapFactor, réservoir:b.resFactor, couverture:b.sealFactor, charge:b.srcFactor};
@@ -4980,7 +5058,7 @@ function resolveDrillingCore(d){
     if(azf.why) addLog(TR(`🧭 Drain foré à l'azimut ${d.az}° : production ×${azf.f.toFixed(2)} (${azf.why}).`,`🧭 Lateral drilled at azimuth ${d.az}°: production ×${azf.f.toFixed(2)} (${azf.why}).`), azf.f>=1?'ev':'bad');
     const initProd = azf.f * (isFrac ? fracProdOf(sh.q, sh.thick, d.lat||2000, b) * fz : (b.trueQuality/100) * (res?.thicknessLocal||20) * PROD_BASE * me.prodMult * prodSite(b) * (b.res ? RESOURCES[b.res].prodMult : 1));
     if(isFrac) b.fracInfo = { ...sh, lat:d.lat||2000, ip:initProd };
-    const well = {blockId:d.blockId, method:d.method, equip:d.equip, cost:d.cost,
+    const well = {blockId:d.blockId, method:d.method, equip:d.equip, cost:d.cost, wi:1-fs,
                   studyLevelAtDrill:b.studyLevel, limitingFactor, factors, month:G.month,
                   production:initProd, comps:[isFrac ? {q0:initProd, t0:0, dc:SHALE_DECL} : b.res ? {q0:initProd, t0:0, dc:RESOURCES[b.res].decl} : {q0:initProd, t0:0}], wp: G.advOn ? waterParams(b, isFrac) : null, fp: G.advOn ? fluidParams(b, isFrac) : null, rd: null, cum:0, monthsActive:0, status:'producing',
                   isGas:b.isGas, offshore:b.isOffshore, eorActive:false, eorMonthsLeft:0};
@@ -5011,6 +5089,7 @@ function resolveDrillingCore(d){
     addLog(TR(`✗ Forage infructueux : bloc (${b.x},${b.y}), ${why}.`,`✗ Unsuccessful drilling: block (${b.x},${b.y}), ${why}.`),'bad');
   }
   refreshNeighbors(b);
+  teamVoice('drill', { b, geoOk, techOk, limiting:limitingFactor, tooDeep, isFrac });
   if(b.well && !isFrac) addLog(TR('🧭 Découverte : les blocs voisins (à moins de 3 cases) deviennent plus prometteurs.','🧭 Discovery: neighbouring blocks (within 3 cells) become more promising.'), 'ev');
   else if(!isFrac && b.dryHoleInfo && !b.dryHoleInfo.techFail && !b.wrongTarget) addLog(TR('Les blocs voisins sont un peu moins prometteurs.','Neighbouring blocks are slightly less promising.'), 'ev');
   const calibHtml = isFrac ? '' : (d.est ? applyCalibration(d.est, geoOk, prodOut, b) : '') + labResultHtml(b, labMissed, labResIdx);
@@ -5978,7 +6057,7 @@ function monthTick(){
     // Blowout : puits à l'arrêt pendant blowoutMonthsLeft mois (pas de
     // revenu, coûts fixes maintenus, pas de déclin), puis remise en service.
     if(w.status==='blowout'){
-      opex += wellEconomics(w).fixedOp;
+      opex += wellEconomics(w).fixedOp*(w.wi ?? 1);
       w.blowoutMonthsLeft--;
       if(w.blowoutMonthsLeft<=0){
         w.status = 'producing';
@@ -6001,16 +6080,16 @@ function monthTick(){
     if(w.method!=='frac'){ const bl = blocks[w.blockId], Rg = vipReservesGame(bl); if(Rg!==null){ const rem = Math.max(0, Rg - (bl.cumProd||0)); if(w.production > rem) w.production = rem; if(rem - w.production < 5) capHit = true; } }
     const econ = wellEconomics(w);
     if(strikeActive || (stormActive && w.offshore)){
-      opex += econ.fixedOp; // production arrêtée (grève, ou tempête pour les puits en mer) : seuls les coûts fixes courent
+      opex += econ.fixedOp*(w.wi ?? 1); // production arrêtée (grève, ou tempête pour les puits en mer) : seuls les coûts fixes courent
     } else {
       if(G.financeMode && G.sellMode==='stock'){
-        const add = Math.min(G.stockMax - G.stock, econ.prodEffective); G.stockPf = ((G.stockPf ?? 1)*G.stock + econ.pf*add)/Math.max(1e-9, G.stock + add);
-        G.stock = Math.min(G.stockMax, G.stock + econ.prodEffective);
-        revenue += econ.gasRev * taxMult;
+        const wi = w.wi ?? 1, add = Math.min(G.stockMax - G.stock, econ.prodEffective*wi); G.stockPf = ((G.stockPf ?? 1)*G.stock + econ.pf*add)/Math.max(1e-9, G.stock + add);
+        G.stock = Math.min(G.stockMax, G.stock + econ.prodEffective*wi);
+        revenue += econ.gasRev * taxMult * wi;
       } else {
-        revenue += econ.revenue * taxMult;
+        revenue += econ.revenue * taxMult * (w.wi ?? 1);
       }
-      opex += econ.opex;
+      opex += econ.opex * (w.wi ?? 1);
       if(w.method!=='frac' && vipReservesGame(blocks[w.blockId])!==null){ const bl = blocks[w.blockId]; bl.cumProd = (bl.cumProd||0) + w.production; }
       if(econ.waterBbl>0){ waterAll += econ.waterBbl; if(!w.offshore) waterOn += econ.waterBbl; }
       if(G.advOn){ const os = G.ops || (G.ops = { water:0, transport:0, flare:0, gasRev:0, hold:0 }); os.water += econ.waterCost||0; os.transport += econ.transport||0; os.flare += econ.fluidCost||0; os.gasRev += econ.gasRev||0; }
@@ -6115,10 +6194,12 @@ function triggerAccident(w, type){
     w.status = 'blowout';
     w.blowoutMonthsLeft = 2 + Math.floor(ra()*3);
     addLog(TR(`💥 BLOWOUT : puits (${b.x},${b.y}) ! Fermeture ${w.blowoutMonthsLeft} mois. Amende env. : ${formatM(fine)}.`,`💥 BLOWOUT: well (${b.x},${b.y})! Shut in for ${w.blowoutMonthsLeft} months. Fine approx.: ${formatM(fine)}.`), 'bad');
+    teamVoice('event', { type:'blowout', b, months:w.blowoutMonthsLeft, fine });
     showGameAlert('💥', TR('ÉRUPTION INCONTRÔLÉE','UNCONTROLLED BLOWOUT'), `${TR(`${TR(`Puits (`,`Well (`)}`,`Well (`)}${b.x},${b.y}${TR(`${TR(`) : fermé `,`): shut in for `)}`,`): shut in for `)}${w.blowoutMonthsLeft}${TR(`${TR(` mois, sans production. Amende : `,` months, no production. Fine: `)}`,` months, no production. Fine: `)}<b>${formatM(fine)}</b>${TR(`${TR(`. Les coûts fixes continuent.`,`. Fixed costs continue.`)}`,`. Fixed costs continue.`)}`);
   } else if(type==='greve'){
     G.strikeMonthsLeft = 2;
     addLog(TR(`🪧 Grève : production arrêtée 2 mois. Les coûts fixes continuent.`,`🪧 Strike: production stopped for 2 months. Fixed costs continue.`), 'bad');
+    teamVoice('event', { type:'strike' });
     showGameAlert('🪧', TR('GRÈVE','STRIKE'), TR(`La production de tous les puits est arrêtée pendant 2 mois. Les coûts fixes continuent d'être payés.`,`Production from all wells is stopped for 2 months. Fixed costs are still paid.`));
   } else {
     const fine = 50000 + ra()*200000;
@@ -6333,7 +6414,7 @@ function renderFinancePanel(){
       const econ = wellEconomics(w);
       html += `<div style="border:1px solid var(--line);background:var(--panel);padding:8px 10px;margin-bottom:6px;font-size:12.5px;">
         <div style="display:flex;justify-content:space-between;align-items:center;">
-          <b>${TR(`${TR(`Bloc (`,`Block (`)}`,`Block (`)}${b.x},${b.y})${b.isOffshore?' 🌊':''}</b>
+          <b>${TR(`${TR(`Bloc (`,`Block (`)}`,`Block (`)}${b.x},${b.y})${b.isOffshore?' 🌊':''}</b> <span style="color:var(--muted);">${fieldNameOf(b)}</span>
           <button class="cg-close" style="padding:2px 8px;" onclick="confirmCloseWell(${b.id})">${TR(`${TR(`🔧 Fermer`,`🔧 Close`)}`,`🔧 Close`)}</button>
         </div>
         <div style="color:var(--muted);margin-top:3px;">
@@ -6343,7 +6424,7 @@ function renderFinancePanel(){
         `)}</div>
         <div style="margin-top:2px;">${TR(`
           Net/mois : `,`
-          Net/month: `)}<span style="color:${econ.net>=0?'var(--green)':'var(--red)'};font-weight:bold;">${formatM(econ.net)}</span>
+          Net/month: `)}<span style="color:${econ.net>=0?'var(--green)':'var(--red)'};font-weight:bold;">${formatM(econ.net*(w.wi ?? 1))}</span>
         </div>
       </div>`;
     });
@@ -6563,8 +6644,8 @@ function stepPrice(){
     else if(ev.kind==='shock'){ shock += ev.size; if(Math.abs(ev.size)>10) addLog(TR(`⚠ Choc de marché : cours ${ev.size>0?'en hausse':'en baisse'} brutale.`,`⚠ Market shock: sudden ${ev.size>0?'rise':'drop'} in price.`),'ev'); }
     else if(ev.kind==='embargo'){ shock += ev.size; G.priceTrendTarget = 0.08; addLog(TR('🛢 Embargo : le brut s\'envole, la tendance reste haussière plusieurs mois.','🛢 Embargo: crude soars, the trend stays upward for several months.'),'ev'); }
     else if(ev.kind==='recession'){ shock -= ev.size; G.priceTrendTarget = -0.08; addLog(TR('📉 Récession : la demande s\'effondre, le brut plonge et la tendance reste baissière plusieurs mois.','📉 Recession: demand collapses, crude plunges and the trend stays downward for several months.'),'ev'); }
-    else if(ev.kind==='storm'){ G.stormMonthsLeft = ev.dur; addLog(TR(`🌀 Tempête : les plateformes en mer s'arrêtent ${ev.dur} mois (charges fixes maintenues).`,`🌀 Storm: offshore platforms shut down for ${ev.dur} months (fixed costs continue).`),'bad'); }
-    else if(ev.kind==='tax'){ G.taxMonthsLeft = ev.dur; addLog(TR(`🏛 Taxe exceptionnelle sur la production : revenus réduits de ${Math.round(TAX_RATE*100)} % pendant ${ev.dur} mois.`,`🏛 Extraordinary tax on production: revenue cut by ${Math.round(TAX_RATE*100)} % for ${ev.dur} months.`),'bad'); }
+    else if(ev.kind==='storm'){ G.stormMonthsLeft = ev.dur; addLog(TR(`🌀 Tempête : les plateformes en mer s'arrêtent ${ev.dur} mois (charges fixes maintenues).`,`🌀 Storm: offshore platforms shut down for ${ev.dur} months (fixed costs continue).`),'bad'); teamVoice('event', { type:'storm', dur:ev.dur }); }
+    else if(ev.kind==='tax'){ G.taxMonthsLeft = ev.dur; addLog(TR(`🏛 Taxe exceptionnelle sur la production : revenus réduits de ${Math.round(TAX_RATE*100)} % pendant ${ev.dur} mois.`,`🏛 Extraordinary tax on production: revenue cut by ${Math.round(TAX_RATE*100)} % for ${ev.dur} months.`),'bad'); teamVoice('event', { type:'tax', dur:ev.dur }); }
     return false;
   });
   G.priceTrend = (G.priceTrend||0)*.9 + G.priceTrendTarget*.1;
@@ -6615,6 +6696,43 @@ function recapMarketCalibHtml(){
   }
   return parts.length ? `<div style="grid-column:1/-1;font-size:12.5px;line-height:1.55;">${parts.join('<br><br>')}</div>` : '';
 }
+// V5.142 : LA CHRONIQUE DE LA CAMPAGNE. Le bilan de fin de partie commence par un court récit construit à partir de ce qui s'est réellement passé : durée, première découverte, meilleur puits, pari le plus risqué, facteur qui a le plus coûté, point bas du budget. Pas de phrase décorative sans donnée derrière.
+function campaignStory(reason){
+  const yrs = (G.month/12).toFixed(1), basin = BASIN_NAMES[G.basinType] || G.basinType;
+  const dry = blocks.filter(b=>b.dryHole && b.dryHoleInfo && b.dryHoleInfo.method!=='strati'), prod = G.wells.map(w=>({w, b:blocks[w.blockId]})).filter(x=>x.b);
+  const geoDry = dry.filter(b=>!b.dryHoleInfo.techFail && !b.wrongTarget);
+  const cntF = {}; geoDry.forEach(b=>{ const f = b.dryHoleInfo.limitingFactor; if(FACTOR_LABEL[f]) cntF[f] = (cntF[f]||0)+1; }); const topF = Object.entries(cntF).sort((u,v)=>v[1]-u[1])[0];
+  const unitOf = b => b.isGas ? 'Mcf' : TR('barils','barrels');
+  const P = [];
+  const verdict = { win:TR('Vous avez atteint l\'objectif.','You reached the goal.'), bankrupt:TR('La campagne s\'est arrêtée faute de budget.','The campaign ended for lack of budget.'), time:TR('Le temps imparti est écoulé.','Time ran out.'), quit:TR('Vous avez quitté en cours de route.','You left along the way.') }[reason] || '';
+  P.push(TR(`Campagne de ${yrs.replace('.',DEC)} ans, ${basin}. ${prod.length+dry.length===0 ? 'Aucun puits foré : la campagne est restée sur le papier.' : `${prod.length+dry.length} puits : ${prod.length} productif${prod.length>1?'s':''}, ${dry.length} sec${dry.length>1?'s':''}.`} ${verdict}`,
+            `${yrs}-year campaign, ${basin}. ${prod.length+dry.length===0 ? 'No well drilled: the campaign stayed on paper.' : `${prod.length+dry.length} wells: ${prod.length} productive, ${dry.length} dry.`} ${verdict}`));
+  const first = blocks.find(b=>b.firstDiscovery && b.well), best = prod.slice().sort((u,v)=>(v.w.production||0)-(u.w.production||0))[0];
+  if(first){
+    const fw = first.well, same = best && best.b.id===first.id;
+    P.push(TR(`Votre première découverte, le champ ${fieldNameOf(first)} (${first.x}, ${first.y}), est tombée au mois ${fw.month ?? '?'}${same ? ' ; c\'est aussi votre meilleur puits, ' + Math.round(fw.production).toLocaleString() + ' ' + unitOf(first) + ' par mois au départ.' : '.'}${!same && best ? ` Votre meilleur puits est ${fieldNameOf(best.b)} (${best.b.x}, ${best.b.y}) : ${Math.round(best.w.production).toLocaleString()} ${unitOf(best.b)} par mois au départ.` : ''}`,
+              `Your first discovery, the ${fieldNameOf(first)} field (${first.x}, ${first.y}), came in month ${fw.month ?? '?'}${same ? '; it is also your best well, ' + Math.round(fw.production).toLocaleString() + ' ' + unitOf(first) + ' a month at start.' : '.'}${!same && best ? ` Your best well is ${fieldNameOf(best.b)} (${best.b.x}, ${best.b.y}): ${Math.round(best.w.production).toLocaleString()} ${unitOf(best.b)} a month at start.` : ''}`));
+  }
+  if(geoDry.length){
+    const risky = geoDry.filter(b=>b.estimate && b.estimate.prob!==undefined).sort((u,v)=>u.estimate.prob-v.estimate.prob)[0], costly = geoDry.slice().sort((u,v)=>(v.dryHoleInfo.cost||0)-(u.dryHoleInfo.cost||0))[0];
+    const top = topF;
+    if(costly) P.push(TR(`Le puits sec le plus cher : (${costly.x}, ${costly.y}), ${formatM(costly.dryHoleInfo.cost||0)}.${risky && risky.id!==costly.id ? ` Le pari le plus risqué sur le papier : (${risky.x}, ${risky.y}), lu à ${Math.round(risky.estimate.prob*100)} %.` : risky ? ` Il était lu à ${Math.round(risky.estimate.prob*100)} % : le risque était connu.` : ''}`,
+                          `The most expensive dry hole: (${costly.x}, ${costly.y}), ${formatM(costly.dryHoleInfo.cost||0)}.${risky && risky.id!==costly.id ? ` The riskiest bet on paper: (${risky.x}, ${risky.y}), read at ${Math.round(risky.estimate.prob*100)}%.` : risky ? ` It was read at ${Math.round(risky.estimate.prob*100)}%: the risk was known.` : ''}`));
+    if(top && geoDry.length>=2) P.push(TR(`Ce qui vous a le plus coûté : « ${FACTOR_LABEL[top[0]].toLowerCase()} » (${top[1]} puits sur ${geoDry.length} secs pour des raisons géologiques).`, `What cost you the most: “${FACTOR_LABEL[top[0]].toLowerCase()}” (${top[1]} of ${geoDry.length} geologically dry wells).`));
+  }
+  const hist = (G.history||[]).filter(h=>h.budget!==undefined); if(hist.length>3){ const low = hist.reduce((m,h)=>h.budget<m.budget?h:m, hist[0]); if(MODES[G.mode].budget && low.budget < 0.3*MODES[G.mode].budget) P.push(TR(`Le point bas du budget : ${formatM(low.budget)} au mois ${low.month}.`, `The budget low point: ${formatM(low.budget)} in month ${low.month}.`)); }
+  // une phrase de clôture dite par l'équipe, choisie d'après ce qui s'est passé (jamais décorative)
+  const close = reason==='bankrupt' ? ['fin', `Nous n'avons pas manqué de géologie, nous avons manqué de marge. La prochaine fois, je garderais de quoi forer deux puits de plus.`, `We did not lack geology, we lacked margin. Next time I would keep enough to drill two more wells.`]
+    : prod.length && !dry.length ? ['rig', `Chaque puits foré a produit. Je n'ai pas souvent vu ça.`, `Every well we drilled produced. I have not often seen that.`]
+    : prod.length ? ['geo', `${prod.length} sur ${prod.length+dry.length} : ${topF ? `les échecs viennent surtout de « ${FACTOR_LABEL[topF[0]].toLowerCase()} » : c'est là qu'il faut regarder la prochaine fois.` : 'regardez pourquoi les autres ont échoué avant la prochaine campagne.'}`, `${prod.length} out of ${prod.length+dry.length}: ${topF ? `the failures come mostly from “${FACTOR_LABEL[topF[0]].toLowerCase()}”: that is where to look next time.` : 'look at why the others failed before the next campaign.'}`]
+    : dry.length ? ['geo', `Aucune découverte. Ça ne dit pas que le bassin est vide : ça dit que nous n'avons pas encore trouvé la bonne combinaison de piège, de réservoir et de charge.`, `No discovery. That does not mean the basin is empty: it means we have not yet found the right mix of trap, reservoir and charge.`]
+    : ['geo', `Il faut forer pour savoir. Les études réduisent le risque, elles ne le suppriment pas.`, `You have to drill to know. Studies reduce risk, they do not remove it.`];
+  const t = TEAM[close[0]];
+  return `<div style="grid-column:1/-1;font-size:13.5px;line-height:1.6;text-align:justify;hyphens:auto;border-left:3px solid var(--amber);padding-left:12px;margin-bottom:6px;">`
+    + `<div style="color:var(--amber);font-size:12.5px;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;">${TR('Chronique de la campagne','Campaign chronicle')}</div>`
+    + P.map(x=>`<p style="margin:0 0 6px;">${x}</p>`).join('')
+    + `<p style="margin:6px 0 0;"><b style="color:${t.c}">${t.n}</b> <span style="color:var(--muted)">${t.r}</span> ${TR('«\u00a0'+close[1]+'\u00a0»','“'+close[2]+'”')}</p></div>`;
+}
 function showEnd(reason){
   setSpeed(0);
   try { deleteAutoSave(); } catch(e){}  // une partie terminée ne se reprend pas
@@ -6644,6 +6762,7 @@ function showEnd(reason){
     <div><span class="end-lbl">${TR(`Revenus cumulés`,`Cumulative revenue`)}</span><br><strong>${formatM(totalProd)}</strong></div>
   `;
   { const extra = recapMarketCalibHtml(); if(extra) document.getElementById('endStats').insertAdjacentHTML('beforeend', extra); }
+  try{ if(!G.simple && !MODES[G.mode].tpMode) document.getElementById('endStats').insertAdjacentHTML('afterbegin', campaignStory(reason)); }catch(e){}
   if(G.simple){
     document.getElementById('endStats').insertAdjacentHTML('beforeend', `<div style="grid-column:1/-1;font-size:12.5px;line-height:1.55;"><b>${TR(`🌱 Découverte terminée.`,`🌱 Discovery completed.`)}</b>${TR(` Vous avez fait la boucle complète : étudier, estimer, forer, apprendre du résultat. Le niveau `,` You have gone through the full loop: study, estimate, drill, learn from the result. The `)}<b>Junior</b>${TR(` ajoute une carte plus grande, la finance (emprunts, couverture, accidents), un marché qui bouge et un informateur.`,` level adds a bigger map, finance (loans, hedging, accidents), a moving market and an informant.`)}<br><button class="adv-reset" id="endJuniorBtn" style="margin-top:6px;">${TR(`Passer à Junior`,`Move up to Junior`)}</button></div>`);
     document.getElementById('endJuniorBtn')?.addEventListener('click', ()=>{ document.getElementById('endScreen').style.display='none'; document.getElementById('menu').classList.remove('hidden'); document.querySelector('.mode-card[data-mode="junior"]')?.click(); if(typeof quickRefresh==='function') quickRefresh(); });
@@ -6922,7 +7041,7 @@ function playNextDrillReveal(){
     const success = geoOk && techOk;
     drillAnimState(success ? 'ok' : 'dry');
     icon.textContent = success ? '⛽' : '✗';
-    title.textContent = success ? TR('PUITS PRODUCTIF !','PRODUCTIVE WELL!') : TR('PUITS SEC','DRY HOLE');
+    title.textContent = success ? (b.firstDiscovery ? TR(`DÉCOUVERTE · ${fieldNameOf(b)}`,`DISCOVERY · ${fieldNameOf(b)}`) : TR(`PUITS PRODUCTIF · ${fieldNameOf(b)}`,`PRODUCTIVE WELL · ${fieldNameOf(b)}`)) : TR('PUITS SEC','DRY HOLE');
     title.style.color = success ? 'var(--green)' : 'var(--red)';
     if(success){
       const w = b.well;
@@ -6930,7 +7049,8 @@ function playNextDrillReveal(){
       const factorEntries = Object.entries(w.factors).sort((a,z)=>z[1]-a[1]);
       const [bestName] = factorEntries[0];
       detail.innerHTML = `${TR(`Le facteur le plus solide sur ce bloc : `,`The strongest factor on this block: `)}<b>${FACTOR_LABEL[bestName]}</b>
-        (${(factorEntries[0][1]*100).toFixed(0)}%) : ${FACTOR_EXPLAIN_GOOD[bestName]}.`;
+        (${(factorEntries[0][1]*100).toFixed(0)}%) : ${FACTOR_EXPLAIN_GOOD[bestName]}.`
+        + discoveryLines(b).map(([k,fr,en])=>`<div class="dr-voice"><b style="color:${TEAM[k].c}">${TEAM[k].n}</b> <span style="color:var(--muted)">${TEAM[k].r}</span> ${TR('«\u00a0'+fr+'\u00a0»','“'+en+'”')}</div>`).join('');
     } else if(!techOk){
       sub.textContent = TR('Échec technique du matériel','Equipment technical failure');
       detail.innerHTML = TR(`La géologie n'était pas forcément en cause ici : c'est la fiabilité de l'équipement qui a joué.
@@ -7900,6 +8020,51 @@ function nextStepsHtml(){
     + steps.map((x,i)=>`<div style="display:flex;gap:8px;align-items:flex-start;margin:6px 0;opacity:${x.ok?0.55:1};"><span style="min-width:20px;text-align:center;font-weight:700;color:${x.ok?'var(--green)':(i===cur?'var(--amber)':'var(--muted)')};">${x.ok?'✓':(i+1)}</span><div style="flex:1;"><div style="color:var(--text);${i===cur?'font-weight:600;':''}">${x.t}</div><div style="color:var(--muted);font-size:12.5px;text-align:justify;hyphens:auto;">${x.d}</div>${i===cur && x.btn ? `<div style="margin-top:4px;">${x.btn}</div>` : ''}</div></div>`).join('')
     + `</div>`;
 }
+// V5.152 : carte géologique régionale qualitative. Le territoire est découpé en 3×3 régions (2×2 si la carte est petite). Pour chaque région : la maturité dominante de la roche mère et une tendance d'épaisseur du réservoir en trois classes (relative à la carte). Aucun chiffre par bloc. Les tendances sont bruitées (un tirage sur cinq glisse d'une classe), donc à confirmer par la sismique et le forage.
+const REGMAP_COST = 30e3;
+function regMapBuild(){
+  const g = G.gridSize, n = g >= 9 ? 3 : 2, cells = [], r = SR('regmap','noise');
+  const resTh = b => b.horizons.reduce((s,h)=>s + (h.role==='reservoir' ? (h.thicknessLocal ?? h.thickness ?? 0) : 0), 0);
+  for(let j=0;j<n;j++) for(let i=0;i<n;i++){
+    const bs = blocks.filter(b=>Math.min(n-1,Math.floor(b.x*n/g))===i && Math.min(n-1,Math.floor(b.y*n/g))===j);
+    if(!bs.length){ cells.push(null); continue; }
+    const cnt = {}; bs.forEach(b=>{ cnt[b.maturityClass] = (cnt[b.maturityClass]||0)+1; });
+    const mat = Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0], share = cnt[mat]/bs.length;
+    cells.push({ i, j, n:bs.length, mat, mixed: share < 0.6, th: bs.reduce((s,b)=>s+resTh(b),0)/bs.length, off: bs.filter(b=>b.isOffshore).length > bs.length/2 });
+  }
+  const ths = cells.filter(Boolean).map(c=>c.th).sort((a,b)=>a-b), q1 = ths[Math.floor((ths.length-1)/3)], q2 = ths[Math.floor((ths.length-1)*2/3)];
+  cells.forEach(c=>{ if(!c) return; let k = c.th <= q1 ? 0 : (c.th <= q2 ? 1 : 2); const u = r(); if(u < 0.1) k = Math.max(0, k-1); else if(u > 0.9) k = Math.min(2, k+1); c.thk = k; delete c.th; });
+  return { n, cells, month:G.month };
+}
+function regMapBuy(){
+  if(G.regMap) return;
+  const cost = G.mode==='sandbox' ? 0 : REGMAP_COST*(G.offshore ? 1.8 : 1);
+  if(G.budget < cost){ addLog(TR(`Budget insuffisant pour la carte géologique régionale (${formatM(cost)}).`,`Insufficient budget for the regional geological map (${formatM(cost)}).`),'bad'); return; }
+  G.budget -= cost; G.regMap = regMapBuild();
+  addLog(TR(`🗺 Carte géologique régionale : tendances de maturité et d'épaisseur par région. ${formatM(cost)}`,`🗺 Regional geological map: maturity and thickness trends per region. ${formatM(cost)}`));
+  updateHud(); if(selectedBlock!==null){ renderStudiesPanel(blocks[selectedBlock]); }
+}
+function regMapCardHtml(){
+  const done = !!G.regMap, cost = G.mode==='sandbox' ? 0 : REGMAP_COST*(G.offshore ? 1.8 : 1);
+  const MAT = { 'Immature':{c:'var(--blue)', t:TR('Immature','Immature'), s:TR('Immature','Immature')}, 'Fenêtre à huile':{c:'var(--green)', t:TR('Fenêtre à huile','Oil window'), s:TR('Huile','Oil')}, 'Surmature (gaz)':{c:'var(--red)', t:TR('Gaz / surmature','Gas / overmature'), s:TR('Gaz','Gas')} };
+  const THK = [TR('réservoir mince','thin reservoir'), TR('réservoir moyen','medium reservoir'), TR('réservoir épais','thick reservoir')];
+  let body = '';
+  if(done){
+    const m = G.regMap, S = 188, cw = S/m.n;
+    let svg = `<svg viewBox="0 0 ${S} ${S}" width="${S}" height="${S}" style="max-width:100%;display:block;margin:6px 0;border:1px solid var(--line);">`;
+    m.cells.forEach(c=>{ if(!c) return; const x = c.i*cw, y = c.j*cw, mi = MAT[c.mat] || {c:'var(--muted)', t:c.mat};
+      svg += `<g><title>${mi.t}${c.mixed ? TR(' (mélange)',' (mixed)') : ''}, ${THK[c.thk]}</title><rect x="${x+1}" y="${y+1}" width="${cw-2}" height="${cw-2}" fill="${mi.c}" fill-opacity="${c.mixed?0.12:0.22}" stroke="${mi.c}" stroke-width="1" ${c.mixed?'stroke-dasharray="4 3"':''}/>`
+        + [0,1,2].map(k=>`<rect x="${x+cw*0.2}" y="${y+cw*0.78-k*cw*0.17}" width="${cw*0.6}" height="${cw*0.1}" fill="${k<=c.thk?'var(--ink)':'none'}" stroke="var(--ink)" stroke-width="0.6" opacity="${k<=c.thk?0.75:0.35}"/>`).join('')
+        + `<text x="${x+cw/2}" y="${y+cw*0.3}" text-anchor="middle" font-size="11" fill="var(--text)">${mi.s || mi.t}</text></g>`; });
+    svg += '</svg>';
+    body = svg + `<div style="font-size:12.5px;color:var(--muted);">${TR('Couleur : maturité dominante de la roche mère (tirets : région mélangée). Barres : épaisseur du réservoir, de 1 (mince) à 3 (épais), relative à la carte. Tendances à ±1 classe : à confirmer par sismique et forage. Aucune valeur par bloc.','Colour: dominant source-rock maturity (dashed: mixed region). Bars: reservoir thickness, 1 (thin) to 3 (thick), relative to the map. Trends are ±1 class: confirm with seismic and drilling. No per-block values.')}</div>`;
+  } else {
+    body = `<button class="study-btn" onclick="regMapBuy()">${TR('Acheter la carte : ','Buy the map: ')}${G.mode==='sandbox'?TR('Gratuit','Free'):formatM(cost)}</button>`;
+  }
+  return `<div class="study-card"><div class="sc-name">${TR('Carte géologique régionale','Regional geological map')}${done?TR('<span class="done-badge">✓ Carte entière</span>','<span class="done-badge">✓ Whole map</span>'):''}</div>`
+    + `<div class="sc-desc">${TR('Synthèse de la littérature et des affleurements : où la roche mère est mature, où le réservoir est plus épais. Tendances par grandes régions, pas de chiffre par bloc.','Literature and outcrop synthesis: where the source rock is mature, where the reservoir is thicker. Trends by large regions, no per-block figures.')}</div>`
+    + `<div class="sc-meta"><span class="sc-cost">${G.mode==='sandbox'?TR('Gratuit','Free'):formatM(cost)}</span><span class="sc-reveal">${TR('Tendances par région','Trends per region')}</span></div>${body}</div>`;
+}
 function renderStudiesPanel(b){
   const el=document.getElementById('studiesContent');
   if(!b){el.innerHTML=`<div style="color:var(--muted);font-size:12.5px;padding:8px 8px 0;">${TR('Sélectionnez un bloc pour ses études.','Select a block for its studies.')}</div>`+nextStepsHtml();return;}
@@ -7909,6 +8074,12 @@ function renderStudiesPanel(b){
   html += dataStudyCardHtml(b);   // V5.75 : données des voisins
   // V5.105 : rejouer ce puits dans la console de forage (vraie colonne du bloc, sans effet sur la partie)
   if(!G.simple && (b.well || b.dryHole || b.strati) && window.__rig) html += `<div class="study-card"><div class="sc-name">${TR('🏗 Console de forage','🏗 Drilling console')}</div><div class="sc-desc">${TR(`Rejouez ce puits dans la console avec la vraie colonne du bloc. Sans effet sur votre partie : le résultat du puits est déjà décidé.`,`Replay this well in the console with the block's real column. No effect on your game: the well's outcome is already decided.`)}</div><button class="study-btn study-btn-compact" onclick="if(!window.__rig.openBlock(${b.id})) toast(TR('Pas de scénario jouable pour ce bloc.','No playable scenario for this block.'))">${TR('Rejouer en console','Replay in the console')}</button></div>`;
+
+  html += farmCardHtml(b);   // V5.154
+
+  // V5.153 : suivre le forage en cours comme géologue de sonde (le score règle chances et risque d'éruption de ce puits)
+  { const dr = G.drilling.find(x=>x.blockId===b.id && !x.deepen && !x.devwell && !x.sidetrack && x.method!=='strati' && x.method!=='frac');
+    if(dr && !G.simple && window.__wsg) html += `<div class="study-card"><div class="sc-name">${TR('🪨 Géologue de sonde','🪨 Wellsite geologist')}${dr.wsg ? TR('<span class="done-badge">✓ Suivi fait</span>','<span class="done-badge">✓ Followed</span>') : ''}</div><div class="sc-desc">${dr.wsg ? TR(`Suivi enregistré : chances ×${dr.wsg.p.toFixed(2).replace('.',',')}, risque d\'éruption ×${dr.wsg.bo.toFixed(1).replace('.',',')}.`,`Follow-up recorded: chances ×${dr.wsg.p.toFixed(2)}, blowout risk ×${dr.wsg.bo.toFixed(1)}.`) : TR('Suivez ce forage comme le géologue de chantier. Le jeu se met en pause pendant le suivi. Un suivi correct (70/100) laisse les chances inchangées, un bon suivi les relève jusqu\'à ×1,15, un mauvais les abaisse jusqu\'à ×0,6. Le puits du mini-jeu est un exercice, pas ce puits : réglage de jeu. Ne pas jouer laisse les chances inchangées.','Follow this well like the wellsite geologist. The game pauses during the follow-up. A correct follow-up (70/100) leaves chances unchanged, a good one raises them up to ×1.15, a poor one lowers them down to ×0.6. The mini-game well is an exercise, not this well: a game setting. Not playing leaves chances unchanged.')}</div>${dr.wsg ? '' : `<button class="study-btn study-btn-compact" onclick="__wsg.follow(${b.id})">${TR('🪨 Suivre ce forage','🪨 Follow this well')}</button>`}</div>`; }
 
   // GRAVIMÉTRIE RÉGIONALE
   const gravDone=blocks.some(bl=>bl.studies.some(s=>s.type==='gravity'));
@@ -7920,6 +8091,8 @@ function renderStudiesPanel(b){
     ${gravDone?TR('<div style="font-size:12.5px;color:var(--green);">Carte structurale approx. disponible pour tous les blocs.</div>','<div style="font-size:12.5px;color:var(--green);">Approximate structural map available for all blocks.</div>')
               :`<button class="study-btn" onclick="performStudy(null,'gravity')">${TR(`Lancer la campagne : `,`Launch the campaign: `)}${G.mode==='sandbox'?'Gratuit':formatM(gravCost)}</button>`}
   </div>`;
+
+  html += regMapCardHtml();   // V5.152
 
   // SISMIQUE 3D (indicateurs directs d'hydrocarbures) : la meilleure
   // information possible SANS forer. Remplace l'ancien "log de puits" qui
@@ -8000,9 +8173,11 @@ function renderStudiesPanel(b){
     html+=wellFluidRows(w);
     html+=wellWaterRows(w);
     html+=wellPressureRows(w);
-    html+=infoRow(TR('Revenu brut/mois','Gross revenue/month'),formatM(econ.revenue));
-    html+=infoRow(TR('Coûts d\'exploitation/mois','Operating costs/month'),formatM(econ.opex));
-    html+=`<div class="tr"><span class="tl">${TR(`${TR(`Net/mois`,`Net/month`)}`,`Net/month`)}</span><span style="color:${econ.net>=0?'var(--green)':'var(--red)'};font-weight:bold;">${formatM(econ.net)}</span></div>`;
+    const wiShow = w.wi ?? 1;
+    if(wiShow<1) html+=infoRow(TR('Part détenue (farm-out)','Interest held (farm-out)'),Math.round(wiShow*100)+' %');
+    html+=infoRow(TR('Revenu brut/mois','Gross revenue/month'),formatM(econ.revenue*wiShow));
+    html+=infoRow(TR('Coûts d\'exploitation/mois','Operating costs/month'),formatM(econ.opex*wiShow));
+    html+=`<div class="tr"><span class="tl">${TR(`${TR(`Net/mois`,`Net/month`)}`,`Net/month`)}</span><span style="color:${econ.net>=0?'var(--green)':'var(--red)'};font-weight:bold;">${formatM(econ.net*wiShow)}</span></div>`;
     if(w.res && w.purity!=null){   // V5.25 : la composition du gaz est mesurée en tête de puits ; c'est elle qui décide du revenu
       const be = econ.opex / Math.max(1, w.production*resUnitPx(G.price, 1)), pf = v => (v*100).toFixed(v<0.1?2:1).replace('.',DEC)+' %';
       html+=infoRow(w.res==='he' ? TR('Teneur en hélium du gaz','Helium content of the gas') : TR('Pureté en hydrogène du gaz','Hydrogen purity of the gas'), pf(w.purity));
@@ -8042,6 +8217,7 @@ function renderStudiesPanel(b){
 
   if(!G.simple && typeof z3dZones==='function'){ const zs = z3dZones();
     html += `<div class="ps-section" style="margin-top:12px;">${TR('Sismique 3D sur une zone','3D seismic over a zone')}</div><div class="study-card"><div class="sc-desc">${TR(`Choisissez un rectangle (6 × 6 blocs au plus) : carte structurale avec fermetures et modèle 3D interactif de la zone, sans 2D préalable. Prix fixe plus prix par bloc dégressif.`,`Pick a rectangle (6 × 6 blocks at most): structural map with closures and an interactive 3D model of the zone, with no prior 2D. Fixed price plus a degressive price per block.`)}</div><button class="study-btn study-btn-compact" onclick="setTool('zone')">${TR('📡 Tracer une zone 3D','📡 Draw a 3D zone')}</button>${zs.map((z,i)=>` <button class="study-btn study-btn-compact" onclick="z3dOpenZone(${i})">${TR('Ouvrir la zone','Open the zone')} (${z.x0},${z.y0}) ${z.w}×${z.h}</button>`).join('')}</div>`; }
+  html = html.replace(/<div style="font-size:12\.5px;color:var\(--red\);">(Nécessite[^<]*|Requires[^<]*)<\/div>/g, '<div class="sc-lock">🔒 $1</div>');   // V5.146 : études verrouillées en ligne compacte
   el.innerHTML=tipifyDescs(html);
 }
 
@@ -8060,7 +8236,8 @@ function updateDrillSummary(blockId){
   const lat = method==='frac' ? fracLat() : 0;
   const cost=depth*eq.costM*me.costMult*offMult + (method==='frac' ? fracCompletion(lat) : 0);
   const deepOk=depth<=eq.maxDepth;
-  const canAfford=G.budget>=cost||G.mode==='sandbox';
+  const fShare = (b.farm && farmEligible(b)) ? b.farm.share : 0, fPay = cost*fShare*FARM_PREMIUM;   // V5.154
+  const canAfford=G.budget+fPay>=cost||G.mode==='sandbox';
 
   if(!deepOk){
     summary.innerHTML=`<span class="ds-bad">${TR(`⚠ Profondeur `,`⚠ Depth `)}${Math.round(depth)}m > max ${eq.maxDepth}${TR(`m pour ce matériel.`,`m for this equipment.`)}</span>`;
@@ -8108,6 +8285,8 @@ function updateDrillSummary(blockId){
 
   summary.innerHTML=`
     <div class="tr"><span class="tl">${TR(`Coût forage estimé`,`Estimated drilling cost`)}</span><span>${G.mode==='sandbox'?'Gratuit':formatM(cost)}${b.isOffshore?' (offshore)':''}</span></div>
+    ${fShare ? `<div class="tr"><span class="tl">${TR('Après farm-out','After farm-out')} (${Math.round(fShare*100)} %)</span><span>${TR('votre coût net','your net cost')} ${formatM(cost-fPay)}, ${TR('part des revenus','revenue share')} ${Math.round((1-fShare)*100)} %</span></div>` : ''}
+    ${(G.simple||!rigWaitMax()) ? '' : `<div class="tr"><span class="tl">${TR('Appareils de forage','Drilling rigs')}</span><span style="color:var(--red);">${TR(`marché tendu : jusqu'à ${rigWaitMax()} mois d'attente`,`tight market: up to ${rigWaitMax()} months wait`)}</span></div>`}
     <div class="tr"><span class="tl">${TR(`Probabilité de succès`,`Probability of success`)}</span><span>${probKnown?`${(prob*100).toFixed(0)}% × ${(relHere*100).toFixed(0)}${TR(`% (fiabilité du matériel à `,`% (equipment reliability at `)}${Math.round(depth)}${TR(` m, soit `,` m, i.e. `)}${Math.round(depth/eq.maxDepth*100)}${TR(`% de sa limite)`,`% of its limit)`)}`:TR('Inconnue : réalisez une sismique 3D pour l\'estimer','Unknown: run a 3D seismic survey to estimate it')}</span></div>
     <div class="tr"><span class="tl">${TR(`Production si succès`,`Production if successful`)}</span><span>${(()=>{ const u=b.estimate.isGas?'Mcf':TR('barils','barrels'), pm=TR(`/mois`,`/month`), rg=G.simple?null:gsProdRange(b, estProd); return rg ? `~${Math.round(rg.p50)} ${u}${pm}<br><span style="font-size:12.5px;color:var(--muted);" title="${TR('Fourchette conditionnée par les blocs voisins mesurés (géostatistique)','Range conditioned on the measured neighbouring blocks (geostatistics)')}">P90 ${Math.round(rg.p90)} · P10 ${Math.round(rg.p10)}</span>` : `~${Math.round(estProd)} ${u}${pm}`; })()}</span></div>
     ${!G.advOn ? '' : (()=>{ const p=fluidPrior(b,false); return p.kind==='gas' ? `<div class="tr"><span class="tl">${TR('Fluide attendu','Expected fluid')}</span><span>${TR('gaz','gas')} · ${TR('condensat','condensate')} ~${Math.round(p.cgr)} bbl/MMcf</span></div>` : `<div class="tr"><span class="tl">${TR('Huile attendue','Expected oil')}</span><span>~${Math.round(p.api)} °API, ${TR('soufre','sulphur')} ~${p.sulfur.toFixed(1)} %, ${TR('prix','price')} ~${Math.round(fluidPf(p)*100)} %<br><span style="font-size:12.5px;color:var(--muted);">${p.informed ? TR(`d'après ${p.informed} puits voisin(s)`,`from ${p.informed} neighbouring well(s)`) : TR('a priori régional : un puits voisin le précise (les réservoirs froids donnent une huile lourde et soufrée)','regional prior: a neighbouring well pins it down (cold reservoirs give heavy sulphurous oil)')}</span></span></div>`; })()}
@@ -8431,6 +8610,7 @@ let SEC_SALT_CAP = [], SEC_STEMS = [], SEC_STEM_INS = 0, SEC_STEM_IS = -1, SEC_S
 let SEC_FAULT_Y0 = 0, SEC_FAULT_PH = 1; // V5.116 : haut et hauteur du cadre de la coupe (pour incliner le plan de faille)
 // V5.116 : abscisse du plan de faille à la profondeur y. Le plan penche vers le compartiment abaissé (faille normale) : sp = [x0, x1, sens], sens = +1 si le bloc de droite est le plus bas.
 function secFaultPlaneX(sp, y){ const dx = sp[1]-sp[0], t = Math.max(0, Math.min(1, (y-SEC_FAULT_Y0)/SEC_FAULT_PH)); return sp[0] + dx*(0.5 + (sp[2]||1)*0.3*(2*t-1)); }
+let SEC_LEG_OPEN = null;   // V5.146 : état de la légende repliable de la coupe (null : selon la largeur de l'écran)
 let SEC_FAULT_SPANS = [];   // V5.115 : intervalles (x de deux blocs voisins) où le test de faille est positif : le rejet y est tracé en marche
 function secSmoothPath(pts, faultPx){
   const n = pts.length; let d = '';
@@ -8646,6 +8826,142 @@ function secDrill(id, method){
   drillBlock(id, method, p.equip, b.playerEst);
   renderStudiesPanel(b); secActionsRender();
 }
+// ===== V5.145 : animation de formation du champ (rétrospective, sur la coupe, pour un bloc productif) =====
+// Cinq temps : dépôt, enfouissement (avec la température de la roche-mère), maturation, mise en place de la structure, migration et piégeage.
+// La scène est une fonction pure du temps (fmRender(t)) : on peut la rejouer, la suspendre, la parcourir au curseur. Données vraies (colonnes des blocs du profil) :
+// la rétrospective n'est proposée qu'après la découverte. Simplifications assumées : dépôt sans compaction, structure formée avant la charge (c'est la condition d'un piège), failles et sel non animés, âges non figurés.
+const FM = { open:false, t:0, playing:false, raf:0, last:0, d:null, speed:1 };
+const FM_PH = [4, 4, 3, 4, 7], FM_T = FM_PH.reduce((a,b)=>a+b, 0);
+function fmSmooth(u){ u = clamp(u, 0, 1); return u*u*(3-2*u); }
+function fmBuild(bid){
+  const b = blocks[bid]; if(!b || !b.well || G.sectionA===null || G.sectionB===null) return null;
+  const prof = getProfileBlocks(G.sectionA, G.sectionB); const ti = prof.findIndex(o=>o.b.id===b.id); if(ti<0) return null;
+  const ref = b.horizons, n = ref.length; if(n<3) return null;
+  const P = prof.map(o=>{ const byId = {}; o.b.horizons.forEach(h=>{ byId[h.id] = h; });
+    const tops = new Array(n), last = o.b.horizons[o.b.horizons.length-1]; let nextTop = last.base;
+    for(let k=n-1;k>=0;k--){ const h = byId[ref[k].id]; if(h) nextTop = h.top; tops[k] = nextTop; }
+    return { t:o.t, tops, base:last.base, base0:last.base*(1), b:o.b }; });
+  const mean = k => P.reduce((s,p)=>s+p.tops[k], 0)/P.length;
+  const flat = ref.map((_,k)=>mean(k)), baseFlat = P.reduce((s,p)=>s+p.base, 0)/P.length;
+  const zmax = Math.max(...P.map(p=>p.base))*1.04, ri = ref.findIndex(h=>h.role==='reservoir'), si = ref.findIndex(h=>h.role==='source');
+  let sealI = -1; for(let k=ri-1;k>=0;k--){ if(ref[k].role==='seal'){ sealI = k; break; } }
+  const grad = (b.tempAtRes-14)/Math.max(0.3, b.topOfReservoir/1000);
+  // failles franchies entre deux blocs voisins du profil (tracé vrai de la dernière carte, rejet de 40 m ou plus) : marche dans les couches et trait de faille. sg : pente du plan vers la droite (+1) ou la gauche (-1) en descendant ; normale vers le compartiment abaissé, inverse vers le relevé.
+  const F = []; for(let i=0;i<P.length-1;i++){ const a = P[i].b, c = P[i+1].b, mx = (a.x+c.x)/2, my = (a.y+c.y)/2; let best = null;
+    (LAST_FAULTS||[]).forEach(f=>{ const s1 = (a.x-f.px)*f.nx + (a.y-f.py)*f.ny, s2 = (c.x-f.px)*f.nx + (c.y-f.py)*f.ny; if(s1*s2 < 0){ const T = faultThrowAt(f, mx, my); if(T >= 40 && (!best || T > best.T)) best = { f, T }; } });
+    if(!best || Math.abs(P[i+1].tops[ri>=0?ri:0] - P[i].tops[ri>=0?ri:0]) < 25){ F.push(0); continue; } const downRight = P[i+1].tops[ri>=0?ri:0] > P[i].tops[ri>=0?ri:0]; F.push(((downRight ? 1 : -1) * (best.f.rev ? -1 : 1))); }
+  return { b, P, F, ref, n, flat, baseFlat, zmax, ri, si: si>=0 ? si : Math.min(n-1, ri+1), sealI, ti, grad, gas:!!b.isGas };
+}
+// profondeur du toit et épaisseur visible de chaque couche d'un profil à l'instant t (colonne i)
+function fmColumn(d, i, st){
+  const n = d.n, p = d.P[i], top = new Array(n), th = new Array(n);
+  for(let k=0;k<n;k++){ top[k] = d.flat[k] + st.def*(p.tops[k]-d.flat[k]); }
+  const base = d.baseFlat + st.def*(p.base-d.baseFlat);
+  for(let k=0;k<n;k++){ th[k] = (k<n-1 ? top[k+1] : base) - top[k]; }
+  const f = new Array(n); let up = 0; const vt = new Array(n);
+  for(let k=0;k<n;k++){ f[k] = clamp(st.dep - (n-1-k), 0, 1); }
+  for(let k=0;k<n;k++){ vt[k] = top[k] - up; up += (1-f[k])*th[k]; }
+  const vh = th.map((x,k)=>x*f[k]);
+  // V5.145 : surface d'érosion. Ce qui dépasse le niveau de la surface d'origine (moyenne du toit de la première couche) après la déformation est arasé : les couches sont tronquées net, les plus anciennes affleurent au sommet.
+  let er = 0; if(st.def>0){ const ze = d.flat[0]; er = Math.max(0, ze - vt[0]); if(er>0) for(let k=0;k<n;k++){ const t0 = vt[k], b0 = vt[k]+vh[k]; vt[k] = Math.max(t0, ze); vh[k] = Math.max(b0, ze) - vt[k]; } }
+  return { vt, vh, f, er };
+}
+function fmState(d, t){
+  const c = [0]; FM_PH.forEach(x=>c.push(c[c.length-1]+x)); const ph0 = c.findIndex((v,i)=>i<5 && t < c[i+1]), ph = ph0<0 ? 4 : ph0; const u = clamp((t-c[ph])/FM_PH[ph], 0, 1);
+  const n = d.n, P1 = n - d.si;   // couches posées quand la roche-mère est complète
+  let dep = 0, def = 0, mat = 0, mig = 0;
+  if(ph===0) dep = P1*fmSmooth(u); else dep = n; if(ph===1) dep = P1 + (n-P1)*fmSmooth(u);
+  if(ph>=2) mat = ph===2 ? fmSmooth(u) : 1; if(ph===3) def = fmSmooth(u); else if(ph>3) def = 1; if(ph===4) mig = u;
+  return { ph, u, dep, def, mat, mig };
+}
+function fmPoolGeom(d){
+  const T = d.P[d.ti], ri = d.ri, topT = T.tops[ri], thT = Math.max(1, T.tops[ri+1]-T.tops[ri]), Hc = clamp(0.55*thT, 6, 60); let a = d.ti, b2 = d.ti;
+  while(a>0 && d.P[a-1].tops[ri] <= topT + Hc) a--; while(b2<d.P.length-1 && d.P[b2+1].tops[ri] <= topT + Hc) b2++;
+  return { a, b2, zc:topT + Hc, topT };
+}
+function fmRender(t){
+  const d = FM.d; if(!d) return; const st = fmState(d, t), W = 640, H = 330, L = 44, R = 150, T0 = 14, B0 = 22, iw = W-L-R, ih = H-T0-B0;
+  const X = x => L + x*iw, Y = z => T0 + z/d.zmax*ih, cols = d.P.map((_,i)=>fmColumn(d, i, st)), n = d.n;
+  let s = `<defs><marker id="fmArr" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L8 4L0 8z" fill="context-stroke"/></marker><clipPath id="fmClipRes"><path d="${fmLayerPath(d, cols, d.ri, X, Y)}"/></clipPath></defs>`;
+  s += `<rect x="${L}" y="${T0}" width="${iw}" height="${ih}" fill="var(--panel2, #f4ecda)"/>`;
+  for(let k=n-1;k>=0;k--){ const h = d.ref[k]; if(!cols.some(c=>c.vh[k]>0.5)) continue;
+    s += `<path d="${fmLayerPath(d, cols, k, X, Y)}" fill="${h.col}" stroke="#2c2416" stroke-opacity=".35" stroke-width=".8"/>`; }
+  // roche-mère : halo qui monte avec la température (huile : fenêtre de 60 à 150 °C, gaz au-delà)
+  const ci = d.ti, srcZ = cols[ci].vt[d.si] + cols[ci].vh[d.si]/2, tempNow = 14 + Math.max(0, srcZ)/1000*d.grad, inWin = tempNow >= 60 && cols[ci].f[d.si] >= 0.99;
+  if(inWin){ const gl = clamp((tempNow-60)/40, 0, 1)*(st.ph>=2 ? 1 : 0.6); s += `<path d="${fmLayerPath(d, cols, d.si, X, Y)}" fill="${tempNow>150 ? '#c0392b' : '#e08a1e'}" fill-opacity="${(0.15+0.45*gl).toFixed(2)}"/>`; }
+  // failles : trait rouge oblique sur toute la hauteur, qui apparaît avec le rejet
+  if(st.def>0.05){ const ym = Y(d.zmax*0.5); d.F.forEach((sg,i)=>{ if(!sg) return; const xm = (X(d.P[i].t)+X(d.P[i+1].t))/2, xs = yy => xm + sg*0.22*(yy-ym), yt = Math.min(Y(cols[i].vt[0]), Y(cols[i+1].vt[0])), yb = Math.max(Y(d.P[i].base0 ?? d.zmax*0.96), Y(d.P[i+1].base0 ?? d.zmax*0.96)); s += `<line x1="${xs(yt).toFixed(1)}" y1="${yt.toFixed(1)}" x2="${xs(yb).toFixed(1)}" y2="${yb.toFixed(1)}" stroke="#a02818" stroke-width="1.6" opacity="${clamp(st.def*1.5,0,1).toFixed(2)}"/>`; }); }
+  // surface d'érosion : matière enlevée (fantôme hachuré) et trait de la surface, dès que des sommets dépassent
+  const erMax = Math.max(...cols.map(c=>c.er)); if(erMax > 15){ const ze = d.flat[0], a = clamp((erMax-15)/40, 0, 1), top0 = fmPts(d, X, Y, i=>ze - cols[i].er), cut = d.P.map(p=>[X(p.t), Y(ze)]);
+    s += `<path d="M${top0.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L')}L${cut.slice().reverse().map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L')}Z" fill="#8b6b3a" fill-opacity="${(0.18*a).toFixed(2)}" stroke="#8b6b3a" stroke-dasharray="3 3" stroke-width=".9" stroke-opacity="${a.toFixed(2)}"/>`;
+    s += `<line x1="${L}" x2="${L+iw}" y1="${Y(ze).toFixed(1)}" y2="${Y(ze).toFixed(1)}" stroke="#3a6ea5" stroke-width="1.3" stroke-dasharray="6 3" opacity="${a.toFixed(2)}"/><text x="${L+iw-4}" y="${(Y(ze)-4).toFixed(1)}" text-anchor="end" font-size="9.5" font-weight="700" fill="#3a6ea5" stroke="#fff" stroke-width="3" paint-order="stroke" opacity="${a.toFixed(2)}">${TR("Surface d'érosion","Erosion surface")} · ${Math.round(erMax)} m ${TR('enlevés','removed')}</text>`; }
+  // piège : poche de fluide dans le réservoir sous la couverture
+  if(st.ph===4){ const g = fmPoolGeom(d), fill = clamp((st.mig-0.45)/0.5, 0, 1), zc = g.topT + (g.zc-g.topT)*fill, c0 = cols[g.a], x0 = X(d.P[g.a].t - (g.a>0 ? (d.P[g.a].t-d.P[g.a-1].t)/2 : 0)), x1 = X(d.P[g.b2].t + (g.b2<d.P.length-1 ? (d.P[g.b2+1].t-d.P[g.b2].t)/2 : 0));
+    if(fill>0) s += `<rect x="${x0.toFixed(1)}" y="${T0}" width="${(x1-x0).toFixed(1)}" height="${(Y(zc)-T0).toFixed(1)}" clip-path="url(#fmClipRes)" fill="${d.gas ? '#c0392b' : '#2c9a4a'}" fill-opacity=".85"/>`;
+    // particules : montée verticale depuis la roche-mère puis glissement sous la couverture, vers le haut de la structure
+    const tx = d.P[d.ti].t, N = 22; for(let q=0;q<N;q++){ const x0q = (q*0.618034 % 1), ph0 = (q%7)/7*0.45, u = clamp((st.mig*1.15 - ph0)/0.55, 0, 1); if(u<=0 || u>=1) continue;
+      const i = Math.min(d.P.length-1, Math.round(x0q*(d.P.length-1))), c = cols[i], zs = c.vt[d.si] + c.vh[d.si]/2, zr = c.vt[d.ri] + 2, k1 = 0.55;
+      let px, pz; if(u<k1){ const w = fmSmooth(u/k1); px = d.P[i].t; pz = zs + (zr-zs)*w; } else { const w = fmSmooth((u-k1)/(1-k1)); px = d.P[i].t + (tx-d.P[i].t)*w; const cj = cols[clamp(Math.round(i + (d.ti-i)*w), 0, d.P.length-1)]; pz = cj.vt[d.ri] + 2; }
+      s += `<circle cx="${X(px).toFixed(1)}" cy="${Y(pz).toFixed(1)}" r="2.6" fill="${d.gas ? '#c0392b' : '#2c9a4a'}" stroke="#fff" stroke-width=".6"/>`; } }
+  if(st.ph===4 && st.mig>0.7){ const g = fmPoolGeom(d), px = X(d.P[d.ti].t), py = Y(g.topT) - 6, col = d.gas ? '#c0392b' : '#2c9a4a'; s += `<g opacity="${clamp((st.mig-0.7)/0.2,0,1).toFixed(2)}"><path d="M${px.toFixed(1)} ${(py-22).toFixed(1)}L${px.toFixed(1)} ${py.toFixed(1)}" stroke="${col}" stroke-width="1.6" marker-end="url(#fmArr)"/><text x="${px.toFixed(1)}" y="${(py-26).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700" fill="${col}" stroke="#fff" stroke-width="3" paint-order="stroke">${d.gas ? TR('Gaz piégé','Trapped gas') : TR('Huile piégée','Trapped oil')}</text></g>`; }
+  // surface et axe
+  for(let z=0; z<=d.zmax; z+=500){ s += `<text x="${L-5}" y="${(Y(z)+3).toFixed(1)}" text-anchor="end" font-size="9" fill="var(--muted,#6b6048)">${z}</text><line x1="${L-3}" x2="${L}" y1="${Y(z).toFixed(1)}" y2="${Y(z).toFixed(1)}" stroke="var(--muted,#6b6048)" stroke-width=".7"/>`; }
+  s += `<text x="${L-30}" y="${T0-3}" font-size="9" fill="var(--muted,#6b6048)">${TR('m','m')}</text>`;
+  // bloc du puits
+  const wx = X(d.P[d.ti].t); s += `<line x1="${wx.toFixed(1)}" x2="${wx.toFixed(1)}" y1="${T0}" y2="${T0+ih}" stroke="#1a1a1a" stroke-width="1" stroke-dasharray="2 3" opacity=".5"/><text x="${wx.toFixed(1)}" y="${T0+ih+12}" text-anchor="middle" font-size="9" fill="var(--ink,#1a1a1a)">${TR('puits','well')} (${d.b.x}, ${d.b.y})</text>`;
+  // légende à droite : les couches posées
+  let lastLy = -99; for(let k=0;k<n;k++){ const f = cols[ci].f[k]; if(f<=0.01) continue; const mid = cols[ci].vt[k] + cols[ci].vh[k]/2, lab = d.ref[k].name || ''; if(Y(mid)-lastLy < 10 && k!==d.ri && k!==d.si) continue; lastLy = Y(mid); s += `<text x="${L+iw+6}" y="${(Y(mid)+3).toFixed(1)}" font-size="8.5" fill="var(--ink,#1a1a1a)" opacity="${Math.min(1,f*1.5).toFixed(2)}">${lab.length>26 ? lab.slice(0,25)+'…' : lab}</text>`; }
+  // thermomètre de la roche-mère
+  const tp = clamp((tempNow-14)/Math.max(30, d.b.paleoTemp-14 > 160 ? d.b.paleoTemp-14 : 160), 0, 1);
+  s += `<g transform="translate(${W-34},${T0})"><rect width="12" height="${ih}" rx="3" fill="none" stroke="var(--muted,#6b6048)" stroke-width=".8"/><rect y="${(ih*(1-tp)).toFixed(1)}" width="12" height="${(ih*tp).toFixed(1)}" rx="3" fill="${tempNow>150 ? '#c0392b' : tempNow>=60 ? '#e08a1e' : '#7a8f9e'}"/><text x="6" y="${ih+12}" text-anchor="middle" font-size="9" fill="var(--ink,#1a1a1a)">${Math.round(tempNow)}°C</text></g>`;
+  document.getElementById('fmSvg').innerHTML = s;
+  const cap = fmCaption(d, st, tempNow); document.getElementById('fmCap').innerHTML = cap;
+  document.querySelectorAll('#fmSteps i').forEach((e,i)=>{ e.className = i<st.ph ? 'done' : i===st.ph ? 'on' : ''; });
+  const sl = document.getElementById('fmSlide'); if(sl && !FM.dragging) sl.value = Math.round(t/FM_T*1000);
+}
+// points d'une limite de couche, avec une marche oblique à chaque faille entre deux blocs
+function fmPts(d, X, Y, yOf){ const pts = [], ym = Y(d.zmax*0.5); d.P.forEach((p,i)=>{ const x = X(p.t), y = Y(yOf(i)); const sg = i>0 ? d.F[i-1] : 0;
+    if(sg){ const xm = (X(d.P[i-1].t)+x)/2, yl = pts[pts.length-1][1], xs = yy => xm + sg*0.22*(yy-ym); pts.push([xs(yl), yl], [xs(y), y]); } pts.push([x, y]); }); return pts; }
+function fmLayerPath(d, cols, k, X, Y){
+  const top = fmPts(d, X, Y, i=>cols[i].vt[k]), bot = fmPts(d, X, Y, i=>cols[i].vt[k]+cols[i].vh[k]);
+  const pts = top.concat(bot.reverse()); return 'M'+pts.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L')+'Z';
+}
+function fmCaption(d, st, tempNow){
+  const ag = k => { const a = (k>=0 && d.ref[k] && typeof layerAgeText==='function') ? layerAgeText(d.ref[k]) : ''; return a ? ' (' + a + ')' : ''; };
+  const nm = k => (k>=0 && d.ref[k]) ? d.ref[k].name : '', src = nm(d.si), res = nm(d.ri), seal = nm(d.sealI), fl = d.gas ? TR('gaz','gas') : TR('huile','oil'), flD = d.gas ? 'du gaz' : "de l'huile", flU = d.gas ? 'Le gaz' : "L'huile", flA = d.gas ? 'léger' : 'légère', tk = d.b.trapKind || '';
+  const T = [
+    [TR('1. Dépôt','1. Deposition'), TR(`Les couches se posent l'une sur l'autre, du socle vers la surface. Ici, la roche-mère « ${src} »${ag(d.si)} se dépose parmi les premières : sa matière organique est piégée dans la boue.`, `Layers are laid down one on top of another, from the basement upward. Here the source rock "${src}"${ag(d.si)} is deposited early: its organic matter is trapped in the mud.`)],
+    [TR('2. Enfouissement','2. Burial'), TR(`Chaque nouvelle couche enfonce les précédentes. La roche-mère descend à ${Math.round(fmDepthNow(d, st))} m et la température monte, ${tempNow<60 ? 'encore trop froide pour fabriquer des hydrocarbures' : tempNow<=150 ? 'dans la fenêtre à huile (60 à 150 °C)' : 'au-delà de 150 °C : la roche passe au gaz'}.`, `Each new layer pushes the earlier ones down. The source rock sinks to ${Math.round(fmDepthNow(d, st))} m and the temperature rises, ${tempNow<60 ? 'still too cold to make hydrocarbons' : tempNow<=150 ? 'inside the oil window (60 to 150 °C)' : 'beyond 150 °C: the rock turns to gas'}.`)],
+    [TR('3. Maturation','3. Maturation'), TR(`À ${Math.round(tempNow)} °C, la roche-mère « ${src} » est « ${d.b.maturityClass||'mature'} » : le kérogène se craque et libère ${flD}. Elle en produit tant qu'elle reste dans la bonne fenêtre.`, `At ${Math.round(tempNow)} °C the source rock "${src}" is "${d.b.maturityClass||'mature'}": kerogen cracks and releases ${fl}. It keeps producing while it stays in the right window.`)],
+    [TR('4. Structure','4. Structure'), TR(`Les couches se déforment : ${tk ? 'piège « '+tk+' »' : 'plis et failles'} se mettent en place. Il faut que la structure existe avant que les hydrocarbures arrivent, sinon ils passent sans s'arrêter.${d.F.some(x=>x) && st.def>0 ? ' Les failles décalent les couches' + (fmErosionTxt(d, st) ? ' ; le compartiment relevé dépasse la surface d\'origine et est arasé, le compartiment abaissé garde sa couverture : c\'est la surface d\'érosion.' : '.') : (fmErosionTxt(d, st) ? ' Les sommets qui dépassent la surface d\'origine sont arasés : c\'est la surface d\'érosion.' : '')}`, `The layers deform: ${tk ? '"'+tk+'" trap' : 'folds and faults'} take shape. The structure must exist before the hydrocarbons arrive, otherwise they pass through without stopping.${d.F.some(x=>x) && st.def>0 ? ' Faults offset the layers' + (fmErosionTxt(d, st) ? '; the uplifted block rises above the original surface and is planed off, the downthrown block keeps its cover: this is the erosion surface.' : '.') : (fmErosionTxt(d, st) ? ' The crests that rise above the original surface are planed off: this is the erosion surface.' : '')}`)],
+    [TR('5. Migration et piégeage','5. Migration and trapping'), TR(`${flU} est plus ${flA} que l'eau : il monte de la roche-mère vers « ${res} »${ag(d.ri)}, glisse sous la couverture${seal ? ' « '+seal+' »'+(ag(d.sealI)===ag(d.ri) ? '' : ag(d.sealI)) : ''} jusqu'au haut de la structure et s'y accumule. C'est le champ.`, `The ${fl} is lighter than water: it rises from the source rock into "${res}"${ag(d.ri)}, slides under the seal${seal ? ' "'+seal+'"'+(ag(d.sealI)===ag(d.ri) ? '' : ag(d.sealI)) : ''} to the top of the structure and accumulates there. That is the field.`)]
+  ][st.ph];
+  return `<b>${T[0]}</b> ${T[1]}`;
+}
+function fmErosionTxt(d, st){ return st.def>0 && d.P.some((_,i)=>fmColumn(d, i, st).er > 15); }
+function fmDepthNow(d, st){ const c = fmColumn(d, d.ti, st); return Math.max(0, c.vt[d.si] + c.vh[d.si]/2); }
+function fmLoop(ts){ if(!FM.open || !FM.playing) return; const dt = FM.last ? Math.min(0.1, (ts-FM.last)/1000) : 0; FM.last = ts; FM.t = Math.min(FM_T, FM.t + dt*FM.speed); fmRender(FM.t);
+  if(FM.t >= FM_T){ FM.playing = false; fmBtn(); return; } FM.raf = requestAnimationFrame(fmLoop); }
+function fmBtn(){ const b = document.getElementById('fmPlay'); if(b) b.textContent = FM.playing ? '⏸ ' + TR('Pause','Pause') : (FM.t >= FM_T ? '↺ ' + TR('Rejouer','Replay') : '▶ ' + TR('Lecture','Play')); }
+function fmPlay(){ if(FM.t >= FM_T) FM.t = 0; FM.playing = !FM.playing; FM.last = 0; cancelAnimationFrame(FM.raf); if(FM.playing) FM.raf = requestAnimationFrame(fmLoop); fmBtn(); }
+function fmClose(){ FM.open = false; FM.playing = false; cancelAnimationFrame(FM.raf); const m = document.getElementById('fmModal'); if(m) m.classList.remove('open'); }
+function fieldFormationOpen(bid){
+  const d = fmBuild(bid); if(!d){ addLog(TR('Rétrospective indisponible : tracez une coupe A→B qui passe par le puits.','Replay unavailable: draw an A→B section through the well.'), 'warn'); return; }
+  let m = document.getElementById('fmModal');
+  if(!m){ m = document.createElement('div'); m.id = 'fmModal'; m.setAttribute('role','dialog'); m.setAttribute('aria-modal','true');
+    m.innerHTML = `<div class="fm-box"><div class="fm-head"><b id="fmTitle"></b><button id="fmClose" class="cg-close"></button></div><svg id="fmSvg" viewBox="0 0 640 330" preserveAspectRatio="xMidYMid meet"></svg><div id="fmSteps" class="fm-steps"><i></i><i></i><i></i><i></i><i></i></div><div id="fmCap" class="fm-cap"></div><div class="fm-ctl"><button id="fmPlay"></button><input type="range" id="fmSlide" min="0" max="1000" value="0" aria-label="Temps"><select id="fmSpeed"><option value="0.5">×0,5</option><option value="1" selected>×1</option><option value="2">×2</option></select></div><div class="fm-note" id="fmNote"></div></div>`;
+    document.body.appendChild(m); document.getElementById('fmClose').onclick = fmClose; document.getElementById('fmPlay').onclick = fmPlay;
+    const sl = document.getElementById('fmSlide'); sl.oninput = ()=>{ FM.dragging = true; FM.t = sl.value/1000*FM_T; FM.playing = false; cancelAnimationFrame(FM.raf); fmRender(FM.t); fmBtn(); }; sl.onchange = ()=>{ FM.dragging = false; };
+    document.getElementById('fmSpeed').onchange = e=>{ FM.speed = +e.target.value; }; document.addEventListener('keydown', e=>{ if(e.key==='Escape' && FM.open) fmClose(); }); }
+  FM.d = d; FM.open = true; FM.t = 0; FM.playing = false; FM.speed = 1; document.getElementById('fmSpeed').value = '1';
+  document.getElementById('fmTitle').textContent = '🎞 ' + TR('Formation du champ','Field formation') + ' · ' + fieldNameOf(d.b) + ' (' + d.b.x + ', ' + d.b.y + ')';
+  document.getElementById('fmClose').textContent = '✕ ' + TR('Fermer','Close');
+  document.getElementById('fmNote').textContent = TR('Schéma pédagogique sur les couches réelles du profil. Simplifications : pas de compaction, structure formée avant la charge, érosion plane au niveau de la surface d\'origine (matière enlevée non redéposée), failles représentées par une marche simple (le rejet grandit avec la déformation, sans glissement progressif), sel non animé. Âges cités dans le texte pour la roche-mère, le réservoir et la couverture quand le jeu les connaît.','Teaching schematic on the real layers of the profile. Simplifications: no compaction, structure formed before charge, flat erosion at the original surface level (removed material not redeposited), faults shown as a simple step (throw grows with deformation, no progressive slip), salt not animated. Ages quoted in the text for source, reservoir and seal when the game knows them.');
+  m.classList.add('open'); fmRender(0); fmBtn(); fmPlay();
+}
+
+// V5.146 : nom court d'une couche pour l'étiquette du dessin : on retire les mots de liaison puis on garde les premiers mots entiers qui tiennent en 15 signes (« Sables et argiles pléistocènes » devient « Sables argiles », pas « Sables et arg. »)
+function secShortName(n){ n = String(n||''); if(n.length<=15) return n; const w = n.split(/\s+/).filter(x=>!/^(et|du|de|des|la|le|les|d'|l')$/i.test(x)); let out = ''; for(const x of w){ const t = out ? out+' '+x : x; if(t.length>15) break; out = t; } return out || n.slice(0,13)+'.'; }
 function secActionsRender(){
   const el = document.getElementById('sectionActions'); if(!el) return;
   const b = selectedBlock!==null ? blocks[selectedBlock] : null;
@@ -8676,6 +8992,7 @@ function secActionsRender(){
     const cc = STUDIES.core.cost*(b.isOffshore?STUDIES.core.offMult:1);
     h += `<button onclick="performStudy(${b.id},'core'); secActionsRender();" ${money(cc)?'':'disabled'}>${TR(`🧫 Carotte · `,`🧫 Core · `)}${fmt(cc)}</button>`;
   }
+  if(b.well && b.well.status==='producing') h += `<button onclick="fieldFormationOpen(${b.id})">${TR(`🎞 Rejouer la formation`,`🎞 Replay formation`)}</button>`;   // V5.145
   el.innerHTML = h; el.style.display = 'flex';
   const bv = document.getElementById('bvActions');
   if(bv){ bv.innerHTML = h.replace(/switchTabOrScreenStudies\(\)/g, 'bvOpenOptions()').replace(/onclick="([^"]*)"/g, 'onclick="$1;bvRefresh()"') + (/bvOpenOptions/.test(h.replace(/switchTabOrScreenStudies\(\)/g,'bvOpenOptions()')) ? '' : `<button onclick="bvOpenOptions()">${TR('⚙ Toutes les options','⚙ All options')}</button>`); bv.style.display = (typeof bigView!=='undefined' && bigView.open && bigView.kind==='section') ? 'flex' : 'none'; }
@@ -9145,7 +9462,7 @@ function renderSection(){
     // 230 m en une rampe étalée sur plusieurs blocs, et le trait rouge passait au travers de couches sans décalage. Les simples flancs de pli, que le test
     // ne retient pas, restent lissés (c'était l'effet « escalier » d'origine).
     const faultBetween = (a,b) => { if(idxs[b]-idxs[a] !== 1) return false; const i0 = idxs[a], i1 = idxs[b], d0 = dispData[i0], d1 = dispData[i1]; if(!d0.b || !d1.b) return false;
-      const ft = gsFaultTest(d0.b, d1.b, dispData[i0-1] && dispData[i0-1].b, dispData[i1+1] && dispData[i1+1].b); if(ft && ft.level){ SEC_FAULT_SPANS.push([xOf(d0.t), xOf(d1.t), (d1.layers[0].top >= d0.layers[0].top) ? 1 : -1]); return true; } return false; };
+      const ft = gsFaultTest(d0.b, d1.b, dispData[i0-1] && dispData[i0-1].b, dispData[i1+1] && dispData[i1+1].b); if(ft && ft.level){ SEC_FAULT_SPANS.push([xOf(d0.t), xOf(d1.t), ((d1.layers[0].top >= d0.layers[0].top) ? 1 : -1) * ((d0.b.faultRev || d1.b.faultRev) ? -1 : 1)]); return true; } return false; };
     const brk = (a,b) => (idxs[b]-idxs[a] !== 1) || faultBetween(a,b); // trou de données ou faille
     for(let pass=0; pass<SEC_SHIFT_PASSES; pass++){
       shift = shift.map((v,k)=>{
@@ -9433,7 +9750,7 @@ function renderSection(){
         const full = pts.filter(p=>!p.skipTop && !p.skipBase);
         let best = full[0] || pts[0];
         full.forEach(p=>{ if((p.yBase-p.yTop) > (best.yBase-best.yTop)) best = p; });
-        fragments.push({ name: refLayer.name || '', isKey, best, bandH: best.yBase-best.yTop, li });
+        fragments.push({ name: refLayer.name || '', isKey, best, bandH: best.yBase-best.yTop, li, x0: pts[0].x, x1: pts[pts.length-1].x });
         group = [];
       };
       dispData.forEach((bd, idx)=>{
@@ -9464,11 +9781,14 @@ function renderSection(){
         const fontSz = f.bandH >= 18 ? 7.5 : 6.5;
         const textCol = f.isKey ? 'var(--sec-text-strong)' : 'var(--sec-text-soft)';
         const known = labVisibleAtX(f.best.x);
-        const label = (LAB_ON && !known) ? 'H' + (f.li+1) : (f.name.length>14 ? f.name.slice(0,13)+'.' : f.name);
+        const label = (LAB_ON && !known) ? 'H' + (f.li+1) : secShortName(f.name);
         const halfW = label.length*fontSz*.32;
-        const labelX = clamp(f.best.x, MARG.l+halfW, MARG.l+PW-halfW);
+        let labelX = clamp(f.best.x, MARG.l+halfW, MARG.l+PW-halfW);
         const labelY = f.best.yTop + f.bandH/2 + fontSz*.32;
         const estW = label.length*fontSz*0.62;
+        // V5.149 : un trait de faille ne coupe plus l'étiquette : on la décale de l'autre côté du plan, à l'intérieur du même fragment de couche ; si elle n'y tient pas, elle est posée du côté le plus large
+        { const bad = x => SEC_FAULT_SPANS.some(sp=>Math.abs(x - secFaultPlaneX(sp, labelY)) < estW/2 + 4), lo = Math.max(f.x0, MARG.l) + estW/2 + 2, hi = Math.min(f.x1, MARG.l+PW) - estW/2 - 2;
+          if(bad(labelX)){ let best2 = null; for(let k=0;k<=24;k++){ const x = lo + (hi-lo)*k/24; if(hi>lo && !bad(x) && (best2===null || Math.abs(x-labelX) < Math.abs(best2-labelX))) best2 = x; } if(best2!==null) labelX = best2; else return; } }
         svg += `<rect x="${(labelX-estW/2-2).toFixed(1)}" y="${(labelY-fontSz-1).toFixed(1)}"
           width="${(estW+4).toFixed(1)}" height="${(fontSz+3).toFixed(1)}" rx="2"
           fill="var(--sec-paper)" opacity=".72"/>`;
@@ -9717,7 +10037,7 @@ function renderSection(){
     fill="var(--blue)" text-anchor="middle">B (${bb.x},${bb.y})</text>`;
 
   // Numéro de chaque horizon (H1, H2...) en marge gauche, à la profondeur de son toit sur le premier bloc du profil : il sert à désigner la cible
-  { const d0 = dispData.find(bd=>bd.layers); if(d0){ let lastY = -99; d0.layers.forEach((ly, li)=>{ if(!ly || !(ly.thickness>1)) return; const y = yOf(ly.top); if(y < MARG.t+4 || y > MARG.t+PH-2 || y-lastY < 8) return; lastY = y; svg += `<text x="${MARG.l-3}" y="${(y+3).toFixed(1)}" font-size="7" fill="var(--muted)" text-anchor="end" style="pointer-events:none">H${li+1}</text>`; }); } }
+  { const d0 = dispData.find(bd=>bd.layers); if(d0){ let lastY = -99; d0.layers.forEach((ly, li)=>{ if(!ly || !(ly.thickness>1)) return; const y = yOf(ly.top); if(y < MARG.t+4 || y > MARG.t+PH-2 || y-lastY < 8) return; lastY = y; svg += `<text x="${MARG.l+3}" y="${(y+3).toFixed(1)}" font-size="7" font-weight="700" fill="var(--ink)" stroke="var(--panel)" stroke-width="2.4" paint-order="stroke" text-anchor="start" style="pointer-events:none">H${li+1}</text>`; }); } }
   // Indicateur d'échelle
   svg += `<text x="${MARG.l+PW}" y="${MARG.t-8}" font-size="7"
     fill="var(--muted)" text-anchor="end">${TR(`Profondeur (m)`,`Depth (m)`)}</text>`;
@@ -9771,17 +10091,21 @@ function renderSection(){
     blockData.filter(d=>d.layers).flatMap(d=>d.layers.map(l=>l.role))
   )];
   const seenNames = new Set();
-  let legendHtml = '';
+  let legendHtml = '', stripHtml = '', nLeg = 0;
   blockData.filter((d,i)=>d.layers && (!LAB_ON || labLv[i]>=0)).flatMap(d=>d.layers).forEach(layer=>{
     if(!layer?.name || seenNames.has(layer.name)) return;
     seenNames.add(layer.name);
     const roleLabel = {reservoir:TR('Réservoir','Reservoir'),source:TR('Roche-mère','Source rock'),seal:'Couverture',
       overburden:'Overburden',neutral:'Neutre',basement:'Socle'}[layer.role]||'';
-    legendHtml += `<div class="sl-item">
+    // V5.146 : légende en grille compacte (nom en gras discret, rôle et âge en petit dessous), repliable : un ruban de couleurs résume la colonne et le détail s'ouvre à la demande
+    stripHtml += `<i style="background:${layer.col || 'var(--line)'}" title="${String(layer.name).replace(/"/g,'&quot;')}"></i>`; nLeg++;
+    legendHtml += `<div class="sl-item" title="${String(layer.name).replace(/"/g,'&quot;')}">
       ${figSwatch(layer)}
-      <span style="color:var(--muted);">${layer.name}<span style="color:var(--muted);font-size:12px;"> (${roleLabel}${layerAgeText(layer) ? ' · ' + layerAgeText(layer) : ''})</span></span>
+      <span class="sl-txt"><span class="sl-nm">${layer.name}</span><span class="sl-sub">${roleLabel}${layerAgeText(layer) ? ' · ' + layerAgeText(layer) : ''}</span></span>
     </div>`;
   });
+  if(legendHtml){ const openNow = SEC_LEG_OPEN===null ? (window.innerWidth >= 860) : SEC_LEG_OPEN;
+    legendHtml = `<details class="sl-wrap" ${openNow ? 'open' : ''} ontoggle="SEC_LEG_OPEN=this.open"><summary><span class="sl-strip">${stripHtml}</span><span class="sl-count">${nLeg} ${TR('lithologies','lithologies')} ${TR('· voir le détail','· show details')}</span></summary><div class="sl-grid">${legendHtml}</div></details>`; }
   if(LAB_ON) legendHtml = `<div style="width:100%;"><div style="display:flex;align-items:center;gap:6px;font-size:12.5px;"><span style="color:#b2182b;">${TR(`− l'impédance diminue`,`− impedance decreases`)}</span><span style="flex:1;max-width:160px;height:9px;border:1px solid var(--line);background:linear-gradient(90deg,#b2182b,#f7f4ec,#2166ac);"></span><span style="color:#2166ac;">${TR(`+ elle augmente`,`+ it increases`)}</span></div>
     <div class="lab-note" style="margin:4px 0 6px;">${TR(`Amplitude des réflexions (polarité normale). Les couleurs montrent des CONTRASTES entre couches, pas des roches. Les roches n'apparaissent qu'aux puits (couleurs pleines) puis, de plus en plus pâles, jusqu'aux blocs voisins de la même province sans faille. Les deux vues ne se superposent jamais : là où la lithologie est connue, la sismique disparaît.`,`Reflection amplitude (normal polarity). Colours show CONTRASTS between layers, not rocks. Rocks only appear at wells (solid colours) then, increasingly pale, out to the neighbouring blocks of the same province without a fault. The two views never overlap: where the lithology is known, the seismic disappears.`)}</div>
     ${legendHtml ? TR('<div style="font-size:12.5px;color:var(--muted);">Lithologies débloquées :</div>','<div style="font-size:12.5px;color:var(--muted);">Unlocked lithologies:</div>') : TR('<div style="font-size:12.5px;color:var(--muted);">Aucune lithologie débloquée : forez et loguez.</div>','<div style="font-size:12.5px;color:var(--muted);">No lithology unlocked: drill and log.</div>')}</div>` + legendHtml;
@@ -9809,6 +10133,7 @@ function renderSection(){
 const tipEl=document.getElementById('tip');
 function showTip(b,e){
   let h=`<div class="tt">${TR(`Bloc (`,`Block (`)}${b.x},${b.y})${b.isOffshore?' 🌊':''}</div>`;
+  if(b.well) h+=`<div class="tr"><span class="tl">${TR('Champ','Field')}</span><span>${fieldNameOf(b)}</span></div>`;
   if(b.well) h+=`<div class="tr"><span class="tl">Statut</span><span style="color:var(--green);">${TR(`Puits actif ⛽`,`Active well ⛽`)}</span></div>`;
   else if(b.dryHole) h+=`<div class="tr"><span class="tl">Statut</span><span style="color:var(--red);">${TR(`Puits sec ✗`,`Dry hole ✗`)}</span></div>`;
   else if(b.estimate?.prob!==undefined) h+=`<div class="tr"><span class="tl">Prob.</span><span>${(b.estimate.prob*100).toFixed(0)}% ±${(b.estimate.probErr*100).toFixed(0)}%</span></div>`;
@@ -10157,6 +10482,15 @@ function guideCompute(){
           act:{label:TR("Nouvelle coupe","New section"), call:"guideDo('section')", ok:true}};
 }
 
+// V5.139 : avancement à l'intérieur de l'étape en cours (profil couvert en 2D, blocs du profil passés en 3D) pour que la barre se remplisse avant d'atteindre « Forer ».
+function guideDetail(g){
+  const prof = (G.sectionA!==null && G.sectionB!==null) ? getProfileBlocks(G.sectionA, G.sectionB) : [];
+  if(g.cur===1) return { f: (G.tool==='section' && G.sectionA!==null) ? 0.5 : 0, n:'' };
+  if(g.cur===2 && prof.length){ const k = prof.filter(({b})=>b.studies.some(st=>st.type==='seismic2d')).length; return { f:k/prof.length, n:`${k}/${prof.length}` }; }
+  if(g.cur===3 && prof.length){ const goal = Math.min(4, prof.length), k = Math.min(goal, prof.filter(({b})=>b.studies.some(st=>st.type==='seismic3d')).length); return { f:k/goal, n:`${k}/${goal}` }; }
+  if(g.cur===4) return { f:1, n:'' };
+  return { f:0, n:'' };
+}
 function renderGuide(){
   const bar = document.getElementById('guideBar'); if(!bar) return;
   const g = guideCompute();
@@ -10168,17 +10502,19 @@ function renderGuide(){
     bar.className = 'collapsed';
   } else {
     bar.className = '';
+    const gd = guideDetail(g);
     const steps = GUIDE_STEPS.map((n,i)=>{
       const st = i<g.cur ? 'done' : i===g.cur ? 'cur' : '';
-      return `<li class="${st}"><span class="gs-dot">${i<g.cur ? '<svg class="ico"><use href="#i-check"/></svg>' : i+1}</span>${stepName(i)}</li>`;
+      const f = i<=g.cur ? 1 : i===g.cur+1 ? gd.f : 0;   // trait qui précède l'étape : plein jusqu'à l'étape en cours, partiel vers la suivante
+      return `<li class="${st}" style="--f:${f.toFixed(2)}"><span class="gs-dot">${i<g.cur ? '<svg class="ico"><use href="#i-check"/></svg>' : i+1}</span>${stepName(i)}${i===g.cur && gd.n ? ` <span class="gs-n">${gd.n}</span>` : ''}</li>`;
     }).join('');
-    const bars = GUIDE_STEPS.map((_,i)=>`<i class="${i<=g.cur?'on':''}"></i>`).join('');
+    const bars = GUIDE_STEPS.map((_,i)=>`<i class="${i<g.cur?'on':i===g.cur?'cur':''}" style="--f:${i===g.cur?Math.max(gd.f,0.15).toFixed(2):0}"></i>`).join('');
     let alabel = g.act ? g.act.label : '';
     if(g.act && G.simple){ if(/guideDo\('section'\)/.test(g.act.call)) alabel = TR('Tracer la coupe conseillée','Draw the suggested section'); alabel = TR('Prochaine étape · ','Next step · ') + alabel; }
     const act = g.act ? `<button class="guide-act${G.simple?' big':''}" onclick="${g.act.call}" ${g.act.ok?'':'disabled'}>${alabel}</button>` : '';
     const why = g.act && !g.act.ok && g.act.why ? `<div class="guide-why">${g.act.why}</div>` : '';
     html = `<ol class="guide-steps" aria-label="${TR(`Étapes`,`Steps`)}">${steps}</ol>
-      <div class="guide-mini" onclick="document.getElementById('guideBar').classList.toggle('open'); if(typeof updateGuideHeight==='function') updateGuideHeight();"><span class="gm-bars">${bars}</span><span>${T('Étape','Step')} ${g.cur+1} ${T('sur','of')} 5 · ${stepName(g.cur)}</span></div>
+      <div class="guide-mini" onclick="document.getElementById('guideBar').classList.toggle('open'); if(typeof updateGuideHeight==='function') updateGuideHeight();"><span class="gm-bars">${bars}</span><span>${T('Étape','Step')} ${g.cur+1} ${T('sur','of')} 5 · ${stepName(g.cur)}${gd.n ? ' · '+gd.n : ''}</span></div>
       <div class="guide-text"><strong>${T('Étape','Step')} ${g.cur+1}${TR(' :',':')}</strong> ${jargon(g.text)}</div>${act}
       <button class="guide-hide" onclick="guideToggle()">${T('Masquer le guide','Hide guide')}</button>${why}`;
   }
@@ -10395,6 +10731,81 @@ function figOverlay(layer, d, opacity){
 function figSwatch(layer){
   const f = figureOf(layer), dark = figIsDark(layer?.col);
   return `<svg class="sl-swatch" width="16" height="12" viewBox="0 0 16 12" style="border:1px solid var(--sec-line-soft);"><rect width="16" height="12" fill="${layer?.col||'#888'}"/>${f?`<rect width="16" height="12" fill="url(#fig-${f}${dark?'-l':''})"/>`:''}</svg>`;
+}
+// V5.140 : LA VOIX DE L'ÉQUIPE. Trois personnes commentent la campagne en une ou deux phrases, à partir de l'état réel du jeu (bloc le mieux placé après la gravimétrie, probabilité lue après la 3D, cause réelle d'un puits sec, profondeur du matériel, budget restant). Aucune ne triche : ce qu'elles disent est déjà dans les données.
+const TEAM = {
+  geo:{ n:TR('Inès','Ines'),   r:TRN('géologue','geologist'),            c:'var(--green)' },
+  rig:{ n:'Marc',   r:TRN('chef de forage','drilling lead'),  c:'var(--amber)' },
+  fin:{ n:TR('Hélène','Helene'), r:TRN('finances','finance'),              c:'var(--blue)'  }
+};
+function teamSay(k, fr, en){
+  const t = TEAM[k]; if(!t) return;
+  addLog(`<span class="tv-n" style="color:${t.c}">${t.n}</span> <span class="tv-r">${t.r}</span> ${TR('«\u00a0'+fr+'\u00a0»','“'+en+'”')}`, 'voice');
+}
+function teamOn(){ try{ return !!G && !!MODES[G.mode] && !MODES[G.mode].tpMode && !MODES[G.mode].revealAll; }catch(e){ return false; } }
+function teamVoice(kind, o){
+  if(!teamOn()) return; G.voice = G.voice || {};
+  const b = o && o.b, pos = b ? `(${b.x}, ${b.y})` : '';
+  if(kind==='study'){
+    if(o.key==='gravity'){
+      const c = blocks.filter(q=>q.estimate && q.estimate.structPos!==undefined).sort((u,v)=>v.estimate.structPos-u.estimate.structPos)[0];
+      if(c) teamSay('geo', `La carte est posée. Le bloc (${c.x}, ${c.y}) remonte le plus : je commencerais par là. Mais la gravimétrie ne dit rien du réservoir, seulement du relief.`, `The map is laid out. Block (${c.x}, ${c.y}) rises the most: I would start there. But gravity says nothing about the reservoir, only the relief.`);
+    } else if(o.key==='seismic2d' && !G.voice.s2){ G.voice.s2 = 1;
+      teamSay('geo', `Le profil montre la profondeur et les failles. Avant de conclure, je compare les deux flancs : un haut d'un seul côté ne ferme rien.`, `The profile shows depth and faults. Before concluding I compare both flanks: a high on one side only closes nothing.`);
+    } else if(o.key==='seismic3d' && b.estimate && b.estimate.prob!==undefined){
+      const pc = Math.round(b.estimate.prob*100);
+      teamSay('geo', `Je lis ${pc} % sur ${pos}. C'est une estimation, pas une promesse : ${pc>=35?'assez pour que je plaide pour forer.':'je ne forerais pas sans une raison de plus.'}`, `I read ${pc}% on ${pos}. It is an estimate, not a promise: ${pc>=35?'enough for me to argue for drilling.':'I would not drill without one more reason.'}`);
+    }
+  } else if(kind==='event'){
+    if(o.type==='blowout'){
+      const d = Math.round(o.b.topOfReservoir);
+      teamSay('rig', `Vanne de sécurité fermée, le puits est tenu. Il reste fermé ${o.months} mois et l'amende tourne autour de ${formatM(o.fine)}. Un puits à ${d} m demande une boue et un tubage à la hauteur : le programme de forage est fait pour ça.`, `Safety valve closed, the well is held. It stays shut for ${o.months} months and the fine is around ${formatM(o.fine)}. A well at ${d} m needs mud and casing to match: the drilling programme exists for that.`);
+    } else if(o.type==='strike'){
+      const fixed = G.wells.reduce((t,w)=>{ try{ return t + (w.status==='producing' ? wellEconomics(w).fixedOp : 0); }catch(e){ return t; } }, 0);
+      teamSay('fin', `Deux mois sans vente. Les frais fixes de vos puits continuent : environ ${formatM(fixed)} par mois. Si vous devez vous retenir de forer, c'est le moment.`, `Two months without sales. Your wells' fixed costs keep running: about ${formatM(fixed)} a month. If you need to hold back on drilling, now is the time.`);
+    } else if(o.type==='storm'){
+      const off = G.wells.filter(w=>blocks[w.blockId] && blocks[w.blockId].isOffshore).length;
+      if(off) teamSay('rig', `Plateformes évacuées : ${off} puits en mer à l'arrêt ${o.dur} mois. Personne ne monte sur le pont tant que la houle tient.`, `Platforms evacuated: ${off} offshore wells shut in for ${o.dur} months. Nobody goes on deck while the swell holds.`);
+    } else if(o.type==='tax'){
+      teamSay('fin', `Ce n'est pas un incident, c'est un impôt : ${Math.round(TAX_RATE*100)} % de revenus en moins pendant ${o.dur} mois. Je ne forerais pas un puits marginal sur ces mois-là.`, `This is not an incident, it is a tax: ${Math.round(TAX_RATE*100)}% less revenue for ${o.dur} months. I would not drill a marginal well in those months.`);
+    }
+  } else if(kind==='drill'){
+    const unit = b.isGas ? 'Mcf' : TR('barils','barrels');
+    if(b.well){
+      if(!G.voice.first){ G.voice.first = 1; b.firstDiscovery = true; }
+      discoveryLines(b).forEach(([k,fr,en])=>teamSay(k, fr, en));
+    } else if(!o.geoOk){
+      const why = { 'piège':['Le piège n\'était pas fermé comme on le pensait.','The trap was not closed the way we thought.'], 'réservoir':['La roche était là, mais trop pauvre pour produire.','The rock was there, but too poor to produce.'], 'couverture':['La couverture a fui : le réservoir existait, mais il s\'est vidé.','The seal leaked: the reservoir existed, but it had emptied.'], 'charge':['Rien n\'est arrivé jusqu\'ici : la roche-mère n\'a pas chargé ce piège.','Nothing got here: the source rock never charged this trap.'], 'frac':['La fracturation n\'a pas ouvert assez de roche.','The fracturing did not open enough rock.'] }[o.limiting];
+      const pc = (b.estimate && b.estimate.prob!==undefined) ? Math.round(b.estimate.prob*100) : null, low = pc!==null && pc < 15;
+      if(why) teamSay('geo', low ? `${why[0]} Nous avions lu ${pc} % sur ${pos} : le risque était connu, et il est tombé.` : `${why[0]} Ce n'est pas une erreur de lecture : c'était un risque réel, et il vient de tomber sur ${pos}.`, low ? `${why[1]} We had read ${pc}% on ${pos}: the risk was known, and it landed.` : `${why[1]} It is not a misreading: it was a real risk, and it just landed on ${pos}.`);
+    } else if(o.tooDeep){
+      teamSay('rig', `Le matériel n'était pas fait pour cette profondeur. Je vous l'avais dit en lisant le programme : prenons le niveau au-dessus pour la reprise.`, `The equipment was not built for this depth. I flagged it reading the programme: let us take the next grade up for the re-entry.`);
+    } else teamSay('rig', `Incident de forage sur ${pos}. Ça arrive, même avec du bon matériel. Le trou est à reprendre, la géologie n'a pas été jugée.`, `Drilling incident on ${pos}. It happens, even with good equipment. The hole can be re-entered; the geology was not judged.`);
+  }
+  teamBudget();
+}
+// V5.141 : une découverte a un nom. Le champ prend un toponyme (tirage propre à la graine, sans doublon dans la partie) ; l'équipe réagit dans le journal et sur l'écran de résultat.
+const FIELD_NAMES = ['Haute-Roche','Les Vignes','Cap Noir','Fontaine-Sèche','Combe Rouge','La Garrigue','Pierre-Levée','Val d\'Ombre','Brûle-Loup','Clairefontaine','Mont-Salin','Les Grands Aulnes','Roc-Ambre','La Combelle','Bois-du-Sel','Terre-Neuve','Source Perdue','Les Sept Chênes','Pont-de-Pierre','Saint-Aubin','Cime Dorée','La Brèche','Rivière Basse','Grande Lande','Mas des Pins','Feu-de-Mer','Écorce','L\'Aubépin','Gué-du-Loup','Marais Clair','Haut-Fourneau','La Sorgue Noire','Pré-des-Cloches','Crête-Blanche','Étang Gris','Les Trois Sœurs','Vieux-Port','Ronce','Coteau Fumant','Le Sillon'];
+function fieldNameOf(b){
+  if(b.fieldName) return b.fieldName;
+  const used = new Set(blocks.map(q=>q.fieldName).filter(Boolean)), h = seedToInt(`${G.seedNum ?? 'x'}|champ|${b.id}`);
+  for(let i=0;i<FIELD_NAMES.length;i++){ const n = FIELD_NAMES[(h+i)%FIELD_NAMES.length]; if(!used.has(n)) return (b.fieldName = n); }
+  return (b.fieldName = `${FIELD_NAMES[h%FIELD_NAMES.length]} ${b.id}`);
+}
+function discoveryLines(b){   // [personne, français, anglais]
+  const q = Math.round(b.well ? (b.well.production||0) : 0), unit = b.isGas ? 'Mcf' : TR('barils','barrels'), nm = fieldNameOf(b), pos = `(${b.x}, ${b.y})`;
+  if(b.firstDiscovery) return [
+    ['rig', `${q.toLocaleString()} ${unit} par mois au démarrage. Notre premier puits productif : le champ ${nm}, ${pos}. Je le dirai à l'équipe ce soir.`, `${q.toLocaleString()} ${unit} a month at start. Our first producing well: the ${nm} field, ${pos}. I will tell the crew tonight.`],
+    ['geo', `Ça prouve que le système fonctionne ici. Les voisins viennent de monter : regardons-les avant de dépenser ailleurs.`, `That proves the system works here. The neighbours just went up: let us look at them before spending elsewhere.`] ];
+  return [ ['rig', `Champ ${nm} : il débite ${q.toLocaleString()} ${unit} par mois à la mise en service, ${pos}.`, `${nm} field: it flows ${q.toLocaleString()} ${unit} a month at start-up, ${pos}.`] ];
+}
+function teamBudget(){
+  if(!teamOn() || G.mode==='sandbox') return; G.voice = G.voice || {};
+  const init = MODES[G.mode].budget || 0; if(!init) return;
+  const r = G.budget/init;
+  if(r > 0.45){ G.voice.low = 0; return; }
+  if(r < 0.12 && G.voice.low < 2){ G.voice.low = 2; teamSay('fin', `Il reste ${formatM(G.budget)}. Un puits sec de plus et nous n'avons plus de marge : à ce stade, chaque étude doit répondre à une question précise.`, `${formatM(G.budget)} left. One more dry hole and we have no margin: at this point every study must answer a precise question.`); }
+  else if(r < 0.25 && !G.voice.low){ G.voice.low = 1; teamSay('fin', `Nous sommes sous le quart du budget de départ (${formatM(G.budget)}). Je ne dis pas d'arrêter, je dis de choisir.`, `We are under a quarter of the starting budget (${formatM(G.budget)}). I am not saying stop, I am saying choose.`); }
 }
 function addLog(msg, type=''){
   if(window.__logHold){ window.__logHold.push([msg, type]); return; } // résultat d'un forage : le journal attend la révélation
@@ -11666,6 +12077,8 @@ function _doStartGame(){
     budget:         m.budget,
     month:0, speed:1, paused:false, labPick:null, labCal:{}, labProc:{}, labSecPrev:null, labOpt:{ ...LABOPT },
     price:80, svcPrice:80, gasIdx:1, priceHistory:[80], priceAlerts:[], labPickBonusProv:{}, anaDone:{}, predStats:null,
+    regMap:null,   // V5.152 : carte géologique régionale (propre à chaque partie)
+    dataCat:null,   // V5.148 : le catalogue des voisins est propre à chaque partie (il persistait d'une partie à l'autre dans la même session)
     wells:[], drilling:[], sectionA:null, sectionB:null, sectionsHistory:[], marketEvents:[], informant:null, stormMonthsLeft:0, taxMonthsLeft:0, eventLog:[], calibLog:[],
     tool:'select', history:[], lastCF:0, lastRevenue:0, lastOpex:0, lastLoanPayment:0,
     priceTrend:0, priceTrendTarget:0, revealFieldsMode:false,
@@ -13688,6 +14101,19 @@ function _doStartGame(){
 
 
 <style>
+#fmModal{position:fixed;inset:0;z-index:1250;background:rgba(30,24,12,.55);display:none;align-items:center;justify-content:center;padding:10px;}
+#fmModal.open{display:flex;}
+.fm-box{background:var(--bg);border:1px solid var(--border,#d8cba8);border-radius:14px;max-width:760px;width:100%;max-height:96dvh;overflow-y:auto;padding:12px 14px 14px;}
+.fm-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;}
+#fmSvg{width:100%;height:auto;display:block;background:var(--bg);border-radius:8px;}
+.fm-steps{display:flex;gap:6px;margin:8px 0;}
+.fm-steps i{flex:1;height:5px;border-radius:3px;background:var(--border,#d8cba8);}
+.fm-steps i.done{background:var(--accent,#8b4a14);opacity:.55;}
+.fm-steps i.on{background:var(--accent,#8b4a14);}
+.fm-cap{font-size:14px;line-height:1.45;text-align:justify;min-height:4.4em;}
+.fm-ctl{display:flex;gap:8px;align-items:center;margin-top:8px;}
+.fm-ctl input{flex:1;}
+.fm-note{font-size:11px;color:var(--muted,#6b6048);margin-top:8px;text-align:justify;}
 #logGameModal{position:fixed;inset:0;z-index:1200;background:var(--bg);display:none;flex-direction:column;align-items:center;overflow-y:auto;padding:20px 14px 40px;}
 #logGameModal.open{display:flex;}
 .lgm-body{display:flex;gap:18px;flex-wrap:wrap;width:100%;max-width:980px;justify-content:center;align-items:flex-start;margin-top:8px;}
@@ -14616,6 +15042,13 @@ html.no-anim .dra.ok .oil{transform:scaleY(1);} html.no-anim .dra.dry .dryx{opac
 
 /* TEXTE JUSTIFIÉ (V5.69) : paragraphes longs (tutoriel, glossaire, notices, légendes de lame, notes) justifiés avec césure automatique, ce qui évite les « rivières » blanches ; sur les écrans étroits (moins de 480 px) le texte reste aligné à gauche, car peu de mots par ligne et la justification y aère trop. */
 #tutoSlideBody, .glossary-term, #lmText, .lab-note, .q-brief, .mode-desc, .pc-note, .sc-desc, .k-txt, #basinBrief, .fb-sub{ text-align:justify; text-justify:inter-word; hyphens:auto; -webkit-hyphens:auto; overflow-wrap:break-word; }
+/* V5.146 : sur téléphone, les cartes étroites (Bloc, Études, interprétation de la coupe) restent alignées à gauche : la justification y creusait des trous de plusieurs mots */
+@media (max-width:480px){ .kcard .k-txt, .ps-detail, .study-card .sc-desc, #sectionInterpret div, .wl-read, .wl-note{ text-align:left; hyphens:manual; } }
+.kcard .k-txt{text-align:left; hyphens:manual;}   /* V5.150 : cartes étroites du Bloc, même sur grand écran (le panneau de droite est étroit) */
+.sc-lock{font-size:12.5px; color:var(--muted); padding-top:2px;}
+.study-card:has(.sc-lock){padding:8px 12px; background:transparent; border-style:dashed;}
+.study-card:has(.sc-lock) .sc-name{margin-bottom:2px; color:var(--muted);}
+.study-card:has(.sc-lock) .sc-desc, .study-card:has(.sc-lock) .sc-meta, .study-card:has(.sc-lock) .tip, .study-card:has(.sc-lock) .tip-s{display:none;}
 @media (max-width:480px){ #tutoSlideBody, .glossary-term, #lmText, .lab-note, .q-brief, .mode-desc, .pc-note, .sc-desc, .k-txt, #basinBrief, .fb-sub{ text-align:left; } }
 
 /* LISIBILITÉ ET ERGONOMIE (V5.70) : cibles de 34 px au moins sur ordinateur (30 px et 22 px avant sur la barre du haut, les outils de carte et le guide), liseré de focus visible, pliage des sections secondaires de la fiche du bloc (résumé = ce qui change le prochain geste). */
@@ -16522,7 +16955,7 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
     return { parts, total, perf: total/100, press, effect: wsgEffect(total/100, press) };
   }
   // ---------- interface ----------
-  let S = null, cfg = { mode:'long', level:'guided' }, timer = null, last = 0;
+  let S = null, cfg = { mode:'long', level:'guided' }, timer = null, last = 0, link = null;   // V5.153 : link = forage réel suivi {id, speed}
   // V5.108 : la vue suit le trépan. Fenêtre de 400 m de profondeur, trépan aux 70 % de la hauteur, les courbes déjà forées remontent ; « Vue d'ensemble » montre tout le puits.
   const chartSvg = () => { if(!S) return ''; const W = 440, H = 250, full = !!S.zoomAll, win = full ? S.sc.maxZ : 400, z0 = full ? 0 : Math.max(0, Math.min(S.sc.maxZ - win, S.z - 0.7*win)), z1 = z0 + win;
     const y = z => 14 + (H-24)*(z - z0)/win, TX = [40, 146, 252, 358], TW = 80, vis = a => full ? a : a.filter(e=>e.z >= z0 - DZ);
@@ -16543,6 +16976,7 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
     const lr = S.ropA[S.ropA.length-1], lg = S.grA[S.grA.length-1];
     $('wsgStats').innerHTML = `<div>${TR('Profondeur','Depth')}<b>${fmt(S.z)} m</b></div><div>${TR('Avancement','ROP')}<b>${lr ? lr.v.toFixed(1)+' m/h' : '-'}</b></div><div>GR<b>${lg ? Math.round(lg.v) : '-'}</b></div><div>${TR('Jours','Days')}<b>${(S.hours/24).toFixed(1)}</b></div>`;
     $('wsgChart').innerHTML = chartSvg(); $('wsgBar').style.width = Math.round(100*S.z/S.sc.maxZ) + '%';
+    if(S.status==='done' && link && !S.applied) applyLink();
     $('wsgBody').innerHTML = S.status==='done' ? debriefHtml() : S.stage==='verdict' ? verdictHtml() : playHtml(); wire();
   }
   function cfgHtml(){
@@ -16589,7 +17023,7 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
     if(!S.recorded){ S.recorded = true; S.record = sc.total > 0 && (!prev || sc.total > prev.s); if(S.record){ try { localStorage.setItem(key, JSON.stringify({s:sc.total})); } catch(e){} prev = { s:sc.total }; } }
     const verdict = blew ? TR('Éruption : le puits est perdu. Les signaux de pression étaient dans les courbes.', 'Blowout: the well is lost. The pressure signals were in the curves.') : sc.total >= 85 ? TR('Géologue de sonde de confiance : vous lisez les courbes, les déblais et la pression.', 'A geologist the rig can trust: you read curves, cuttings and pressure.') : sc.total >= 60 ? TR('Correct, mais des occasions ont échappé : regardez le détail ci-dessous.', 'Fair, but chances slipped by: see the detail below.') : TR('À retravailler : commencez par les alertes (contact, gaz, pression).', 'Needs work: start with the alerts (contact, gas, pressure).');
     return `<div class="wsg-card">${mgResultHtml({ score:sc.total, max:100, verdict, kicker: blew ? TR('Éruption','Blowout') : TR('Bilan du puits','Well debrief'), best: prev ? prev.s+'/100' : null, record: S.record })}
-      <div>${TR('Effet sur un puits réel','Effect on a real well')} : ${TR('chances','chances')} ×${e.p.toFixed(2).replace('.',',')} · ${TR('risque d\'éruption','blowout risk')} ×${e.bo.toFixed(1).replace('.',',')}</div>
+      <div>${TR('Effet sur un puits réel','Effect on a real well')} : ${TR('chances','chances')} ×${e.p.toFixed(2).replace('.',',')} · ${TR('risque d\'éruption','blowout risk')} ×${e.bo.toFixed(1).replace('.',',')}</div>${S.linkMsg ? `<div style="color:var(--green);margin-top:4px;">${S.linkMsg}</div>` : ''}
       ${tip('wsg-eff', TR('Ce que ce score changerait dans une partie.', 'What this score would change in a game.'), TR(`Un géologue correct (70 / 100) laisse les chances inchangées. En dessous, le puits perd jusqu'à 40 % de ses chances (découverte non reconnue, mauvais arrêt) ; au meilleur, il gagne 15 % au plus. Le risque d'éruption est divisé par 2 si vous alertez à temps, multiplié par 1,3 si l'alerte est tardive et par 3 si vous la manquez. Votre travail ne crée jamais d'hydrocarbures : il change la probabilité de les reconnaître. Pas encore branché sur les parties.`, `A competent geologist (70 / 100) leaves the chances unchanged. Below that, the well loses up to 40 % of its chances (missed discovery, wrong stop); at best it gains 15 %. Blowout risk is halved if you alert in time, ×1.3 if late and ×3 if missed. Your work never creates hydrocarbons: it changes the probability of recognising them. Not yet wired into games.`))}
       <table style="width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px;">${sc.parts.map(x=>`<tr><td style="padding:3px 0;">${x.k}</td><td style="text-align:right;font-family:var(--mono);">${x.pts} / ${x.max}</td></tr><tr><td colspan="2" style="color:var(--muted);padding-bottom:4px;">${x.note}</td></tr>`).join('')}</table></div>
       <div class="wsg-card"><b>${TR('La vérité du puits','The well\'s truth')}</b><div style="margin-top:4px;">${TR('Toit du réservoir','Reservoir top')} ${fmt(T.top)} m · ${T.hc ? TR(`il contenait de l'${T.oil?'huile':'gaz'}`.replace("l'gaz","du gaz"), `it held ${T.oil?'oil':'gas'}`) : TR('il était aquifère','it was water-bearing')}. ${TR('Surpression : signal vers','Overpressure: signal around')} ${fmt(T.zSig)} m, ${TR('éruption possible vers','blowout possible around')} ${fmt(T.zBO)} m.</div>
@@ -16608,14 +17042,23 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
   }
   function loop(){ const now = performance.now(), dt = Math.min(250, now - last); last = now;
     if(S && S.running && S.status==='run' && $('wsgModal').classList.contains('open')){ const alerts = S.open.length, z = S.z; tick(S, dt); if(S.z !== z || S.open.length !== alerts || !S.running || S.status!=='run') render(); } }
+  // V5.153 : le score règle le suivi d'un forage réel en cours (chances et risque d'éruption). Le puits du mini-jeu est un exercice tiré au hasard, pas ce puits : c'est un réglage de jeu, pas une mesure.
+  function applyLink(){
+    S.applied = true; const e = score(S).effect, d = G.drilling.find(x=>x.blockId===link.id && !x.deepen && !x.devwell && !x.sidetrack && x.method!=='strati' && x.method!=='frac'), b = blocks[link.id];
+    if(d){ d.wsg = { p:e.p, bo:e.bo }; S.linkMsg = TR(`Appliqué au forage du bloc (${b.x},${b.y}) : chances ×${e.p.toFixed(2).replace('.',',')}, risque d'éruption ×${e.bo.toFixed(1).replace('.',',')}.`,`Applied to the drilling of block (${b.x},${b.y}): chances ×${e.p.toFixed(2)}, blowout risk ×${e.bo.toFixed(1)}.`); addLog('🪨 '+S.linkMsg, e.p>=1?'ev':'bad'); }
+    else S.linkMsg = TR('Ce forage n\'est plus en cours : rien n\'est appliqué.','This drilling is no longer in progress: nothing is applied.');
+    if(G.speed===0 && link.speed) setSpeed(link.speed); link = null;
+    if(typeof selectedBlock!=='undefined' && selectedBlock!==null) renderStudiesPanel(blocks[selectedBlock]);
+  }
+  function follow(id){ open(); link = { id, speed: G.speed>0 ? G.speed : (G.speedBeforePause||1) }; setSpeed(0); }
   function start(){
     const sc = window.__rig && window.__rig.rigScenario(); if(!sc){ toast(TR('Impossible de générer un puits, réessayez.','Could not generate a well, try again.')); return; }
     S = build(sc, Math.random, cfg.mode, cfg.level); last = performance.now(); render();
   }
-  function open(){ S = null; $('wsgModal').classList.add('open'); render(); if(!timer) timer = setInterval(loop, 100); }
+  function open(){ S = null; link = null; $('wsgModal').classList.add('open'); render(); if(!timer) timer = setInterval(loop, 100); }
   const btn = $('wsgOpenBtn'); if(btn) btn.addEventListener('click', open);
-  $('wsgClose').addEventListener('click', ()=>{ $('wsgModal').classList.remove('open'); if(S) S.running = false; });
-  window.__wsg = { build, stepOnce, tick, act, score, wsgEffect, sampleAt, open, start, STEP_MS, get S(){ return S; }, set S(v){ S = v; }, render, cfg };
+  $('wsgClose').addEventListener('click', ()=>{ $('wsgModal').classList.remove('open'); if(S) S.running = false; if(link){ if(G.speed===0 && link.speed) setSpeed(link.speed); link = null; } });
+  window.__wsg = { follow, build, stepOnce, tick, act, score, wsgEffect, sampleAt, open, start, STEP_MS, get S(){ return S; }, set S(v){ S = v; }, render, cfg };
 })();
 </script>
 </body>

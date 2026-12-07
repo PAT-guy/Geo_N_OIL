@@ -1,0 +1,24 @@
+// V5.149 : données des voisins plus lisibles : carte du catalogue légendée (blocs gardés), effet attendu de chaque pack, levé neuf en regard, fiche Études qui oriente vers la zone la plus proche.
+const { chromium } = require('playwright'); const path = require('path');
+(async()=>{ const br = await chromium.launch(); let ko = 0; const ok = (c,m)=>{ if(!c){ ko++; console.log('ECHEC', m); } else console.log('ok', m); }; const errs = [];
+  const pg = await br.newPage({ viewport:{ width:430, height:900 } }); pg.on('pageerror', e=>errs.push(e.message));
+  await pg.addInitScript(()=>{ try{ localStorage.setItem('geoexplorer_tutorialSeen','1'); localStorage.setItem('geoexplorer_played','1'); }catch(e){} });
+  await pg.goto('file://'+path.resolve(__dirname,'../../index.html')); await pg.waitForTimeout(500);
+  const R = await pg.evaluate(async()=>{ const wait = ms=>new Promise(r=>setTimeout(r,ms)); const o = {};
+    document.getElementById('geoSeed').value='3'; menuConfig.mode='expert'; menuConfig.basinType='paris'; menuConfig.seed='3'; menuConfig.gridSize=12; labOptLaunch(); await wait(500); setSpeed(0);
+    const c = dataCatalog(); o.nz = c.zones.length; o.keptOk = c.zones.every(z=>Array.isArray(z.kept) && z.kept.every(id=>!z.ids.includes(id))); o.kept = c.zones.reduce((t,z)=>t+z.kept.length, 0);
+    dataOpen(c.zones[0].id); await wait(300); const m = document.getElementById('dataModal'); o.legKept = /garde ce bloc/.test(m.textContent); o.legOut = /hors catalogue/i.test(m.textContent); o.focus = !!m.querySelector('svg rect[stroke]');
+    o.effects = [...m.querySelectorAll('.lab-note')].filter(e=>/Profondeur du toit/.test(e.textContent)).length; o.newSurvey = /Levé neuf sur les mêmes blocs/.test(m.textContent);
+    const z0 = c.zones[0]; const b0 = blocks[z0.ids[0]]; b0.estimate = { depth: b0.topOfReservoir, depthErr: 900 }; dataRenderModal(); o.effectNumbers = /±900 m aujourd'hui|±[0-9]+ m aujourd'hui/.test(m.textContent);
+    z0.ids.slice(0,6).forEach(id=>{ const b = blocks[id]; b.estimate = { depth:b.topOfReservoir, depthErr:150 }; }); dataRenderModal(); o.little = /n'apporte presque rien/.test(document.getElementById('dataModal').textContent);
+    dataClose();
+    const inner = blocks.find(b=>!c.zones.some(z=>z.ids.includes(b.id)) && !c.zones.some(z=>z.kept.includes(b.id)) && b.x>4 && b.x<8 && b.y>4 && b.y<8); selectedBlock = inner.id; renderStudiesPanel(inner); const card = document.getElementById('studiesContent').textContent; o.near = /Zone la plus proche : [A-Za-zéÉ]+, à \d+ blocs?/.test(card); o.btn = !!document.querySelector('#studiesContent button[onclick^="dataOpen(\'"]');
+    return o; });
+  console.log(JSON.stringify(R));
+  ok(R.nz >= 1 && R.keptOk && R.kept > 0, 'chaque zone mémorise les blocs que le voisin garde ('+R.kept+')');
+  ok(R.legKept && R.legOut, 'carte du catalogue légendée : bloc gardé et hors catalogue');
+  ok(R.focus, 'la zone ouverte depuis la fiche est mise en évidence');
+  ok(R.effects >= 2 && R.newSurvey && R.effectNumbers, 'effet attendu de chaque pack et levé neuf en regard');
+  ok(R.little, 'pack sans gain sur la profondeur : dit qu\'il n\'apporte presque rien');
+  ok(R.near && R.btn, 'fiche Études : zone la plus proche et bouton vers elle');
+  ok(errs.length===0, 'aucune erreur JS '+errs.join('|')); await br.close(); console.log(ko?'ECHECS: '+ko:'TOUT OK'); process.exit(ko?1:0); })();

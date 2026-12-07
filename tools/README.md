@@ -1066,3 +1066,87 @@ Test `carte_mobile_compacte`.
 ## V5.138 : lisibilité et écran vide guidé
 
 Texte courant justifié avec césure automatique (la langue de la page suit le choix FR/EN) : classes de prose et blocs en ligne à interligne 1,5 ou plus, hors textes centrés, boutons et grilles. Lame mince : huile en vert, gaz en rouge (modes Fluides en place ; la fluorescence UV garde les couleurs physiques selon l'API). Listes : gaz en rouge, huile en vert. `etapes_guidees` : les panneaux Bloc et Études sans sélection montrent quatre étapes de campagne (gravimétrie, sismique, coupe, forage), la première non faite en avant avec un bouton au plus.
+
+## V5.139 : barre d'avancement du guide
+
+`guide_barre` : les traits entre les cinq étapes du guide (Cartographier, Coupe, Sismique 2D, Sismique 3D, Forer) forment une barre continue qui se remplit : plein jusqu'à l'étape en cours, partiel vers la suivante selon l'avancement réel (profil couvert en 2D, blocs du profil passés en 3D, objectif de quatre). Le compteur (par exemple 1/4) suit le nom de l'étape en cours. Sur mobile, les cinq segments gardent leur place et le segment courant se remplit, avec le compteur dans la ligne d'état.
+
+## V5.140 : la voix de l'équipe
+
+`voix_equipe` : trois personnes commentent la campagne dans le journal, en une ou deux phrases, à partir de l'état réel du jeu. Inès (géologue) cite le bloc le mieux placé après la gravimétrie, la probabilité lue après la 3D (et reconnaît quand le risque était connu), et nomme la vraie cause d'un puits sec (piège, réservoir, couverture, charge). Marc (chef de forage) annonce le débit au démarrage, signale un matériel trop faible pour la profondeur et distingue l'incident technique d'un verdict géologique. Hélène (finances) parle une seule fois sous le quart du budget de départ, une seconde fois sous 12 %, et de nouveau si le budget remonte puis retombe. Aucune réplique n'invente une information : tout vient des données déjà calculées. Pas de voix en bac à sable ni en travaux pratiques.
+
+## V5.141 : une découverte a un nom
+
+`decouverte_champ` : chaque puits productif reçoit un nom de champ (40 toponymes, tirage propre à la graine, sans doublon dans la partie). Le premier puits productif de la campagne est une « DÉCOUVERTE » : titre de l'écran de résultat au nom du champ, et deux répliques de l'équipe (Marc annonce le débit et le champ, Inès rappelle que les voisins viennent de monter). Les suivants affichent « PUITS PRODUCTIF · nom » avec une réplique de Marc. Le bilan de fin de partie narratif reste à faire.
+
+## V5.142 : chronique de fin de partie
+
+`chronique_campagne` : le bilan s'ouvre sur un court récit bâti sur les faits de la partie (hors Découverte et TP) : durée et décompte des puits, première découverte (champ, mois, débit), meilleur puits, puits sec le plus cher et pari le plus risqué sur le papier, facteur géologique qui a le plus coûté, point bas du budget s'il est passé sous 30 % du départ. La clôture est dite par l'équipe selon le résultat (faillite : Hélène ; aucun échec : Marc ; mélange : Inès, qui désigne le facteur dominant ; aucune découverte : Inès). Aucune phrase sans donnée derrière.
+
+## V5.143 : l'équipe réagit aux événements, le champ a un nom partout
+
+Accident de forage (Marc : vanne fermée, durée, amende, lien avec le programme de forage), grève (Hélène : frais fixes réels par mois), tempête (Marc, seulement s'il y a des puits en mer) et taxe exceptionnelle (Hélène : pourcentage et durée) donnent maintenant une réplique avec les chiffres du jeu. Le nom du champ figure aussi dans la bulle de la carte et dans la liste des puits actifs. Les événements humains nouveaux (partenaire qui se retire, foreur blessé) ne sont pas ajoutés : ils demanderaient une mécanique de partenariat que le jeu n'a pas, et une réplique sans conséquence serait du décor.
+
+## V5.144 : failles inverses (compression)
+
+Dans les bassins en compression (avant-pays 50 %, Aquitaine 25 %, Permien 20 %, Paris 15 %, Mer du Nord 10 %, autres 0 à 10 %) une faille de rejet de 60 m ou plus peut être inverse (`f.rev`, flux aléatoire `seed|inverse|i`). Le bloc relevé se plisse en anticlinal contre le plan (amplitude 0,35 fois le rejet, crête à 0,6 à 1,1 case), ce qui crée une fermeture de toit. Rift, Gulf Coast et marge passive : probabilité nulle. Les failles de croissance, aveugles ou appariées (horst, graben) ne sont jamais inverses. Sur la coupe, le plan est dessiné du côté du bloc relevé (`faultRev` du bloc, lu comme un pendage sismique).
+
+Limite assumée : le modèle est une colonne verticale par bloc. Un vrai chevauchement qui répète des couches sur une même verticale n'est pas représenté ; ce qui existe est le pli de propagation de faille et le rejet inverse apparent. Les amplitudes sont des réglages de jeu.
+
+Test : `node tools/tests/faille_inverse.js`.
+
+## V5.145 : animation de formation du champ
+
+Sur la coupe, un bloc productif du profil propose « 🎞 Rejouer la formation ». La fenêtre rejoue en 22 s, en cinq temps, les vraies couches du profil A→B : dépôt (du socle vers la surface), enfouissement (la roche-mère s'enfonce, thermomètre en degrés), maturation (halo orange dans la fenêtre à huile, rouge au-delà de 150 °C), mise en place de la structure (interpolation entre des toits plats et la géométrie réelle) puis migration (particules de la roche-mère vers le haut de la structure) et piégeage (poche verte pour l'huile, rouge pour le gaz). Lecture, pause, curseur de temps, vitesses ×0,5, ×1, ×2.
+
+La scène est une fonction pure du temps (`fmRender(t)`, état dans `fmState`, colonnes dans `fmColumn`), donc testable et parcourable au curseur. Limites assumées, rappelées dans la fenêtre : pas de compaction, structure formée avant la charge (c'est la condition d'un piège, pas toujours l'ordre réel), failles et sel non animés, âges absents (les couches du jeu n'en portent pas), poche dessinée sur la base de la fermeture du bloc du puits. La rétrospective utilise les données vraies : elle n'est offerte qu'après la découverte.
+
+Test : `node tools/tests/formation_champ.js`.
+
+Surface d'érosion (ajout V5.145) : après la déformation, ce qui dépasse le niveau de la surface d'origine (moyenne du toit de la première couche) est arasé. Les couches sont tronquées net, la matière enlevée apparaît en fantôme hachuré, un trait bleu pointillé marque la surface avec le nombre de mètres enlevés au plus fort. Limite : érosion plane et unique, matière enlevée non redéposée, pas d'effet sur l'histoire thermique.
+
+Failles dans l'animation (ajout V5.145) : les failles franchies entre deux blocs voisins du profil (tracé vrai de la carte, rejet de 40 m ou plus) deviennent des marches obliques dans toutes les couches et un trait rouge sur toute la hauteur, qui apparaissent et grandissent avec la déformation (temps 4). Le plan penche vers le compartiment abaissé pour une faille normale, vers le relevé pour une faille inverse. Le compartiment relevé est arasé au niveau de la surface d'origine, le compartiment abaissé garde sa couverture. Limites : marche simple (pas de glissement progressif ni d'entraînement), pas de dépôt synchrone dans le compartiment abaissé, plan à pendage fixe de schéma.
+
+## V5.146 : design de la coupe (légende repliable, étiquettes d'horizons lisibles)
+
+Vue retenue : la coupe sur téléphone, où la légende des lithologies occupait un écran entier sous le dessin et où les étiquettes H2, H3... se superposaient aux graduations de profondeur. Changements, sans toucher à la palette : (1) la légende devient un ruban de couleurs résumant la colonne (« 11 lithologies · voir le détail ») qui s'ouvre sur une grille de deux colonnes, nom au-dessus, rôle et âge en petit dessous ; ouverte par défaut sur grand écran, repliée sur téléphone, l'état est mémorisé pendant la partie (`SEC_LEG_OPEN`) ; (2) les repères d'horizons passent à l'intérieur du tracé, en gras, avec un halo de la couleur du fond, et ne gênent plus l'axe de profondeur. Le détail n'est pas perdu : tout reste à un tap.
+
+Test : `node tools/tests/coupe_design.js`.
+
+## V5.147 : design du reste (Bloc, Études, étiquettes de la coupe, âges de l'animation)
+
+(1) Sur téléphone (moins de 480 px) les cartes étroites (Bloc, Études, interprétation de la coupe) repassent à gauche : la justification y laissait des trous de plusieurs mots. (2) Études : une étude verrouillée (« Nécessite… ») devient une ligne compacte à bordure pointillée avec un cadenas, sans description ni coût ; ce qui est disponible garde sa carte complète. (3) Étiquettes du dessin de la coupe : `secShortName` retire les mots de liaison et garde des mots entiers (« Sables argiles » et non « Sables et arg. »). (4) Animation : âges (« Miocène · 5,3 à 23 Ma ») cités dans le texte pour la roche-mère, le réservoir et la couverture ; failles de moins de 25 m de marche au réservoir non dessinées ; trait de faille borné à la pile de couches.
+
+Test : `node tools/tests/design_v147.js`.
+
+## V5.148 et V5.149 : données des voisins
+
+V5.148 : `G.dataCat` (catalogue des voisins) est remis à zéro au lancement d'une partie. Avant, une deuxième partie dans la même session héritait des zones et des achats de la première. Test : `catalogue_nouvelle_partie.js` (échoue avant, passe après).
+
+V5.149 (issue d'un Council) : (1) la carte du catalogue est légendée (à vendre, acheté, « le voisin garde ce bloc », hors catalogue) ; chaque zone mémorise ses blocs gardés (`z.kept`) ; (2) chaque pack affiche son effet sur la profondeur du toit (« ±A m aujourd'hui, ±B m après achat », ou « n'apporte presque rien » si l'erreur du pack n'est pas meilleure que la vôtre) ; (3) la sismique 2D retraitée donne en regard le prix et l'erreur d'un levé neuf sur les mêmes blocs ; (4) la fiche Études d'un bloc hors catalogue indique la zone la plus proche et ouvre le catalogue avec cette zone encadrée (`dataOpen(zoneId)`, `DATA_FOCUS`). Non fait, par décision : étendre la vente à l'intérieur de la carte (double emploi avec le levé gravimétrique et la sismique ; seule piste défendable : une carte régionale qualitative, sans chiffres par bloc). Test : `donnees_voisins_lisibles.js`.
+
+## V5.150 : finitions de la coupe
+
+(1) Pendage des failles inverses vérifié : sur un profil d'avant-pays (graine 13, y = 5) le plan est dessiné du côté du bloc relevé, comme l'attend la géologie (test `faille_inverse_coupe.js`). Sur 16 profils de 25 graines en avant-pays et Aquitaine, le signe attendu apparaît dans 13 cas ; les 3 autres sont des failles normales à plusieurs sauts voisins, non élucidés (je n'ai pas pu séparer le saut de la faille de ceux de ses voisins sur ces profils). (2) Une étiquette de couche n'est plus coupée par le trait d'une faille : elle est décalée de l'autre côté du plan, à l'intérieur du même fragment de couche, ou omise si elle n'y tient pas. (3) Cartes étroites du Bloc alignées à gauche sur grand écran aussi. Étudiés sur bureau : Bloc et Études, rien d'autre à signaler.
+
+## V5.151 : voisins placés selon la graine
+
+Le voisin n'occupe plus forcément tout le bord : un tronçon de 55 à 100 % de sa longueur (au moins 3 blocs vendus), à une position tirée sur un flux propre à la graine (`catalogue|span|bord`). Sur 8 graines : 8 dispositions différentes, 16 zones sur 17 partielles. Le champ `span` de chaque zone donne le tronçon. Test : `donnees_voisins_graine.js`.
+
+## V5.152 : carte géologique régionale qualitative
+
+Nouvelle fiche dans Études (30 k$, ×1,8 en mer, gratuite en bac à sable, achat unique par partie, `G.regMap` remis à zéro à chaque partie). La carte est découpée en 3×3 régions (2×2 si la grille fait moins de 9). Pour chaque région : maturité dominante de la roche mère (hachures si moins de 60 % des blocs la partagent) et épaisseur de réservoir en trois classes (terciles de la carte). Un tirage sur cinq glisse d'une classe (flux `regmap|noise`) : c'est une tendance, pas une mesure. Aucun chiffre par bloc dans les données. Limite honnête : sur un bassin à maturité uniforme (gulf_coast testé), les couleurs sont identiques partout et seule l'épaisseur informe. Test : `carte_regionale.js`.
+
+## V5.153 : le géologue de sonde règle un forage réel
+
+Fiche « Suivre ce forage » dans Études tant qu'un forage vertical ou horizontal est en cours sur le bloc (hors frac et sondage strati, dont le succès ne repose pas sur la probabilité). `__wsg.follow(id)` ouvre le mini-jeu, met la partie en pause et rend la vitesse à la fin ou à la fermeture. À la conclusion, `wsgEffect` est stocké dans `d.wsg` : la chance de découverte est multipliée par `p` (×0,6 à ×1,15, plafond de 95 % conservé) et, avec un programme de tubage, le risque d'éruption par `bo` (×0,5, ×1,3 ou ×3). Les tirages sont les mêmes (même nombre de `rd()`), seule la probabilité change. Limites assumées : le puits du mini-jeu est un exercice tiré au hasard, pas ce puits, donc l'effet est un réglage de jeu, pas une mesure ; un suivi médiocre est plus pénalisant que ne pas jouer (ne pas jouer laisse ×1). Test : `geologue_sonde_branche.js`.
+
+## V5.154 : farm-out et disponibilité des appareils
+
+Farm-out : fiche « 🤝 Farm-out » dans Études (bloc non foré, au moins une sismique 2D, pas en mode Découverte). Parts de 25 ou 50 %. Au lancement, le partenaire verse sa part du coût × 1,1 (prime de 10 %), même si le puits est sec ; il supporte sa part des dépassements. Le puits productif porte `wi = 1 − part` : revenus, coûts d'exploitation, stock et blowout du cycle mensuel sont multipliés par `wi`, l'affichage du puits montre la part détenue. `well.cost` et `dryHoleInfo.cost` enregistrent le coût propre. Limites : les quantités physiques (eau produite, charge de l'infrastructure, plafond de réserves) restent à 100 %, les barils différés relâchés par l'infrastructure et les coûts d'EOR ou de maintenance ne sont pas partagés (le partenaire ne les paie pas), et le sondage stratigraphique n'est pas farmable. L'économie est un réglage de jeu, pas un contrat type.
+
+Appareils : `rigTight()` = (cours des services − 85)/45 borné à [0 ; 1] ; 0 à 3 mois d'attente selon un tirage propre au bloc et au mois (`rig|bloc|mois`), ajoutés à la durée du forage, annoncés au journal et dans le résumé de forage. Le tarif du jour suivait déjà le cours (`drillCostFactor`), seul le délai s'ajoute. Test : `farm_out_appareils.js`.
+
+## V5.155 : farm-out rééquilibré
+
+Le farm-out de V5.154 était trop généreux (coût net de 45 % pour 50 % des revenus : meilleur que forer seul dès que probabilité × valeur restait sous 110 % du coût, et partenaire sans discernement). Corrections : prime ramenée à 1,0 (le partenaire paie exactement sa part) ; appétit selon la probabilité estimée du bloc (`farmMax` : refus sous 12 %, 25 % au plus sous 25 %, 50 % au-delà) ; un seul farm-out à la fois (`farmBusy` : un autre bloc choisi ou en forage avec partenaire). Effet : le farm-out reste un outil de réduction du risque, il coûte de l'espérance au lieu d'en gagner. Test : `farm_out_appareils.js` étendu.
