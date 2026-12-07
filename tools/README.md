@@ -1066,3 +1066,7 @@ Test `carte_mobile_compacte`.
 ## V5.138 : lisibilité et écran vide guidé
 
 Texte courant justifié avec césure automatique (la langue de la page suit le choix FR/EN) : classes de prose et blocs en ligne à interligne 1,5 ou plus, hors textes centrés, boutons et grilles. Lame mince : huile en vert, gaz en rouge (modes Fluides en place ; la fluorescence UV garde les couleurs physiques selon l'API). Listes : gaz en rouge, huile en vert. `etapes_guidees` : les panneaux Bloc et Études sans sélection montrent quatre étapes de campagne (gravimétrie, sismique, coupe, forage), la première non faite en avant avec un bouton au plus.
+
+## V5.139 : barre d'avancement du guide
+
+`guide_barre` : les traits entre les cinq étapes du guide (Cartographier, Coupe, Sismique 2D, Sismique 3D, Forer) forment une barre continue qui se remplit : plein jusqu'à l'étape en cours, partiel vers la suivante selon l'avancement réel (profil couvert en 2D, blocs du profil passés en 3D, objectif de quatre). Le compteur (par exemple 1/4) suit le nom de l'étape en cours. Sur mobile, les cinq segments gardent leur place et le segment courant se remplit, avec le compteur dans la ligne d'état.

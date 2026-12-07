@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.138</title>
+<title>GeoExplorer V5.139</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -197,9 +197,11 @@ body.simple-ui #krgBtn{display:none !important;}
 /* Guide : fil d'étapes et action recommandée */
 #guideBar{display:flex; align-items:center; gap:18px; padding:10px 20px; border-bottom:1px solid var(--line); background:var(--bg); flex-wrap:wrap; flex-shrink:0;}
 #guideBar.collapsed{padding:4px 20px; justify-content:flex-end;}
-.guide-steps{display:flex; align-items:center; gap:0; list-style:none; padding:0; margin:0; flex-wrap:wrap;}
+.guide-steps{display:flex; align-items:center; gap:0; list-style:none; padding:0; margin:0; width:100%;}   /* V5.139 : barre d'avancement continue, le trait entre deux étapes se remplit */
 .guide-steps li{display:flex; align-items:center; gap:7px; font-size:12.5px; color:var(--muted);}
-.guide-steps li + li::before{content:''; width:22px; height:1px; background:var(--line-strong); margin:0 8px;}
+.guide-steps li + li{flex:1 1 auto; min-width:0;}
+.guide-steps li + li::before{content:''; flex:1 1 14px; min-width:14px; height:4px; border-radius:2px; margin:0 8px; background:linear-gradient(90deg, var(--green) calc(var(--f,0)*100%), var(--line) calc(var(--f,0)*100%));}
+.guide-steps li .gs-n{font-weight:400; color:var(--muted); white-space:nowrap;}
 .gs-dot{width:22px; height:22px; border-radius:50%; border:1px solid var(--line-strong); display:flex; align-items:center; justify-content:center; font-size:12.5px; font-weight:600; flex:none;}
 .guide-steps li.done .gs-dot{background:var(--green); border-color:var(--green); color:#fff;}
 .guide-steps li.done .gs-dot .ico{width:13px; height:13px; stroke-width:2.6; vertical-align:0;}
@@ -223,6 +225,7 @@ body.mobile-layout .guide-mini{display:flex; align-items:center; gap:10px; width
 .guide-mini .gm-bars{display:flex; gap:4px;}
 .guide-mini .gm-bars i{width:26px; height:4px; border-radius:2px; background:var(--line);}
 .guide-mini .gm-bars i.on{background:var(--ink);}
+.guide-mini .gm-bars i.cur{background:linear-gradient(90deg, var(--ink) calc(var(--f,0)*100%), var(--line) calc(var(--f,0)*100%));}
 body.mobile-layout .guide-text{min-width:0; flex-basis:100%;}
 body.mobile-layout .guide-act{width:100%; padding:13px 14px; font-size:14px;}
 /* Légende de la carte */
@@ -10157,6 +10160,15 @@ function guideCompute(){
           act:{label:TR("Nouvelle coupe","New section"), call:"guideDo('section')", ok:true}};
 }
 
+// V5.139 : avancement à l'intérieur de l'étape en cours (profil couvert en 2D, blocs du profil passés en 3D) pour que la barre se remplisse avant d'atteindre « Forer ».
+function guideDetail(g){
+  const prof = (G.sectionA!==null && G.sectionB!==null) ? getProfileBlocks(G.sectionA, G.sectionB) : [];
+  if(g.cur===1) return { f: (G.tool==='section' && G.sectionA!==null) ? 0.5 : 0, n:'' };
+  if(g.cur===2 && prof.length){ const k = prof.filter(({b})=>b.studies.some(st=>st.type==='seismic2d')).length; return { f:k/prof.length, n:`${k}/${prof.length}` }; }
+  if(g.cur===3 && prof.length){ const goal = Math.min(4, prof.length), k = Math.min(goal, prof.filter(({b})=>b.studies.some(st=>st.type==='seismic3d')).length); return { f:k/goal, n:`${k}/${goal}` }; }
+  if(g.cur===4) return { f:1, n:'' };
+  return { f:0, n:'' };
+}
 function renderGuide(){
   const bar = document.getElementById('guideBar'); if(!bar) return;
   const g = guideCompute();
@@ -10168,17 +10180,19 @@ function renderGuide(){
     bar.className = 'collapsed';
   } else {
     bar.className = '';
+    const gd = guideDetail(g);
     const steps = GUIDE_STEPS.map((n,i)=>{
       const st = i<g.cur ? 'done' : i===g.cur ? 'cur' : '';
-      return `<li class="${st}"><span class="gs-dot">${i<g.cur ? '<svg class="ico"><use href="#i-check"/></svg>' : i+1}</span>${stepName(i)}</li>`;
+      const f = i<=g.cur ? 1 : i===g.cur+1 ? gd.f : 0;   // trait qui précède l'étape : plein jusqu'à l'étape en cours, partiel vers la suivante
+      return `<li class="${st}" style="--f:${f.toFixed(2)}"><span class="gs-dot">${i<g.cur ? '<svg class="ico"><use href="#i-check"/></svg>' : i+1}</span>${stepName(i)}${i===g.cur && gd.n ? ` <span class="gs-n">${gd.n}</span>` : ''}</li>`;
     }).join('');
-    const bars = GUIDE_STEPS.map((_,i)=>`<i class="${i<=g.cur?'on':''}"></i>`).join('');
+    const bars = GUIDE_STEPS.map((_,i)=>`<i class="${i<g.cur?'on':i===g.cur?'cur':''}" style="--f:${i===g.cur?Math.max(gd.f,0.15).toFixed(2):0}"></i>`).join('');
     let alabel = g.act ? g.act.label : '';
     if(g.act && G.simple){ if(/guideDo\('section'\)/.test(g.act.call)) alabel = TR('Tracer la coupe conseillée','Draw the suggested section'); alabel = TR('Prochaine étape · ','Next step · ') + alabel; }
     const act = g.act ? `<button class="guide-act${G.simple?' big':''}" onclick="${g.act.call}" ${g.act.ok?'':'disabled'}>${alabel}</button>` : '';
     const why = g.act && !g.act.ok && g.act.why ? `<div class="guide-why">${g.act.why}</div>` : '';
     html = `<ol class="guide-steps" aria-label="${TR(`Étapes`,`Steps`)}">${steps}</ol>
-      <div class="guide-mini" onclick="document.getElementById('guideBar').classList.toggle('open'); if(typeof updateGuideHeight==='function') updateGuideHeight();"><span class="gm-bars">${bars}</span><span>${T('Étape','Step')} ${g.cur+1} ${T('sur','of')} 5 · ${stepName(g.cur)}</span></div>
+      <div class="guide-mini" onclick="document.getElementById('guideBar').classList.toggle('open'); if(typeof updateGuideHeight==='function') updateGuideHeight();"><span class="gm-bars">${bars}</span><span>${T('Étape','Step')} ${g.cur+1} ${T('sur','of')} 5 · ${stepName(g.cur)}${gd.n ? ' · '+gd.n : ''}</span></div>
       <div class="guide-text"><strong>${T('Étape','Step')} ${g.cur+1}${TR(' :',':')}</strong> ${jargon(g.text)}</div>${act}
       <button class="guide-hide" onclick="guideToggle()">${T('Masquer le guide','Hide guide')}</button>${why}`;
   }
