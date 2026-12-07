@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.139</title>
+<title>GeoExplorer V5.140</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -375,6 +375,8 @@ html.phone-mode .study-btn-compact{padding:8px 10px !important; min-height:36px 
 .log-entry.ev{color:var(--text);}
 .log-entry.good{color:var(--green);}
 .log-entry.bad{color:var(--red);}
+.log-entry.voice{color:var(--text); border-left:3px solid var(--line-strong); padding-left:8px; margin:2px 0; font-style:normal;}
+.log-entry.voice .tv-n{font-weight:700;} .log-entry.voice .tv-r{color:var(--muted); font-size:12px; margin-right:4px;}
 .log-entry .le-date{color:var(--muted); font-size:12.5px;}
 .log-entry.clickable{cursor:pointer;border-radius:6px;padding-left:4px;padding-right:4px;}
 .log-entry.clickable:hover,.log-entry.clickable:focus-visible{background:var(--panel2);outline:none;}
@@ -3583,6 +3585,7 @@ function performStudy(blockId, studyKey){
     if(G.mode!=='sandbox') G.budget -= baseCost;
     st.doRegional(rng);
     addLog(TR(`🛰 Levé gravimétrique régional : carte structurale de toute la concession. ${formatM(baseCost)}`,`🛰 Regional gravity survey: structural map of the whole licence. ${formatM(baseCost)}`), 'ev');
+    teamVoice('study', { b:null, key:studyKey });
     updateHud();
     if(selectedBlock!==null){ renderGeoPanel(blocks[selectedBlock]); renderStudiesPanel(blocks[selectedBlock]); }
     return;
@@ -3639,6 +3642,7 @@ function performStudy(blockId, studyKey){
   if(selectedBlock===blockId){ renderGeoPanel(b); renderStudiesPanel(b); }
   if(G.sectionA!==null && G.sectionB!==null) renderSection();
   addLog(TR(`${st.name} sur bloc (${b.x},${b.y}) : ${formatM(cost)}`,`${st.name} on block (${b.x},${b.y}): ${formatM(cost)}`), 'ev');
+  teamVoice('study', { b, key:studyKey });
   if(studyKey==='core' && b.strati && !b.well && !b.dryHole) addLog(TR(`🧫 Carotte du sondage (${b.x},${b.y}) analysée : la lithologie de la colonne est dévoilée sur la coupe.`,`🧫 Survey hole core (${b.x},${b.y}) analysed: the lithology of the column is revealed on the section.`), 'good');
   updateHud();
 }
@@ -5014,6 +5018,7 @@ function resolveDrillingCore(d){
     addLog(TR(`✗ Forage infructueux : bloc (${b.x},${b.y}), ${why}.`,`✗ Unsuccessful drilling: block (${b.x},${b.y}), ${why}.`),'bad');
   }
   refreshNeighbors(b);
+  teamVoice('drill', { b, geoOk, techOk, limiting:limitingFactor, tooDeep, isFrac });
   if(b.well && !isFrac) addLog(TR('🧭 Découverte : les blocs voisins (à moins de 3 cases) deviennent plus prometteurs.','🧭 Discovery: neighbouring blocks (within 3 cells) become more promising.'), 'ev');
   else if(!isFrac && b.dryHoleInfo && !b.dryHoleInfo.techFail && !b.wrongTarget) addLog(TR('Les blocs voisins sont un peu moins prometteurs.','Neighbouring blocks are slightly less promising.'), 'ev');
   const calibHtml = isFrac ? '' : (d.est ? applyCalibration(d.est, geoOk, prodOut, b) : '') + labResultHtml(b, labMissed, labResIdx);
@@ -10409,6 +10414,56 @@ function figOverlay(layer, d, opacity){
 function figSwatch(layer){
   const f = figureOf(layer), dark = figIsDark(layer?.col);
   return `<svg class="sl-swatch" width="16" height="12" viewBox="0 0 16 12" style="border:1px solid var(--sec-line-soft);"><rect width="16" height="12" fill="${layer?.col||'#888'}"/>${f?`<rect width="16" height="12" fill="url(#fig-${f}${dark?'-l':''})"/>`:''}</svg>`;
+}
+// V5.140 : LA VOIX DE L'ÉQUIPE. Trois personnes commentent la campagne en une ou deux phrases, à partir de l'état réel du jeu (bloc le mieux placé après la gravimétrie, probabilité lue après la 3D, cause réelle d'un puits sec, profondeur du matériel, budget restant). Aucune ne triche : ce qu'elles disent est déjà dans les données.
+const TEAM = {
+  geo:{ n:TR('Inès','Ines'),   r:TRN('géologue','geologist'),            c:'var(--green)' },
+  rig:{ n:'Marc',   r:TRN('chef de forage','drilling lead'),  c:'var(--amber)' },
+  fin:{ n:TR('Hélène','Helene'), r:TRN('finances','finance'),              c:'var(--blue)'  }
+};
+function teamSay(k, fr, en){
+  const t = TEAM[k]; if(!t) return;
+  addLog(`<span class="tv-n" style="color:${t.c}">${t.n}</span> <span class="tv-r">${t.r}</span> ${TR('«\u00a0'+fr+'\u00a0»','“'+en+'”')}`, 'voice');
+}
+function teamOn(){ try{ return !!G && !!MODES[G.mode] && !MODES[G.mode].tpMode && !MODES[G.mode].revealAll; }catch(e){ return false; } }
+function teamVoice(kind, o){
+  if(!teamOn()) return; G.voice = G.voice || {};
+  const b = o && o.b, pos = b ? `(${b.x}, ${b.y})` : '';
+  if(kind==='study'){
+    if(o.key==='gravity'){
+      const c = blocks.filter(q=>q.estimate && q.estimate.structPos!==undefined).sort((u,v)=>v.estimate.structPos-u.estimate.structPos)[0];
+      if(c) teamSay('geo', `La carte est posée. Le bloc (${c.x}, ${c.y}) remonte le plus : je commencerais par là. Mais la gravimétrie ne dit rien du réservoir, seulement du relief.`, `The map is laid out. Block (${c.x}, ${c.y}) rises the most: I would start there. But gravity says nothing about the reservoir, only the relief.`);
+    } else if(o.key==='seismic2d' && !G.voice.s2){ G.voice.s2 = 1;
+      teamSay('geo', `Le profil montre la profondeur et les failles. Avant de conclure, je compare les deux flancs : un haut d'un seul côté ne ferme rien.`, `The profile shows depth and faults. Before concluding I compare both flanks: a high on one side only closes nothing.`);
+    } else if(o.key==='seismic3d' && b.estimate && b.estimate.prob!==undefined){
+      const pc = Math.round(b.estimate.prob*100);
+      teamSay('geo', `Je lis ${pc} % sur ${pos}. C'est une estimation, pas une promesse : ${pc>=35?'assez pour que je plaide pour forer.':'je ne forerais pas sans une raison de plus.'}`, `I read ${pc}% on ${pos}. It is an estimate, not a promise: ${pc>=35?'enough for me to argue for drilling.':'I would not drill without one more reason.'}`);
+    }
+  } else if(kind==='drill'){
+    const unit = b.isGas ? 'Mcf' : TR('barils','barrels');
+    if(b.well){
+      const q = Math.round((b.well.production||0));
+      if(!G.voice.first){ G.voice.first = 1;
+        teamSay('rig', `${q.toLocaleString()} ${unit} par mois au démarrage. Notre premier puits productif, ${pos}. Je le dirai à l'équipe ce soir.`, `${q.toLocaleString()} ${unit} a month at start. Our first producing well, ${pos}. I will tell the crew tonight.`);
+        teamSay('geo', `Ça prouve que le système fonctionne ici. Les voisins viennent de monter : regardons-les avant de dépenser ailleurs.`, `That proves the system works here. The neighbours just went up: let us look at them before spending elsewhere.`);
+      } else teamSay('rig', `Il débite ${q.toLocaleString()} ${unit} par mois à la mise en service, ${pos}.`, `It flows ${q.toLocaleString()} ${unit} a month at start-up, ${pos}.`);
+    } else if(!o.geoOk){
+      const why = { 'piège':['Le piège n\'était pas fermé comme on le pensait.','The trap was not closed the way we thought.'], 'réservoir':['La roche était là, mais trop pauvre pour produire.','The rock was there, but too poor to produce.'], 'couverture':['La couverture a fui : le réservoir existait, mais il s\'est vidé.','The seal leaked: the reservoir existed, but it had emptied.'], 'charge':['Rien n\'est arrivé jusqu\'ici : la roche-mère n\'a pas chargé ce piège.','Nothing got here: the source rock never charged this trap.'], 'frac':['La fracturation n\'a pas ouvert assez de roche.','The fracturing did not open enough rock.'] }[o.limiting];
+      const pc = (b.estimate && b.estimate.prob!==undefined) ? Math.round(b.estimate.prob*100) : null, low = pc!==null && pc < 15;
+      if(why) teamSay('geo', low ? `${why[0]} Nous avions lu ${pc} % sur ${pos} : le risque était connu, et il est tombé.` : `${why[0]} Ce n'est pas une erreur de lecture : c'était un risque réel, et il vient de tomber sur ${pos}.`, low ? `${why[1]} We had read ${pc}% on ${pos}: the risk was known, and it landed.` : `${why[1]} It is not a misreading: it was a real risk, and it just landed on ${pos}.`);
+    } else if(o.tooDeep){
+      teamSay('rig', `Le matériel n'était pas fait pour cette profondeur. Je vous l'avais dit en lisant le programme : prenons le niveau au-dessus pour la reprise.`, `The equipment was not built for this depth. I flagged it reading the programme: let us take the next grade up for the re-entry.`);
+    } else teamSay('rig', `Incident de forage sur ${pos}. Ça arrive, même avec du bon matériel. Le trou est à reprendre, la géologie n'a pas été jugée.`, `Drilling incident on ${pos}. It happens, even with good equipment. The hole can be re-entered; the geology was not judged.`);
+  }
+  teamBudget();
+}
+function teamBudget(){
+  if(!teamOn() || G.mode==='sandbox') return; G.voice = G.voice || {};
+  const init = MODES[G.mode].budget || 0; if(!init) return;
+  const r = G.budget/init;
+  if(r > 0.45){ G.voice.low = 0; return; }
+  if(r < 0.12 && G.voice.low < 2){ G.voice.low = 2; teamSay('fin', `Il reste ${formatM(G.budget)}. Un puits sec de plus et nous n'avons plus de marge : à ce stade, chaque étude doit répondre à une question précise.`, `${formatM(G.budget)} left. One more dry hole and we have no margin: at this point every study must answer a precise question.`); }
+  else if(r < 0.25 && !G.voice.low){ G.voice.low = 1; teamSay('fin', `Nous sommes sous le quart du budget de départ (${formatM(G.budget)}). Je ne dis pas d'arrêter, je dis de choisir.`, `We are under a quarter of the starting budget (${formatM(G.budget)}). I am not saying stop, I am saying choose.`); }
 }
 function addLog(msg, type=''){
   if(window.__logHold){ window.__logHold.push([msg, type]); return; } // résultat d'un forage : le journal attend la révélation

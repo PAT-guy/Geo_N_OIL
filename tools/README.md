@@ -1070,3 +1070,7 @@ Texte courant justifié avec césure automatique (la langue de la page suit le c
 ## V5.139 : barre d'avancement du guide
 
 `guide_barre` : les traits entre les cinq étapes du guide (Cartographier, Coupe, Sismique 2D, Sismique 3D, Forer) forment une barre continue qui se remplit : plein jusqu'à l'étape en cours, partiel vers la suivante selon l'avancement réel (profil couvert en 2D, blocs du profil passés en 3D, objectif de quatre). Le compteur (par exemple 1/4) suit le nom de l'étape en cours. Sur mobile, les cinq segments gardent leur place et le segment courant se remplit, avec le compteur dans la ligne d'état.
+
+## V5.140 : la voix de l'équipe
+
+`voix_equipe` : trois personnes commentent la campagne dans le journal, en une ou deux phrases, à partir de l'état réel du jeu. Inès (géologue) cite le bloc le mieux placé après la gravimétrie, la probabilité lue après la 3D (et reconnaît quand le risque était connu), et nomme la vraie cause d'un puits sec (piège, réservoir, couverture, charge). Marc (chef de forage) annonce le débit au démarrage, signale un matériel trop faible pour la profondeur et distingue l'incident technique d'un verdict géologique. Hélène (finances) parle une seule fois sous le quart du budget de départ, une seconde fois sous 12 %, et de nouveau si le budget remonte puis retombe. Aucune réplique n'invente une information : tout vient des données déjà calculées. Pas de voix en bac à sable ni en travaux pratiques.
