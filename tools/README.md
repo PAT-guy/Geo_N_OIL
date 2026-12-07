@@ -1200,3 +1200,6 @@ Quand le volet « Options du bloc » est ouvert dans la vue agrandie (ordinateur
 
 ## V5.169 : seules les coupes tirées restent sur la carte
 `labDrawSecLine` ne garde plus que les coupes dont tous les blocs du profil ont leur sismique 2D (`getProfileBlocks`), plus la coupe affichée en ce moment, pour qu'on voie ce qu'on trace. Une coupe tracée mais pas tirée disparaît dès qu'une autre devient la coupe courante ; elle reste dans `G.sectionsHistory` et reparaît avec « rouvrir » ou une fois sa sismique faite. Test : `traits_sismique`. `coupes_boutons` tire maintenant la sismique de chaque coupe tracée, car son ancien énoncé comptait sur des coupes non tirées. Limite : une coupe dont la sismique n'est faite que sur une partie des blocs (zones achetées) est traitée comme non tirée.
+
+## V5.170 : « Voir le catalogue » toujours proposé
+La carte « Données des voisins » d'un bloc hors zone n'offrait que « Voir la zone X sur la carte ». Elle ajoute maintenant « Voir le catalogue ». En Découverte, la carte reste absente (règles allégées, comportement d'origine). Test : `catalogue_bouton`.

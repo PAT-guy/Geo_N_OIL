@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.169</title>
+<title>GeoExplorer V5.170</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -3785,7 +3785,7 @@ function dataStudyCardHtml(b){
   if(!c.zones.length) return head + `<div class="sc-desc">${TR(`Personne n'a de données à vendre dans ce bassin : il faut sonder soi-même.`,`Nobody has data to sell in this basin: you have to survey yourself.`)}</div></div>`;
   if(!z){ let best = null; c.zones.forEach(q=>q.ids.forEach(id=>{ const o = blocks[id], d = Math.max(Math.abs(o.x-b.x), Math.abs(o.y-b.y)); if(!best || d<best.d) best = { z:q, d }; }));
     const nmz = TR(DATA_EDGES[best.z.edge].fr, DATA_EDGES[best.z.edge].en), kept = (best.z.kept||[]).includes(b.id);
-    return head + `<div class="sc-desc">${kept ? TR(`Bloc gardé par le voisin. Zone la plus proche : ${nmz}, à ${best.d} bloc${best.d>1?'s':''}.`,`Block kept by the neighbour. Nearest zone: ${nmz}, ${best.d} block${best.d>1?'s':''} away.`) : TR(`Hors catalogue. Zone la plus proche : ${nmz}, à ${best.d} bloc${best.d>1?'s':''} (les voisins ne vendent que sur les bords).`,`Not in the catalogue. Nearest zone: ${nmz}, ${best.d} block${best.d>1?'s':''} away (neighbours only sell along the edges).`)}</div><button class="study-btn study-btn-compact" onclick="dataOpen('${best.z.id}')">${TR(`Voir la zone ${nmz} sur la carte`,`See the ${nmz} zone on the map`)}</button></div>`; }
+    return head + `<div class="sc-desc">${kept ? TR(`Bloc gardé par le voisin. Zone la plus proche : ${nmz}, à ${best.d} bloc${best.d>1?'s':''}.`,`Block kept by the neighbour. Nearest zone: ${nmz}, ${best.d} block${best.d>1?'s':''} away.`) : TR(`Hors catalogue. Zone la plus proche : ${nmz}, à ${best.d} bloc${best.d>1?'s':''} (les voisins ne vendent que sur les bords).`,`Not in the catalogue. Nearest zone: ${nmz}, ${best.d} block${best.d>1?'s':''} away (neighbours only sell along the edges).`)}</div><button class="study-btn study-btn-compact" onclick="dataOpen('${best.z.id}')">${TR(`Voir la zone ${nmz} sur la carte`,`See the ${nmz} zone on the map`)}</button> ${open}</div>`; }   // V5.170 : le catalogue complet reste ouvrable même pour un bloc hors zone
   const has = [b.studies.some(s=>s.type==='seismic2d' && s.purchased) ? TR('sismique 2D achetée','2D seismic bought') : '', b.studies.some(s=>s.type==='geocontext') ? TR('rapports achetés','reports bought') : ''].filter(Boolean).join(', ');
   return head + `<div class="sc-desc">${TR(`Ce bloc est couvert par les données du voisin (zone ${DATA_EDGES[z.edge].fr}).`,`This block is covered by the neighbour's data (${DATA_EDGES[z.edge].en} zone).`)}${has ? ' ' + has + '.' : ''}</div>${open}</div>`;
 }
