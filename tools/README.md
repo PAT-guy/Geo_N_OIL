@@ -1128,3 +1128,7 @@ V5.149 (issue d'un Council) : (1) la carte du catalogue est légendée (à vendr
 ## V5.150 : finitions de la coupe
 
 (1) Pendage des failles inverses vérifié : sur un profil d'avant-pays (graine 13, y = 5) le plan est dessiné du côté du bloc relevé, comme l'attend la géologie (test `faille_inverse_coupe.js`). Sur 16 profils de 25 graines en avant-pays et Aquitaine, le signe attendu apparaît dans 13 cas ; les 3 autres sont des failles normales à plusieurs sauts voisins, non élucidés (je n'ai pas pu séparer le saut de la faille de ceux de ses voisins sur ces profils). (2) Une étiquette de couche n'est plus coupée par le trait d'une faille : elle est décalée de l'autre côté du plan, à l'intérieur du même fragment de couche, ou omise si elle n'y tient pas. (3) Cartes étroites du Bloc alignées à gauche sur grand écran aussi. Étudiés sur bureau : Bloc et Études, rien d'autre à signaler.
+
+## V5.151 : voisins placés selon la graine
+
+Le voisin n'occupe plus forcément tout le bord : un tronçon de 55 à 100 % de sa longueur (au moins 3 blocs vendus), à une position tirée sur un flux propre à la graine (`catalogue|span|bord`). Sur 8 graines : 8 dispositions différentes, 16 zones sur 17 partielles. Le champ `span` de chaque zone donne le tronçon. Test : `donnees_voisins_graine.js`.

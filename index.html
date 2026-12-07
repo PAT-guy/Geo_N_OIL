@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.150</title>
+<title>GeoExplorer V5.151</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -3487,10 +3487,12 @@ function dataCatalog(){
   for(const e of ['N','S','W','E']){
     const r = SR('catalogue','edge|'+e);
     const present = r() < mat*0.55, depth = Math.max(1, Math.min(2 + Math.floor(r()*3), Math.floor(g/4))), vint = 1.25 + 0.6*r();
+    // V5.151 : le voisin n'occupe pas forcément tout le bord : un tronçon de 55 à 100 % de sa longueur, à une position tirée sur un flux propre à la graine (la couverture change d'une carte à l'autre)
+    const rs = SR('catalogue','span|'+e), frac = 0.55 + 0.45*rs(), start = Math.round(rs()*(1-frac)*g), len = Math.max(3, Math.round(frac*g));
     if(!present) continue;
     const ids = [], kept = [];
-    blocks.forEach(b=>{ const dist = e==='N' ? b.y : e==='S' ? g-1-b.y : e==='W' ? b.x : g-1-b.x; if(dist<depth && !taken.has(b.id)){ taken.add(b.id); if(!retained(b)) ids.push(b.id); else kept.push(b.id); } });
-    if(ids.length >= 3) zones.push({ id:e, edge:e, depth, vint:+vint.toFixed(2), ids, kept, bought:{} });   // kept (V5.149) : blocs de la bande que le voisin ne vend pas
+    blocks.forEach(b=>{ const dist = e==='N' ? b.y : e==='S' ? g-1-b.y : e==='W' ? b.x : g-1-b.x, along = (e==='N'||e==='S') ? b.x : b.y; if(along < start || along >= start+len) return; if(dist<depth && !taken.has(b.id)){ taken.add(b.id); if(!retained(b)) ids.push(b.id); else kept.push(b.id); } });
+    if(ids.length >= 3) zones.push({ id:e, edge:e, depth, vint:+vint.toFixed(2), ids, kept, span:[start, Math.min(g, start+len)-1], bought:{} });   // kept (V5.149) : blocs de la bande que le voisin ne vend pas
   }
   G.dataCat = { zones, mat };
   return G.dataCat;
