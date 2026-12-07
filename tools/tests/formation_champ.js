@@ -20,6 +20,9 @@ const { chromium } = require('playwright'); const path = require('path');
     o.pool = (fmRender(FM_T), document.getElementById('fmSvg').innerHTML.includes('clip-path="url(#fmClipRes)"')); fmRender(14.9); o.poolBefore = document.getElementById('fmSvg').innerHTML.includes('clip-path="url(#fmClipRes)"');
     const caps = []; for(const tt of [1,5,9,13,18]){ fmRender(tt); caps.push(document.getElementById('fmCap').textContent); } o.caps = caps;
     o.temp = [1,3,5,7.9].map(tt=>{ fmRender(tt); return +document.querySelector('#fmSvg g text').textContent.replace('°C',''); });
+    // surface d'érosion : rien ne dépasse le niveau d'origine après la déformation, et le trait n'apparaît qu'avec elle
+    const ze = d.flat[0]; let above = 0, erEnd = 0; d.P.forEach((p,i)=>{ const c = fmColumn(d, i, stE); erEnd = Math.max(erEnd, c.er); for(let k=0;k<d.n;k++) if(c.vh[k]>1e-6 && c.vt[k] < ze-1e-6) above++; }); o.above = above; o.erEnd = erEnd;
+    fmRender(10.9); o.erTxtBefore = document.getElementById('fmSvg').innerHTML.includes("Surface d'érosion"); fmRender(FM_T); o.erTxtEnd = document.getElementById('fmSvg').innerHTML.includes("Surface d'érosion");
     document.getElementById('fmClose').click(); o.closed = !document.getElementById('fmModal').classList.contains('open');
     // sans coupe : message et pas de fenêtre
     G.sectionA = null; o.noSec = fmBuild(t.id)===null;
@@ -35,5 +38,7 @@ const { chromium } = require('playwright'); const path = require('path');
   ok(R.pool && !R.poolBefore, 'la poche de fluide n\'apparaît qu\'à la migration');
   ok(R.caps.every((c,i)=>c.includes(String(i+1)+'.')), 'un texte par temps, numéroté de 1 à 5');
   ok(R.temp[3] > R.temp[0] && R.temp[0] >= 14, 'la température monte avec l\'enfouissement ('+R.temp.join(', ')+' °C)');
+  ok(R.above===0, 'aucune couche ne dépasse la surface d\'érosion ('+Math.round(R.erEnd)+' m enlevés au plus fort)');
+  ok(!R.erTxtBefore && (R.erEnd<=15 || R.erTxtEnd), 'la surface d\'érosion n\'est tracée qu\'après la déformation et seulement si des sommets dépassent');
   ok(R.noSec, 'sans coupe, pas d\'animation');
   ok(errs.length===0, 'aucune erreur JS '+errs.join('|')); await br.close(); console.log(ko?'ECHECS: '+ko:'TOUT OK'); process.exit(ko?1:0); })();

@@ -1102,3 +1102,5 @@ Sur la coupe, un bloc productif du profil propose « 🎞 Rejouer la formation �
 La scène est une fonction pure du temps (`fmRender(t)`, état dans `fmState`, colonnes dans `fmColumn`), donc testable et parcourable au curseur. Limites assumées, rappelées dans la fenêtre : pas de compaction, structure formée avant la charge (c'est la condition d'un piège, pas toujours l'ordre réel), failles et sel non animés, âges absents (les couches du jeu n'en portent pas), poche dessinée sur la base de la fermeture du bloc du puits. La rétrospective utilise les données vraies : elle n'est offerte qu'après la découverte.
 
 Test : `node tools/tests/formation_champ.js`.
+
+Surface d'érosion (ajout V5.145) : après la déformation, ce qui dépasse le niveau de la surface d'origine (moyenne du toit de la première couche) est arasé. Les couches sont tronquées net, la matière enlevée apparaît en fantôme hachuré, un trait bleu pointillé marque la surface avec le nombre de mètres enlevés au plus fort. Limite : érosion plane et unique, matière enlevée non redéposée, pas d'effet sur l'histoire thermique.
