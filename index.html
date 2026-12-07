@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.175</title>
+<title>GeoExplorer V5.176</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -15633,7 +15633,11 @@ details.fold > summary::-webkit-details-marker{ display:none; }
       if(M.h<=14) for(let y=R0.y0;y<=R0.y1;y++) edgeX.forEach(ex=>{ const q = project(M, ex, y, zOf(M, M.mean), W, H); g.fillText(String(y), q.sx, q.sy); });
       const sc = project(M, 0, 0, 0, W, H).S, hh = Math.abs(zOf(M, M.mean+100) - zOf(M, M.mean))*sc*Math.cos(Zs.el*Math.PI/180), x0 = 22, y0 = H-22;
       if(hh>4){ g.strokeStyle = 'rgba(40,32,24,0.85)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0, y0-hh); g.moveTo(x0-4, y0); g.lineTo(x0+4, y0); g.moveTo(x0-4, y0-hh); g.lineTo(x0+4, y0-hh); g.stroke(); g.textAlign = 'left'; g.fillText('100 m', x0+9, y0-hh/2); }
-      g.textAlign = 'left'; g.fillText(TR('Relief amplifié ×','Relief exaggerated ×') + Zs.ex, 44 + (hh>4?20:0), H-22); }
+      g.textAlign = 'left'; g.fillText(TR('Relief amplifié ×','Relief exaggerated ×') + Zs.ex, 44 + (hh>4?20:0), H-22);
+      // V5.176 : barre de couleur des profondeurs (chaud = peu profond, froid = profond), avec les valeurs extrêmes de la zone
+      { const bx = W-26, by0 = 92, bh = Math.min(150, H-190), grad = g.createLinearGradient(0, by0, 0, by0+bh); for(let q=0;q<=4;q++) grad.addColorStop(q/4, rgb(cmap(q/4)));
+        if(bh>50){ g.fillStyle = grad; g.fillRect(bx, by0, 12, bh); g.strokeStyle = 'rgba(40,32,24,0.7)'; g.lineWidth = 0.8; g.strokeRect(bx+0.5, by0+0.5, 11, bh-1);
+          g.fillStyle = 'rgba(40,32,24,0.9)'; g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillText(Math.round(M.mn)+' m', bx-4, by0+4); g.fillText(Math.round(M.mx)+' m', bx-4, by0+bh-4); } } }
     M._P = P; M._W = W; M._H = H;
   }
 
