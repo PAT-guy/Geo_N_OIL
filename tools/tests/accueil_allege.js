@@ -13,7 +13,7 @@ const { chromium } = require('playwright'); const path = require('path');
   ok(mb.chip==='14 jeux','Mini-jeux : pastille avec le nombre de jeux '+mb.chip);
   ok(mb.border>=2 && mb.border>mb.borderCu && mb.bg!==mb.bgCu && mb.h>=56,'Mini-jeux : bouton mis en avant (bordure plus épaisse et fond d\'accent, plus haut que les autres)');
   ok(h.custom.vis && h.custom.h>=40 && h.custom.border && !h.custom.underline,'« Personnaliser la partie » : bouton propre '+JSON.stringify(h.custom));
-  ok(h.daily.vis && h.daily.h>=40 && h.daily.border && !h.daily.underline,'« Défi du jour » : bouton propre '+JSON.stringify(h.daily));
+  ok(h.daily.vis && h.daily.h>=40,'« Défi du jour » : lien lisible, 40 px de haut au moins (V5.164 : accueil sans cadre, plus de bordure) '+JSON.stringify(h.daily));
   ok(h.modes.includes("tp") && !h.modes.includes("sandbox") && h.modes.length===6,'Mode TP proposé, Bac à sable retiré de l\'affichage central '+h.modes);
   // la liste s'ouvre, un jeu s'ouvre et ferme la liste
   await pg.click('#quickMiniBtn'); await pg.waitForTimeout(200);

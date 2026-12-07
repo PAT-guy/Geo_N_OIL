@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.163</title>
+<title>GeoExplorer V5.164</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -470,11 +470,6 @@ html.phone-mode .study-btn-compact{padding:8px 10px !important; min-height:36px 
 #quickModes .q-mode[data-mode="junior"]{background:var(--c-r1);}
 #quickModes .q-mode[data-mode="expert"]{background:var(--c-r2);}
 #quickModes .q-mode[data-mode="expedition"]{background:var(--c-s1);padding-bottom:26px;}
-#quickModes .q-mode[data-mode="decouverte"]::after,#quickModes .q-mode[data-mode="junior"]::after,#quickModes .q-mode[data-mode="expert"]::after,#quickModes .q-mode[data-mode="expedition"]::after{position:absolute;right:14px;top:20px;font-family:var(--mono);font-size:12px;color:var(--muted);}
-#quickModes .q-mode[data-mode="decouverte"]::after{content:"0 m";}
-#quickModes .q-mode[data-mode="junior"]::after{content:"800 m";}
-#quickModes .q-mode[data-mode="expert"]::after{content:"2 000 m";}
-#quickModes .q-mode[data-mode="expedition"]::after{content:"4 000 m";}
 #quickModes .q-mode.sel{box-shadow:inset 7px 0 0 var(--ink);}
 #quickModes .q-mode.sel b{text-decoration:underline;text-underline-offset:3px;}
 #quickModes .q-mode:focus-visible{outline:none;box-shadow:inset 0 0 0 3px var(--amber);}
@@ -483,8 +478,7 @@ html.phone-mode .study-btn-compact{padding:8px 10px !important; min-height:36px 
 @media (max-width:720px){
   #quickModes .q-mode[data-mode="decouverte"],#quickModes .q-mode[data-mode="junior"],#quickModes .q-mode[data-mode="expert"],#quickModes .q-mode[data-mode="expedition"]{flex-direction:column;flex-wrap:nowrap;align-items:flex-start;gap:3px;padding:16px 64px 14px 14px;clip-path:polygon(0 5px,100% 0,100% calc(100% - 5px),0 100%);}
   #quickModes .q-mode[data-mode="junior"],#quickModes .q-mode[data-mode="expert"],#quickModes .q-mode[data-mode="expedition"]{margin-top:-13px;}
-  #quickModes .q-mode[data-mode="decouverte"]::after,#quickModes .q-mode[data-mode="junior"]::after,#quickModes .q-mode[data-mode="expert"]::after,#quickModes .q-mode[data-mode="expedition"]::after{top:15px;right:10px;font-size:11px;}
-  #quickModes .q-mode[data-mode="decouverte"] > span,#quickModes .q-mode[data-mode="junior"] > span,#quickModes .q-mode[data-mode="expert"] > span,#quickModes .q-mode[data-mode="expedition"] > span{display:none;flex-basis:auto;}
+    #quickModes .q-mode[data-mode="decouverte"] > span,#quickModes .q-mode[data-mode="junior"] > span,#quickModes .q-mode[data-mode="expert"] > span,#quickModes .q-mode[data-mode="expedition"] > span{display:none;flex-basis:auto;}
   #quickModes .q-mode.sel > span{display:-webkit-box;}
   #quickModes.q-collapsed .q-mode[data-mode="decouverte"] > span{display:block;}
 }
@@ -536,6 +530,32 @@ html.phone-mode .study-btn-compact{padding:8px 10px !important; min-height:36px 
 html[data-theme="dark"] #menu::before{opacity:.28;filter:brightness(.55);}
 @media (prefers-reduced-motion:no-preference){#menu::before{animation:menuBgIn .9s ease-out both;}}
 @keyframes menuBgIn{from{opacity:0;transform:translateY(14px);}}
+/* V5.164 : accueil sans cadre. La carte, ses bordures et son fond disparaissent : les niveaux sont des strates pleine largeur, le reste se pose directement sur la page. */
+#menu.simple{padding:20px 0 0;overflow-x:hidden;--cw:min(560px,calc(100vw - 36px));--g:calc((100vw - var(--cw))/2);}
+#menu.simple::before{display:none;}
+#menu.simple{align-items:center;}
+#menu.simple .menu-card{margin-left:auto;margin-right:auto;}
+#menu.simple .menu-card{background:none;border:0;border-radius:0;box-shadow:none;padding:0;width:var(--cw);max-width:none;}
+#menu.simple #firstVisit{border:0 !important;border-radius:0 !important;background:var(--panel) !important;}
+#menu.simple #quickModes{width:100vw;margin-left:calc(50% - 50vw);grid-template-columns:var(--g) 1fr 1fr var(--g);column-gap:0;row-gap:0;}
+#menu.simple #quickModes .q-mode[data-mode="decouverte"],#menu.simple #quickModes .q-mode[data-mode="junior"],#menu.simple #quickModes .q-mode[data-mode="expert"],#menu.simple #quickModes .q-mode[data-mode="expedition"]{padding-left:calc(var(--g) + 4px);padding-right:calc(var(--g) + 4px);}
+#menu.simple #quickModes .q-mode[data-mode="h2he"],#menu.simple #quickModes .q-mode[data-mode="tp"]{border:0;border-radius:0;background:var(--panel);margin-top:18px;}
+#menu.simple #quickModes .q-mode[data-mode="h2he"]{grid-column:2;margin-right:5px;}
+#menu.simple #quickModes .q-mode[data-mode="tp"]{grid-column:3;margin-left:5px;}
+#menu.simple #quickModes .q-mode[data-mode="h2he"].sel,#menu.simple #quickModes .q-mode[data-mode="tp"].sel{box-shadow:inset 0 -4px 0 var(--ink);}
+#menu.simple #quickModes.q-collapsed .q-mode[data-mode="decouverte"]{grid-column:1/-1;}
+#menu.simple .home-tools{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;margin-top:22px;}
+#menu.simple .home-tools button{background:none;border:0;border-radius:0;padding:6px 2px !important;width:auto !important;color:var(--muted);text-decoration:underline !important;text-underline-offset:3px;}
+#menu.simple .start-bar{position:sticky;bottom:0;width:100vw;margin:18px 0 0 calc(50% - 50vw);padding:14px var(--g) 18px;background:var(--bg);border:0;border-radius:0;box-shadow:0 -14px 16px -10px var(--bg);}
+/* V5.164 : coupe en anticlinal. Tous les contacts dessinent la même voûte (crête au centre), et chaque strate porte son figuré (sable, calcaire, argile, marne). */
+#menu.simple #quickModes .q-mode[data-mode="decouverte"]{clip-path:polygon(0% 20.0px,5% 16.2px,10% 12.8px,15% 9.8px,20% 7.2px,25% 5.0px,30% 3.2px,35% 1.8px,40% 0.8px,45% 0.2px,50% 0.0px,55% 0.2px,60% 0.8px,65% 1.8px,70% 3.2px,75% 5.0px,80% 7.2px,85% 9.8px,90% 12.8px,95% 16.2px,100% 20.0px,100% calc(100% - 20px + 20.0px),95% calc(100% - 20px + 16.2px),90% calc(100% - 20px + 12.8px),85% calc(100% - 20px + 9.8px),80% calc(100% - 20px + 7.2px),75% calc(100% - 20px + 5.0px),70% calc(100% - 20px + 3.2px),65% calc(100% - 20px + 1.8px),60% calc(100% - 20px + 0.8px),55% calc(100% - 20px + 0.2px),50% calc(100% - 20px + 0.0px),45% calc(100% - 20px + 0.2px),40% calc(100% - 20px + 0.8px),35% calc(100% - 20px + 1.8px),30% calc(100% - 20px + 3.2px),25% calc(100% - 20px + 5.0px),20% calc(100% - 20px + 7.2px),15% calc(100% - 20px + 9.8px),10% calc(100% - 20px + 12.8px),5% calc(100% - 20px + 16.2px),0% calc(100% - 20px + 20.0px));background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2224%22 height=%2224%22%3E%3Ccircle cx=%224%22 cy=%225%22 r=%221%22 fill=%22rgba%28120,96,50,.20%29%22/%3E%3Ccircle cx=%2214%22 cy=%2213%22 r=%221%22 fill=%22rgba%28120,96,50,.20%29%22/%3E%3Ccircle cx=%2221%22 cy=%224%22 r=%22.8%22 fill=%22rgba%28120,96,50,.20%29%22/%3E%3Ccircle cx=%229%22 cy=%2220%22 r=%22.8%22 fill=%22rgba%28120,96,50,.20%29%22/%3E%3C/svg%3E");}
+#menu.simple #quickModes .q-mode[data-mode="junior"]{clip-path:polygon(0% 20.0px,5% 16.2px,10% 12.8px,15% 9.8px,20% 7.2px,25% 5.0px,30% 3.2px,35% 1.8px,40% 0.8px,45% 0.2px,50% 0.0px,55% 0.2px,60% 0.8px,65% 1.8px,70% 3.2px,75% 5.0px,80% 7.2px,85% 9.8px,90% 12.8px,95% 16.2px,100% 20.0px,100% calc(100% - 20px + 20.0px),95% calc(100% - 20px + 16.2px),90% calc(100% - 20px + 12.8px),85% calc(100% - 20px + 9.8px),80% calc(100% - 20px + 7.2px),75% calc(100% - 20px + 5.0px),70% calc(100% - 20px + 3.2px),65% calc(100% - 20px + 1.8px),60% calc(100% - 20px + 0.8px),55% calc(100% - 20px + 0.2px),50% calc(100% - 20px + 0.0px),45% calc(100% - 20px + 0.2px),40% calc(100% - 20px + 0.8px),35% calc(100% - 20px + 1.8px),30% calc(100% - 20px + 3.2px),25% calc(100% - 20px + 5.0px),20% calc(100% - 20px + 7.2px),15% calc(100% - 20px + 9.8px),10% calc(100% - 20px + 12.8px),5% calc(100% - 20px + 16.2px),0% calc(100% - 20px + 20.0px));background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2224%22 height=%2224%22%3E%3Cpath d=%22M0 .5h24M0 12.5h24M6 0v12M18 12v12%22 stroke=%22rgba%28120,96,50,.20%29%22 stroke-width=%221%22 fill=%22none%22/%3E%3C/svg%3E");}
+#menu.simple #quickModes .q-mode[data-mode="expert"]{clip-path:polygon(0% 20.0px,5% 16.2px,10% 12.8px,15% 9.8px,20% 7.2px,25% 5.0px,30% 3.2px,35% 1.8px,40% 0.8px,45% 0.2px,50% 0.0px,55% 0.2px,60% 0.8px,65% 1.8px,70% 3.2px,75% 5.0px,80% 7.2px,85% 9.8px,90% 12.8px,95% 16.2px,100% 20.0px,100% calc(100% - 20px + 20.0px),95% calc(100% - 20px + 16.2px),90% calc(100% - 20px + 12.8px),85% calc(100% - 20px + 9.8px),80% calc(100% - 20px + 7.2px),75% calc(100% - 20px + 5.0px),70% calc(100% - 20px + 3.2px),65% calc(100% - 20px + 1.8px),60% calc(100% - 20px + 0.8px),55% calc(100% - 20px + 0.2px),50% calc(100% - 20px + 0.0px),45% calc(100% - 20px + 0.2px),40% calc(100% - 20px + 0.8px),35% calc(100% - 20px + 1.8px),30% calc(100% - 20px + 3.2px),25% calc(100% - 20px + 5.0px),20% calc(100% - 20px + 7.2px),15% calc(100% - 20px + 9.8px),10% calc(100% - 20px + 12.8px),5% calc(100% - 20px + 16.2px),0% calc(100% - 20px + 20.0px));background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2224%22 height=%2224%22%3E%3Cpath d=%22M0 5h24M0 12h24M0 19h24%22 stroke=%22rgba%28120,96,50,.20%29%22 stroke-width=%22.8%22 fill=%22none%22/%3E%3Cpath d=%22M3 8.5h6M14 15.5h7%22 stroke=%22rgba%28120,96,50,.20%29%22 stroke-width=%22.8%22/%3E%3C/svg%3E");}
+#menu.simple #quickModes .q-mode[data-mode="expedition"]{clip-path:polygon(0% 20.0px,5% 16.2px,10% 12.8px,15% 9.8px,20% 7.2px,25% 5.0px,30% 3.2px,35% 1.8px,40% 0.8px,45% 0.2px,50% 0.0px,55% 0.2px,60% 0.8px,65% 1.8px,70% 3.2px,75% 5.0px,80% 7.2px,85% 9.8px,90% 12.8px,95% 16.2px,100% 20.0px,100% calc(100% - 20px + 20.0px),95% calc(100% - 20px + 16.2px),90% calc(100% - 20px + 12.8px),85% calc(100% - 20px + 9.8px),80% calc(100% - 20px + 7.2px),75% calc(100% - 20px + 5.0px),70% calc(100% - 20px + 3.2px),65% calc(100% - 20px + 1.8px),60% calc(100% - 20px + 0.8px),55% calc(100% - 20px + 0.2px),50% calc(100% - 20px + 0.0px),45% calc(100% - 20px + 0.2px),40% calc(100% - 20px + 0.8px),35% calc(100% - 20px + 1.8px),30% calc(100% - 20px + 3.2px),25% calc(100% - 20px + 5.0px),20% calc(100% - 20px + 7.2px),15% calc(100% - 20px + 9.8px),10% calc(100% - 20px + 12.8px),5% calc(100% - 20px + 16.2px),0% calc(100% - 20px + 20.0px));background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2224%22 height=%2224%22%3E%3Cpath d=%22M3 8h4M5 6v4M15 18h4M17 16v4%22 stroke=%22rgba%28120,96,50,.20%29%22 stroke-width=%221%22 fill=%22none%22/%3E%3Cpath d=%22M0 12h24%22 stroke=%22rgba%28120,96,50,.20%29%22 stroke-width=%22.6%22 stroke-dasharray=%223 3%22/%3E%3C/svg%3E");}
+#menu.simple #quickModes .q-mode[data-mode="junior"],#menu.simple #quickModes .q-mode[data-mode="expert"],#menu.simple #quickModes .q-mode[data-mode="expedition"]{margin-top:-20px;}
+#menu.simple #quickModes .q-mode[data-mode="decouverte"],#menu.simple #quickModes .q-mode[data-mode="junior"],#menu.simple #quickModes .q-mode[data-mode="expert"],#menu.simple #quickModes .q-mode[data-mode="expedition"]{padding-top:20px;padding-bottom:30px;}
+@media (max-width:720px){#menu.simple #quickModes .q-mode[data-mode="junior"],#menu.simple #quickModes .q-mode[data-mode="expert"],#menu.simple #quickModes .q-mode[data-mode="expedition"]{margin-top:-20px;}}
+#menu.simple .home-tools button{min-height:40px;}
 #menu.hidden{display:none;}
 /* Le bouton DÉMARRER reste visible en bas de l'accueil sur toutes les tailles d'écran (il passait sous le pli sur ordinateur depuis la V4.22). */
 #menu .menu-card #startBtn{position:sticky; bottom:12px; z-index:4; box-shadow:0 6px 18px rgba(0,0,0,.18);}
@@ -896,7 +916,7 @@ div[style*="line-height:1.75"]:not([style*="text-align"]):not([style*="display:f
         <div style="display:flex;gap:8px;margin-top:8px;"><button type="button" class="adv-reset" id="firstVisitGo" style="flex:1;min-height:44px;">Essayer la Découverte</button><button type="button" class="adv-reset" id="firstVisitLater" style="flex:1;min-height:44px;">Plus tard</button></div>
       </div>
       <div class="q-lbl"><span class="i18n" data-fr="Votre niveau" data-en="Your level">Votre niveau</span></div>
-      <div class="q-depth-hint"><span class="i18n" data-fr="Plus la strate est profonde, plus la partie est difficile." data-en="The deeper the layer, the harder the game.">Plus la strate est profonde, plus la partie est difficile.</span><em class="i18n" data-fr="facile ↓ difficile" data-en="easy ↓ hard">facile ↓ difficile</em></div>
+      <div class="q-depth-hint"><span class="i18n" data-fr="Plus la strate est profonde, plus la partie est difficile." data-en="The deeper the layer, the harder the game.">Plus la strate est profonde, plus la partie est difficile.</span></div>
       <div class="q-modes" id="quickModes">
         <button type="button" class="q-mode" data-mode="decouverte"><b><svg class="ico qm-ico" aria-hidden="true"><use href="#qm-sprout"/></svg><span class="i18n" data-fr="Découverte" data-en="Discovery">Découverte</span></b><span class="i18n" data-fr="Petite carte, règles allégées, environ 10 minutes. Pour comprendre la boucle." data-en="Small map, lighter rules, about 10 minutes. To grasp the loop.">Petite carte, règles allégées, environ 10 minutes. Pour comprendre la boucle.</span><i>12 M$ · 10 ans · 8×8</i></button>
         <button type="button" class="q-mode" data-mode="junior"><b><svg class="ico qm-ico" aria-hidden="true"><use href="#qm-hill"/></svg><span class="i18n" data-fr="Junior" data-en="Junior">Junior</span></b><span class="i18n" data-fr="Budget confortable. Pour découvrir le jeu." data-en="Comfortable budget. To discover the game.">Budget confortable. Pour découvrir le jeu.</span><i>15 M$ · 25 ans</i></button>
