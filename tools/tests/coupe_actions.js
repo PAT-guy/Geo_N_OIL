@@ -1,0 +1,23 @@
+// V5.135 : la coupe propose trois tracés en un geste et une carte « Que faire maintenant ? » (1 à 3 actions).
+const { chromium } = require('playwright'); const path = require('path');
+(async()=>{ const br = await chromium.launch(); let ko = 0; const ok = (c,m)=>{ if(!c){ ko++; console.log('ECHEC', m); } else console.log('ok', m); }; const errs = [];
+  const pg = await br.newPage({ viewport:{ width:430, height:900 } }); pg.on('pageerror', e=>errs.push(e.message));
+  await pg.addInitScript(()=>{ try{ localStorage.setItem('geoexplorer_tutorialSeen','1'); localStorage.setItem('geoexplorer_played','1'); }catch(e){} });
+  await pg.goto('file://'+path.resolve(__dirname,'../../index.html')); await pg.waitForTimeout(500);
+  const R = await pg.evaluate(async()=>{ const wait = ms=>new Promise(r=>setTimeout(r,ms)); const o = {};
+    document.getElementById('geoSeed').value='3'; menuConfig.mode='junior'; menuConfig.basinType='gulf_coast'; menuConfig.seed='3'; menuConfig.gridSize=12; labOptLaunch(); await wait(400); setSpeed(0);
+    const A = blocks.find(b=>b.x===1&&b.y===5), B = blocks.find(b=>b.x===9&&b.y===5); secRemember(A.id,B.id); secReopen(A.id,B.id); await wait(150);
+    [...document.querySelectorAll('button')].find(b=>/Lancer sismique 2D/.test(b.textContent))?.click(); await wait(300); for(let i=0;i<14;i++) monthTick(); renderSection(); await wait(250);
+    const p = document.getElementById('sectionInterpret'); o.shown = p && p.style.display!=='none';
+    o.nAct = document.querySelectorAll('#secActions button').length; o.card = /Que faire maintenant/.test(p.textContent); o.traces = document.querySelectorAll('#secNewTrace button').length;
+    o.detailsClosed = !!p.querySelector('details') && !p.querySelector('details').open;
+    selectBlockFromSection(blocks.find(b=>b.x===6&&b.y===7).id); await wait(100);
+    secQuickTrace('ns'); await wait(150); const a1 = G.sectionA, b1 = G.sectionB; o.ns = [blocks[a1].x, blocks[b1].x, blocks[a1].y<blocks[b1].y];
+    secQuickTrace('ew'); await wait(150); o.ew = [blocks[G.sectionA].y, blocks[G.sectionB].y];
+    return o; });
+  console.log(JSON.stringify(R));
+  ok(R.shown, 'panneau d\'interprétation affiché'); ok(R.card, 'carte « Que faire maintenant ? »');
+  ok(R.nAct>=1 && R.nAct<=3, 'entre 1 et 3 actions ('+R.nAct+')'); ok(R.traces>=2, 'au moins deux tracés rapides ('+R.traces+')');
+  ok(R.detailsClosed, 'détail replié par défaut');
+  ok(R.ns && R.ns[0]===6 && R.ns[1]===6 && R.ns[2], 'coupe Nord-Sud par le bloc choisi (x=6)'); ok(R.ew && R.ew[0]===7 && R.ew[1]===7, 'coupe Est-Ouest par le bloc choisi (y=7)');
+  ok(errs.length===0, 'aucune erreur JS '+errs.join('|')); await br.close(); console.log(ko?'ECHECS: '+ko:'TOUT OK'); process.exit(ko?1:0); })();

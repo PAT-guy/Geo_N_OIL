@@ -975,3 +975,94 @@ Toutes les limites de couches qui franchissent une faille détectée sont coupé
 ## V5.118 : sens des crochons inversé
 
 Les crochons de faille (V5.117) étaient dans le mauvais sens de l apparence voulue : maintenant les couches du compartiment abaissé se relèvent vers le plan et celles du compartiment relevé s abaissent.
+
+## V5.119 : discordance
+
+Une carte sur trois à une sur deux (selon le bassin, table UNC_P) porte une surface d érosion tirée sur un flux propre (graine + discordance) : les cartes sans discordance sont identiques à la V5.118. Les couches sous la surface sont arrachées sur les crêtes (quantité = part du pli antérieure à la surface), celles du dessus se redéposent à plat. Le réservoir ne bouge pas. Une couverture arrachée est remplacée par la couverture suivante au dessus de la surface (facteur 0,8) ou par rien (0,45). Test : discordance. Limite connue : pas encore de piège sous discordance où le réservoir lui-même est tronqué.
+Deux failles parallèles de même normale et de rejets opposés forment un graben (le bloc encadré descend) ou un horst (il monte) ; au-delà, les deux rejets s annulent. Paires ajoutées après les failles isolées, sur un flux propre (graine + horstgraben) : les cartes sans paire sont inchangées. Probabilité par bassin (HG_P) : rift 80 
+## V5.120 : horsts et grabens
+
+Deux failles parallèles de même normale et de rejets opposés forment un graben (le bloc encadré descend) ou un horst (il monte) ; au-delà, les deux rejets s'annulent. Paires ajoutées après les failles isolées, sur un flux propre (graine + horstgraben) : les cartes sans paire sont inchangées. Probabilité par bassin (HG_P) : rift 80 %, Mer du Nord 35 %, autres 10 à 20 %. Le panneau du bloc mentionne le graben ou le horst, et le glossaire a deux entrées. Test : horst_graben.
+
+## V5.121 : détection de faille et grabens
+
+`gsFaultTest` : seuls les voisins qui bougent dans le même sens que le saut testé servent de référence de rampe. Un voisin de sens opposé est l'autre bord d'un graben ou d'un horst et ne dilue plus le contraste. Test `failles_finies_aveugles` : les blocs en discordance sont exclus du comptage des couches très amincies.
+
+## V5.122 : plus de bande d'incertitude brune sur la coupe
+
+La bande brune en pointillés autour du toit du réservoir est retirée de la coupe (demande de Guy). L'intervalle à 90 % reste dans la fiche du bloc (« 9 fois sur 10 entre A et B »). Tests adaptés : `incertitude_lisible`, `coupe_cible_designee`, `tuto_guide_v550`.
+
+## V5.123 : failles de croissance et roll-over
+
+Une faille de rejet d'au moins 100 m, sans tête aveugle, peut être de croissance (GROWTH_P : Gulf Coast 70 %, marge passive 40 %, Mer du Nord 20 %, rift 15 %, autres 0 à 10 %), tirage par faille sur un flux propre (graine + croissance + indice). Le rejet diminue vers le haut (il perd 45 à 85 % au sommet de la colonne) : les couches sont plus épaisses côté abaissé. Un roll-over se forme sur le bloc abaissé (anticlinal d'effondrement, crête à 0,7 à 1,2 case du plan) et donne un piège « anticlinal » contre le plan si la faille ferme (s ≥ 0,5). Effet sur l'équilibrage : les cartes Gulf Coast ont un peu plus de pièges. Test : `faille_croissance`.
+
+## V5.124 : coupe adaptée aux dômes de sel
+
+Étude. Dans la génération, le soulèvement du sel (`saltUplift`, gaussienne de rayon `r`) arque toute la colonne, sel compris : la couche de sel garde son épaisseur de 420 m partout et les couches sous le sel suivent le bombement. Un vrai diapir est un fût qui monte depuis la couche mère, laquelle reste à sa profondeur régionale ; les couches sous le sel restent à plat ; le toit porte un chapeau d'anhydrite, gypse et calcaire ; la couverture bute contre les flancs.
+
+Affichage (la génération ne change pas) : sur chaque bloc du profil, le sel s'épaissit jusqu'à sa base régionale (droite des moindres carrés sur les blocs hors dôme), les couches sous le sel reprennent leur profondeur régionale, et le fût (flancs raides, évasement vers la couche mère, couronne) est tracé par-dessus avec son chapeau en trait épais. `LAST_SALT` expose les dômes. Sans fût reconstruit, ou en image sismique brouillée, l'ancien rectangle transparent reste. Test : `dome_sel_coupe`. Limites : le profil n'a qu'un point par bloc, donc le fût est un tracé schématique de largeur fixe ; pas de couches de couverture retournées ni de synclinal périphérique.
+
+## V5.125 : fût de sel plus naturel, synclinal périphérique, pas de zone fermée sur le sel
+
+Le fût a maintenant un profil de diapir (base évasée, fût plus étroit, tête en champignon, couronne et chapeau) tracé par une courbe de Catmull-Rom. Synclinal périphérique : à 1 à 2 rayons du centre, le sel s'amincit (jusqu'à 30 % du soulèvement du dôme) et la couverture s'affaisse vers le bas, la surface ne bouge pas. La zone fermée verte n'est plus tracée quand le fût de sel se trouve dans son tronçon. Affichage seulement : la génération ne change pas.
+
+## V5.125 (suite) : recalibrage après la CI
+
+Six tests de verrouillage ont échoué sur la PR 188 : les nouvelles structures (discordance, horsts et grabens, failles de croissance) changent la géologie de cartes qu'ils verrouillaient. Réglages : probabilité de discordance de Paris et d'Aquitaine ramenée à 30 %, couverture arrachée ×0,93 (remplacée) ou ×0,7 (aucune) au lieu de ×0,8 et ×0,45, horsts et grabens du rift à 50 %. Cela rétablit `plis_realistes` (part de blocs prometteurs à Paris) et `province_productive`. Empreintes redéfinies (anciennes valeurs en commentaire) : `echelle_blocs`, `systemes_superposes`, `facies_chenaux` (rift). `structure_gravimetrie` : seuil d'AUC de 0,68 en rift (grabens et horsts : de grands résidus de profondeur qui ne sont pas des pièges), 0,75 ailleurs.
+
+## V5.126 : diapir qui perce, tête en champignon, racines dans le sel
+
+La couronne du fût monte de 75 % du soulèvement du dôme au-dessus du toit bombé du sel : les couches de couverture sont coupées par le fût et butent contre lui. Profil : racines évasées dans la couche de sel (même texture que la couche, sans contour à la base), fût étroit, tête en champignon qui déborde du fût (jusqu'à 1,85 fois sa demi-largeur), couronne arrondie et chapeau en trait épais. Affichage seulement.
+
+## V5.127 : contact des couches avec le fût de sel
+
+Le profil n'a qu'un point par bloc : entre le dernier bloc et le fût, l'interpolation lisse pinçait marnes et grès en pointes d'aiguille. On insère des points de contact calculés pour toute la pile du bloc voisin (les limites sont partagées entre couches : ni vide, ni recouvrement). La pile se redresse contre le flanc (24 px au plus, nul en surface), la couverture drape (garde 85 %), le grès s'amincit (25 % au contact), le reste est tronqué (70 %) ; sous la couronne, les couches passent d'un contact à l'autre en drapant le fût. Seules les couches au-dessus du sel et le sel lui-même sont touchées. Le contour du fût est en pointillé (flanc mal imagé en sismique réelle). Pas de datation des couches par rapport à la montée du sel : le rôle de la couche tient lieu de substitut. Test : `dome_sel_coupe`.
+
+### V5.128 : couches supérieures lisses autour du fût de sel
+Les couches au-dessus de la couronne du fût ne forment plus de mur ni de pic : le poids de percement `pw` (0 au-dessus de la couronne, 1 à 45 px en dessous) module le redressement et l'amincissement, les points de contact ne sont insérés que pour les couches percées, les poids sont plus doux (exposant 2, décalage maximal 18 px). Un fût à cheval sur le bord de la coupe n'a qu'un contact : les points restés dans le fût prennent sa valeur au lieu de former une marche.
+Test `dome_pentes` : sur cinq cartes, pente maximale des couches au-dessus de la couronne sous 1,2 (mesurée 0,17), hors marches de faille.
+
+### V5.129 : plus de vide entre les couches ni contre les failles
+Une limite (base d'une couche, toit de la suivante) était calculée deux fois, avec des points différents, d'où des coins et lentilles vides. Corrections : soudure des limites (le toit reprend les points de la base de la couche du dessus, au fragment le plus proche), points de transition omis dans un intervalle de faille (la coupe suit le plan pour toutes les limites), pas de point de contact du fût dans un intervalle de faille, lissage sous la couronne limite par limite, socle prolongé jusqu'au bas du profil.
+Test `couches_sans_vide` : sondage en grille de 18 coupes (6 cartes, 3 rangées), aucun vide de plus de 2 px entre la première et la dernière couche d'une colonne (67 colonnes fautives avant la correction, 0 après). Le corps du diapir, dessiné par-dessus, est exclu.
+
+### V5.130 : couche de sel et diapir en un seul corps (affichage)
+Le fût était un dessin posé sur la couche de sel (base plate, pointillés de racines dans la couche, remplissage translucide d'un côté et opaque de l'autre). Désormais : les racines de chaque flanc finissent sur le toit réel de la couche de sel (qui peut être plus profond d'un côté que de l'autre), la couche de sel est opaque comme le fût, le corps ne descend pas plus bas que ses racines, et le pointillé du flanc s'arrête là où le sel touche la couverture. Affichage seul : aucun effet sur les calculs (voir V5.131).
+Test `sel_un_corps` : écart racine / toit de la couche (≤ 5 px), pas de base plate (≤ 4 px de dépassement), couche de sel opaque.
+
+### V5.131 : le réservoir s'amincit contre le flanc d'un diapir (calcul)
+Jusqu'ici l'amincissement des couches contre le fût n'existait qu'à l'écran. Le générateur amincit maintenant le réservoir entre 0,4 et 1,1 rayon du dôme (25 % de l'épaisseur au contact, 100 % à 1,1 rayon, lissé) : forage et volume voient ce que la coupe dessine. Les autres couches (couverture, roche-mère), le synclinal de bordure et le champignon restent de l'affichage. Les cartes sans dôme sont inchangées ; les empreintes des cartes à dôme sont à redéfinir (voir le message de commit).
+
+### V5.132 : zone verte de fermeture selon le mode
+En Senior et en Grande exploration, la zone verte de la coupe (point de fuite et fermeture) n'est plus dessinée : repérer la fermeture fait partie du travail du géologue. Elle reste en Découverte, Junior, TP et bac à sable. Le texte d'interprétation sous la coupe, lui, n'est pas modifié. Test `coupe_fermeture` : absence de zone en `expert` et `expedition`.
+
+### V5.133 : étanchéité variable le long d'une faille
+Vérification de quatre points : (1) l'ouverture et la gouge étaient constantes sur toute la faille : corrigé ; (2) la charge traversait une faille ouverte avec un facteur fixe de 1,3 : il suit maintenant l'ouverture locale ; (3) aucun modèle de moment critique n'existe dans le jeu, donc pas d'incohérence à corriger (fonction nouvelle, non faite) ; (4) les failles de croissance scellent comme les autres (78 % contre 80 % de blocs étanches), rien à corriger.
+Changement : le coefficient de gouge varie en douceur le long de la trace (rapport max/min moyen de 1,5), et une faille réactivée n'est ouverte que sur 60 à 100 % de sa longueur, à une position quelconque, bords adoucis sur 0,6 case. La force d'étanchéité passe continûment de l'étanche (1) au drain (0,05). Flux aléatoire propre `failleVar` : les tirages d'avant ne sont pas décalés. Conséquence : un peu moins de drains (environ 20 % de blocs de faille qui fuient, contre 25 % avant).
+Test `faille_variable`.
+
+### V5.134 : Carte plus lisible sur téléphone
+Constat (430 × 900) : cinq couches de bandeaux, la grille ne commençait qu'à 373 px (41 % de l'écran), les colonnes 8 et suivantes étaient coupées, la case « Traits de coupe » était bleue (couleur du navigateur) et le bouton calculatrice masquait le coin bas de la grille.
+Changements : case à cocher à la couleur d'encre de la palette (`accent-color`), ligne « Mode : » masquée en Sélection (elle répétait le bouton actif) et conservée pour les outils à deux clics, pourcentage de zoom masqué, barres et carte d'étape resserrées, grille qui défile sous la calculatrice, et carte de 12 colonnes ajustée à la largeur (cases de 28 px) quand les cases restent d'au moins 28 px. Résultat : toute la carte 12 × 12 tient à l'écran, la grille commence à 334 px.
+Limite connue : les cases de 28 px sont plus petites qu'une cible tactile de 40 px ; on peut zoomer avec « + ». Sur 390 px de large, les cases tomberaient à 22 px : le zoom d'origine est conservé.
+Test `carte_mobile_compacte`.
+
+## V5.135 : coupe plus facile à tracer et à exploiter
+
+`coupe_actions` : l'écran Coupe propose trois tracés en un geste à partir du bloc choisi (Est-Ouest, Nord-Sud, perpendiculaire au sommet quand une fermeture est vue) et une carte « Que faire maintenant ? » de 1 à 3 actions selon l'état (fermeture vue, profil interpolé, pointé fiable). Le texte d'interprétation reste intact, replié dans un bloc « Détail ».
+
+## V5.136 : rejet visible sous le sel
+
+`faille_profonde` : à la coupe, la correction d'affichage du sel remplaçait la profondeur des couches sous lui par une droite régionale qui ignorait les failles, donc le rejet se voyait en haut et disparaissait en bas. Le rejet de chaque faille du profil est maintenant retiré avant l'ajustement de la droite puis remis après. Limite : le rejet est estimé sur le toit de la colonne, il reste approximatif près d'un dôme où cette surface est elle-même soulevée.
+
+## V5.137 : huile à la lame, gaz profond, direction du drain
+
+`lame_huile_indice` : l'huile existait déjà dans la lame mince (modes Fluides en place et Fluorescence UV) mais restait invisible dans le mode ouvert par défaut. Le texte des modes Lumière naturelle et Polars croisés indique maintenant où la voir, et les boutons Fluides et UV portent un marqueur (🛢 huile, 🔥 gaz).
+
+`gaz_profond` : nouveau bassin « Gaz profond » (colonne du Gulf Coast enfouie de 1,3 km de plus) : réservoirs de 5 à 7 km, gaz sec, plafond de génération relevé à 7 000 m pour ce bassin seulement (les autres restent à 5 500 m). Nouveau matériel ultra-profond (7 500 m, 1 900 par mètre). Les plafonds d'estimation passent de 6 000 à 7 500 m.
+
+`forage_direction` : en modes expert et expédition, un forage horizontal ou frac propose une direction (automatique ou azimut par pas de 15°). Automatique = effet neutre. Drain classique : facteur de 1 + r(0,14 - 0,44 c), r = pendage local (saturé à 120 m par case), c = part de la direction du drain dans le sens du pendage. Frac : facteur de 0,72 + 0,34 sin(écart à la contrainte maximale), meilleur à 90°. Le facteur est annoncé au journal après le forage. Le choix se fait dans le même repère que l'azimut de la contrainte donné par le log d'imagerie.
+
+## V5.138 : lisibilité et écran vide guidé
+
+Texte courant justifié avec césure automatique (la langue de la page suit le choix FR/EN) : classes de prose et blocs en ligne à interligne 1,5 ou plus, hors textes centrés, boutons et grilles. Lame mince : huile en vert, gaz en rouge (modes Fluides en place ; la fluorescence UV garde les couleurs physiques selon l'API). Listes : gaz en rouge, huile en vert. `etapes_guidees` : les panneaux Bloc et Études sans sélection montrent quatre étapes de campagne (gravimétrie, sismique, coupe, forage), la première non faite en avant avec un bouton au plus.

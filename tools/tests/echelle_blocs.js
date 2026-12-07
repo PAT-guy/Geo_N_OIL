@@ -1,6 +1,7 @@
 // Un bloc = 1 km × 1 km sur toutes les cartes (V5.74) : les tailles physiques (éventail deltaïque, barrière récifale, chenaux) ne grandissent plus avec la carte ; la carte 12 × 12 de référence est strictement inchangée.
 const { chromium } = require('playwright'); const path = require('path');
-const REF12 = { paris:1558443111, aquitaine:-128672933, north_sea:1108103834, fluvial:-161045792, reef:-1794061320 };   // V5.87 : reef redéfini (couches choisies de façon cohérente en âge, seul bassin dont la carte 12 × 12 change ; ancienne valeur 1980578430) // V5.95 : reef redéfini (nouvelles lithologies datées, refonte des séquences) ; fluvial inchangé sur cette carte.
+const REF12 = { paris:833043951, aquitaine:-1835887154, north_sea:-437411428, fluvial:-353276513, reef:353624270 };   // V5.133 : empreintes redéfinies (réservoir aminci contre les diapirs, étanchéité variable le long des failles ; anciennes valeurs paris 1261147539, aquitaine 383714869, north_sea -14377259, fluvial 1343186747, reef -1342058716)
+// V5.125 (valeurs précédentes) :   // V5.125 : empreintes redéfinies (discordances, horsts et grabens, failles de croissance : anciennes valeurs paris 1558443111, aquitaine -128672933, north_sea 1108103834, fluvial -161045792, reef -1794061320)   // V5.87 : reef redéfini (couches choisies de façon cohérente en âge, seul bassin dont la carte 12 × 12 change ; ancienne valeur 1980578430) // V5.95 : reef redéfini (nouvelles lithologies datées, refonte des séquences) ; fluvial inchangé sur cette carte.
 // ancien libellé :   // empreintes de la carte 12 × 12 (graines 1 à 5, cases à terre) redéfinies en V5.79 (plis allongés, raides et à crête arrondie ; en V5.74 : paris -1732802110, aquitaine -564057136, north_sea 941208916, fluvial 594961089, reef -507077625)
 (async()=>{ let ko=0; const ok=(c,m)=>{ if(!c){ko++; console.log('ECHEC',m);} else console.log('ok',m); };
   const br=await chromium.launch(); const pg=await br.newPage(); const errs=[]; pg.on('pageerror',e=>errs.push(e.message));
@@ -16,7 +17,7 @@ const REF12 = { paris:1558443111, aquitaine:-128672933, north_sea:1108103834, fl
     o.rf={}; for(const g of [12,30]){ let c=0,n=0; for(let i=0;i<8;i++){ const f=makeChannelField('reef',g,'ech|'+i); for(let y=0;y<g;y++) for(let x=0;x<g;x++){ n++; if(f(x,y)>0.5) c++; } } o.rf[g]=c/n; }
     return o; });
   console.log(JSON.stringify(r));
-  for(const bs in REF12) ok(r.h[bs]===REF12[bs], 'carte 12 × 12 verrouillée (V5.79) : '+bs);
+  for(const bs in REF12) ok(r.h[bs]===REF12[bs], 'carte 12 × 12 verrouillée (V5.79) : '+bs+' ('+r.h[bs]+')');
   ok(r.ext[40] <= r.ext[12]*1.35 + 2, 'éventail deltaïque : même étendue sur 12 et 40 cases ('+r.ext[12].toFixed(1)+' et '+r.ext[40].toFixed(1)+' cases)');
   ok(Math.abs(r.fl[40]-r.fl[12]) < 0.3*r.fl[12], 'largeur apparente des chenaux fluviatiles comparable sur 12 et 40 cases ('+r.fl[12].toFixed(2)+' et '+r.fl[40].toFixed(2)+' cases)');
   ok(r.rf[30] > 0.6*r.rf[12] && r.rf[30] < 1.6*r.rf[12], 'densité de récifs par km² comparable sur 12 et 30 cases ('+(r.rf[12]*100).toFixed(0)+' % et '+(r.rf[30]*100).toFixed(0)+' %)');
