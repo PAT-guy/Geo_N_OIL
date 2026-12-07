@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.165</title>
+<title>GeoExplorer V5.166</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -587,6 +587,17 @@ html[data-theme="dark"] #menu::before{opacity:.28;filter:brightness(.55);}
   #menu.simple #quickModes .q-mode > i{grid-column:2;grid-row:1 / span 2;justify-self:end;align-self:center;margin:0;font-size:13px;}
 }
 @media (max-width:720px){#menu.simple::after{display:none;}}
+/* V5.166 : Hydrogène et hélium devient le socle sous les strates (discordance, figuré cristallin) ; Mode TP, une ligne simple. */
+#menu.simple #quickModes .q-sep{grid-column:1/-1;padding:22px calc(var(--g) + 4px) 10px;font-family:var(--mono);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);}
+#menu.simple #quickModes .q-mode[data-mode="h2he"]{grid-column:1/-1;margin:0;position:relative;display:flex;flex-direction:column;gap:3px;border:0;border-radius:0;padding:30px calc(var(--g) + 4px) 24px;background-color:color-mix(in srgb,var(--c-s2) 82%,var(--ink));background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2214%22 height=%2214%22%3E%3Cpath d=%22M-2 16L16 -2M-2 9L9 -2M5 16L16 5%22 stroke=%22rgba%2828,23,14,.16%29%22 stroke-width=%221%22 fill=%22none%22/%3E%3Cpath d=%22M10.5 12.5h3M12 11v3%22 stroke=%22rgba%2828,23,14,.16%29%22 stroke-width=%221%22/%3E%3C/svg%3E");clip-path:polygon(0 20px,100% 0,100% 100%,0 100%);}
+#menu.simple #quickModes .q-mode[data-mode="h2he"] b,#menu.simple #quickModes .q-mode[data-mode="h2he"] b span,#menu.simple #quickModes .q-mode[data-mode="h2he"] > span{color:var(--text);}
+#menu.simple #quickModes .q-mode[data-mode="h2he"] > span{opacity:.88;}
+#menu.simple #quickModes .q-mode[data-mode="tp"]{grid-column:1/-1;margin:14px 0 0;background:none;border:0;border-radius:0;padding:8px calc(var(--g) + 4px);display:flex;flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:2px 12px;}
+#menu.simple #quickModes .q-mode[data-mode="tp"] > span{flex:1 1 220px;}
+#menu.simple #quickModes .q-mode[data-mode="tp"].sel{box-shadow:inset 6px 0 0 var(--ink);}
+#menu.simple #quickModes.q-collapsed .q-sep{display:none;}
+#menu.simple #quickModes.q-collapsed .q-mode:not([data-mode="decouverte"]){display:none;}
+@media (max-width:720px){#menu.simple #quickModes .q-mode[data-mode="h2he"] > span{display:none;} #menu.simple #quickModes .q-mode[data-mode="h2he"].sel > span{display:-webkit-box;}}
 #menu.hidden{display:none;}
 /* Le bouton DÉMARRER reste visible en bas de l'accueil sur toutes les tailles d'écran (il passait sous le pli sur ordinateur depuis la V4.22). */
 #menu .menu-card #startBtn{position:sticky; bottom:12px; z-index:4; box-shadow:0 6px 18px rgba(0,0,0,.18);}
@@ -953,6 +964,7 @@ div[style*="line-height:1.75"]:not([style*="text-align"]):not([style*="display:f
         <button type="button" class="q-mode" data-mode="junior"><b><svg class="ico qm-ico" aria-hidden="true"><use href="#qm-hill"/></svg><span class="i18n" data-fr="Junior" data-en="Junior">Junior</span></b><span class="i18n" data-fr="Budget confortable. Pour découvrir le jeu." data-en="Comfortable budget. To discover the game.">Budget confortable. Pour découvrir le jeu.</span><i>15 M$ · 25 ans</i></button>
         <button type="button" class="q-mode" data-mode="expert"><b><svg class="ico qm-ico" aria-hidden="true"><use href="#qm-derrick"/></svg><span class="i18n" data-fr="Senior" data-en="Senior">Senior</span></b><span class="i18n" data-fr="Budget serré, marché volatile. Chaque forage compte." data-en="Tight budget, volatile market. Every well counts.">Budget serré, marché volatile. Chaque forage compte.</span><i>8 M$ · 20 ans</i></button>
         <button type="button" class="q-mode" data-mode="expedition"><b><svg class="ico qm-ico" aria-hidden="true"><use href="#qm-globe"/></svg><span class="i18n" data-fr="Grande exploration" data-en="Grand exploration">Grande exploration</span></b><span class="i18n" data-fr="Carte 30×30, plusieurs provinces géologiques, budget étendu." data-en="30×30 map, several geological provinces, larger budget.">Carte 30×30, plusieurs provinces géologiques, budget étendu.</span><i>45 M$ · 35 ans</i></button>
+        <div class="q-sep"><span class="i18n" data-fr="Autres parcours, hors échelle de difficulté" data-en="Other tracks, outside the difficulty scale">Autres parcours, hors échelle de difficulté</span></div>
         <button type="button" class="q-mode" data-mode="h2he"><b><svg class="ico qm-ico" aria-hidden="true"><use href="#i-flask"/></svg><span class="i18n" data-fr="Hydrogène et hélium" data-en="Hydrogen and helium">Hydrogène et hélium</span></b><span class="i18n" data-fr="Ressources de la transition : hydrogène naturel (serpentinisation du socle) ou hélium (uranium du craton piégé sous le sel). Budget 10 M$, objectif 30 M$, 20 ans." data-en="Transition resources: natural hydrogen (basement serpentinization) or helium (craton uranium trapped under salt). $10M budget, $30M goal, 20 years.">Ressources de la transition : hydrogène naturel (serpentinisation du socle) ou hélium (uranium du craton piégé sous le sel). Budget 10 M$, objectif 30 M$, 20 ans.</span></button>
         <button type="button" class="q-mode sm" data-mode="tp"><b><svg class="ico qm-ico" aria-hidden="true"><use href="#qm-cap"/></svg><span class="i18n" data-fr="Mode TP" data-en="Practice mode">Mode TP</span></b><span class="i18n" data-fr="Objectif géologique, pas financier : identifiez les 2 meilleures cibles et justifiez-les." data-en="Geological goal, not financial: identify the 2 best targets and justify them.">Objectif géologique, pas financier : identifiez les 2 meilleures cibles et justifiez-les.</span></button>
       </div>
@@ -11600,7 +11612,7 @@ function homeDrillUpdate(){
     const menu = document.getElementById('menu'); if(!menu || !menu.classList.contains('simple') || menu.classList.contains('hidden')) return;
     const sub = menu.querySelector('.menu-sub'), logo = menu.querySelector('.menu-logo');
     let band = document.querySelector('#quickModes .q-mode.sel'); if(!band || !band.getClientRects().length) band = document.querySelector('#quickModes .q-mode[data-mode="decouverte"]');
-    if(!sub || !logo || !band || band.dataset.mode==='h2he' || band.dataset.mode==='tp'){ menu.style.setProperty('--dh','0px'); return; }
+    if(!sub || !logo || !band || band.dataset.mode==='tp'){ menu.style.setProperty('--dh','0px'); return; }
     const mr = menu.getBoundingClientRect(), sr = sub.getBoundingClientRect(), lr = logo.getBoundingClientRect(), br = band.getBoundingClientRect();
     const y0 = sr.bottom - mr.top + menu.scrollTop + 6, y1 = br.top - mr.top + menu.scrollTop;
     menu.style.setProperty('--dx', (lr.left + lr.width/2 - mr.left)+'px'); menu.style.setProperty('--dt', y0+'px'); menu.style.setProperty('--dh', Math.max(0, y1 - y0)+'px');
