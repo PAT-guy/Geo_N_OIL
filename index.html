@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.152</title>
+<title>GeoExplorer V5.153</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -4831,7 +4831,7 @@ function progForecast(b, prog, TD){
   });
 }
 // Évaluation sur la VRAIE géologie du bloc, au forage. `rng` : tirage déterministe. Renvoie les incidents, leur coût et si le puits est perdu.
-function progEvaluate(b, prog, TD, baseCost, rng){
+function progEvaluate(b, prog, TD, baseCost, rng, boMult=1){
   const W = progWorld(b, TD), inc = []; let extra = 0, lost = false;
   const secs = progSections(prog, TD);
   secs.forEach((s,i)=>{
@@ -4841,7 +4841,7 @@ function progEvaluate(b, prog, TD, baseCost, rng){
     if(under > 0.005){ pBO = clamp((under-0.04)/0.14, 0, 0.95); const c = baseCost*(0.04 + 1.2*under); extra += c; inc.push({ type:'kick', sec:i, v:under, cost:c, text:TR(`Venue d'effluents (kick) en section ${i+1} : la boue (${s.w.toFixed(2)} sg) est sous la pression des pores (+${under.toFixed(2)} sg)`,`Kick in section ${i+1}: the mud (${s.w.toFixed(2)} sg) is below the pore pressure (+${under.toFixed(2)} sg)`) }); }
     if(over > 0){ const c = baseCost*(0.05 + 1.5*over); extra += c; if(under > 0.005) pBO = Math.max(pBO, 0.5);
       inc.push({ type:'loss', sec:i, v:over, cost:c, text:TR(`Pertes de circulation en section ${i+1} : la boue (${s.w.toFixed(2)} sg) dépasse la pression de fracturation (+${over.toFixed(2)} sg)`,`Lost circulation in section ${i+1}: the mud (${s.w.toFixed(2)} sg) exceeds the fracture pressure (+${over.toFixed(2)} sg)`), pLost:clamp((over-0.05)/0.2, 0, 0.6) }); }
-    if(pBO > 0 && rng() < pBO){ lost = true; inc.push({ type:'blowout', sec:i, cost:0, text:TR(`Éruption non maîtrisée en section ${i+1} : puits perdu`,`Uncontrolled blowout in section ${i+1}: well lost`) }); }
+    if(pBO > 0 && rng() < clamp(pBO*boMult, 0, 0.95)){ lost = true; inc.push({ type:'blowout', sec:i, cost:0, text:TR(`Éruption non maîtrisée en section ${i+1} : puits perdu`,`Uncontrolled blowout in section ${i+1}: well lost`) }); }
     if(last && obTD > 0.12){ const p = clamp((obTD-0.12)/0.25, 0, 0.7); if(rng() < p){ const c = baseCost*0.06; extra += c; const freed = rng() < 0.7; if(!freed) lost = true;
       inc.push({ type:'stuck', sec:i, v:obTD, cost:c, text: freed ? TR(`Coincement par pression différentielle en fond de trou (surpression de la boue ${obTD.toFixed(2)} sg), outil dégagé`,`Differential sticking at the bottom (mud overbalance ${obTD.toFixed(2)} sg), tool freed`) : TR(`Coincement par pression différentielle (surpression de la boue ${obTD.toFixed(2)} sg), outil perdu : puits perdu`,`Differential sticking (mud overbalance ${obTD.toFixed(2)} sg), tool lost: well lost`) }); } }
   });
@@ -4973,6 +4973,7 @@ function drillBlock(blockId, method, equip, est, prog){
     if(otherToStudy) addLog(TR(`💡 Pendant l'attente, vous pouvez lancer une étude sur un autre bloc : ça ne met pas ce forage en pause.`,`💡 While you wait, you can run a study on another block: it does not pause this drilling.`));
   }
   updateHud(); renderBlock(b);
+  if(selectedBlock===blockId) renderStudiesPanel(b);   // V5.153 : la fiche « Suivre ce forage » apparaît tout de suite
 }
 
 // Le résultat d'un forage ne doit pas apparaître (icône, journal, compteur) avant la révélation : on le retient jusqu'à la fin du suspense.
@@ -4995,8 +4996,10 @@ function resolveDrillingCore(d){
   if(!d.reentry || b.td===undefined) b.td = wellTdDefault(b);   // V5.81
   const rd = SR('drill', `${d.blockId}|${d.method}` + (d.reentry ? '|re' : ''));   // reprise : nouveau tirage pour la panne, pas de seconde chance sur la géologie
   const isFrac = d.method==='frac', sh = isFrac ? shaleTrue(b) : null;
-  let geoOk  = isFrac ? (rd(), sh.ok) : rd() < clamp(b.trueProbability*discoveryBoost(b), 0, 0.95);
-  if(d.reentry) geoOk = d.priorTechFail ? true : (SR('drill', `${d.blockId}|${d.method}`)() < clamp(b.trueProbability*discoveryBoost(b), 0, 0.95));
+  const wsgP = (!isFrac && d.wsg) ? d.wsg.p : 1;   // V5.153 : suivi par le géologue de sonde (même nombre de tirages, seule la chance change)
+  let geoOk  = isFrac ? (rd(), sh.ok) : rd() < clamp(b.trueProbability*discoveryBoost(b)*wsgP, 0, 0.95);
+  if(d.reentry) geoOk = d.priorTechFail ? true : (SR('drill', `${d.blockId}|${d.method}`)() < clamp(b.trueProbability*discoveryBoost(b)*wsgP, 0, 0.95));
+  if(d.wsg && !isFrac) addLog(TR(`🪨 Suivi par le géologue de sonde : chances ×${d.wsg.p.toFixed(2).replace('.',',')}, risque d'éruption ×${d.wsg.bo.toFixed(1).replace('.',',')}.`,`🪨 Wellsite geologist follow-up: chances ×${d.wsg.p.toFixed(2)}, blowout risk ×${d.wsg.bo.toFixed(1)}.`), d.wsg.p>=1?'ev':'bad');
   const labResIdx = STRAT.findIndex(l=>l.role==='reservoir');
   const labMissed = !isFrac && G.labPick!=null && G.labPick!==labResIdx;
   if(labMissed && !isFrac) geoOk = false;
@@ -5015,7 +5018,7 @@ function resolveDrillingCore(d){
   const tooDeep = trueDepth > eq.maxDepth;
   if(tooDeep) addLog(TR(`⚠ Matériel insuffisant : le réservoir est à ${Math.round(trueDepth)} m, au-delà de la limite de ${eq.maxDepth} m du matériel choisi.`,`⚠ Insufficient equipment: the reservoir is at ${Math.round(trueDepth)} m, beyond the ${eq.maxDepth} m limit of the chosen equipment.`), 'bad');
   let progRes = null;
-  if(d.prog){ progRes = progEvaluate(b, d.prog, trueDepth, d.cost, SR('prog', `${d.blockId}|${d.method}`)); G.budget -= progRes.extra; d.cost += progRes.extra; progRes.inc.forEach(x=>addLog('⚠ '+x.text+(x.cost>0?` (-${formatM(x.cost)})`:''), x.type==='blowout'||x.type==='lostwell'||(x.type==='stuck'&&progRes.lost)?'bad':'ev')); b.progInc = progRes.inc; b.progLost = progRes.lost; }
+  if(d.prog){ progRes = progEvaluate(b, d.prog, trueDepth, d.cost, SR('prog', `${d.blockId}|${d.method}`), d.wsg ? d.wsg.bo : 1); G.budget -= progRes.extra; d.cost += progRes.extra; progRes.inc.forEach(x=>addLog('⚠ '+x.text+(x.cost>0?` (-${formatM(x.cost)})`:''), x.type==='blowout'||x.type==='lostwell'||(x.type==='stuck'&&progRes.lost)?'bad':'ev')); b.progInc = progRes.inc; b.progLost = progRes.lost; }
   const techOk = techRoll && !tooDeep && !(progRes && progRes.lost);
   // Facteur du système pétrolier le plus limitant sur CE bloc (vraie
   // géologie), pour pouvoir expliquer après coup pourquoi ça a marché ou non.
@@ -8045,6 +8048,10 @@ function renderStudiesPanel(b){
   html += dataStudyCardHtml(b);   // V5.75 : données des voisins
   // V5.105 : rejouer ce puits dans la console de forage (vraie colonne du bloc, sans effet sur la partie)
   if(!G.simple && (b.well || b.dryHole || b.strati) && window.__rig) html += `<div class="study-card"><div class="sc-name">${TR('🏗 Console de forage','🏗 Drilling console')}</div><div class="sc-desc">${TR(`Rejouez ce puits dans la console avec la vraie colonne du bloc. Sans effet sur votre partie : le résultat du puits est déjà décidé.`,`Replay this well in the console with the block's real column. No effect on your game: the well's outcome is already decided.`)}</div><button class="study-btn study-btn-compact" onclick="if(!window.__rig.openBlock(${b.id})) toast(TR('Pas de scénario jouable pour ce bloc.','No playable scenario for this block.'))">${TR('Rejouer en console','Replay in the console')}</button></div>`;
+
+  // V5.153 : suivre le forage en cours comme géologue de sonde (le score règle chances et risque d'éruption de ce puits)
+  { const dr = G.drilling.find(x=>x.blockId===b.id && !x.deepen && !x.devwell && !x.sidetrack && x.method!=='strati' && x.method!=='frac');
+    if(dr && !G.simple && window.__wsg) html += `<div class="study-card"><div class="sc-name">${TR('🪨 Géologue de sonde','🪨 Wellsite geologist')}${dr.wsg ? TR('<span class="done-badge">✓ Suivi fait</span>','<span class="done-badge">✓ Followed</span>') : ''}</div><div class="sc-desc">${dr.wsg ? TR(`Suivi enregistré : chances ×${dr.wsg.p.toFixed(2).replace('.',',')}, risque d\'éruption ×${dr.wsg.bo.toFixed(1).replace('.',',')}.`,`Follow-up recorded: chances ×${dr.wsg.p.toFixed(2)}, blowout risk ×${dr.wsg.bo.toFixed(1)}.`) : TR('Suivez ce forage comme le géologue de chantier. Le jeu se met en pause pendant le suivi. Un suivi correct (70/100) laisse les chances inchangées, un bon suivi les relève jusqu\'à ×1,15, un mauvais les abaisse jusqu\'à ×0,6. Le puits du mini-jeu est un exercice, pas ce puits : réglage de jeu. Ne pas jouer laisse les chances inchangées.','Follow this well like the wellsite geologist. The game pauses during the follow-up. A correct follow-up (70/100) leaves chances unchanged, a good one raises them up to ×1.15, a poor one lowers them down to ×0.6. The mini-game well is an exercise, not this well: a game setting. Not playing leaves chances unchanged.')}</div>${dr.wsg ? '' : `<button class="study-btn study-btn-compact" onclick="__wsg.follow(${b.id})">${TR('🪨 Suivre ce forage','🪨 Follow this well')}</button>`}</div>`; }
 
   // GRAVIMÉTRIE RÉGIONALE
   const gravDone=blocks.some(bl=>bl.studies.some(s=>s.type==='gravity'));
@@ -16915,7 +16922,7 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
     return { parts, total, perf: total/100, press, effect: wsgEffect(total/100, press) };
   }
   // ---------- interface ----------
-  let S = null, cfg = { mode:'long', level:'guided' }, timer = null, last = 0;
+  let S = null, cfg = { mode:'long', level:'guided' }, timer = null, last = 0, link = null;   // V5.153 : link = forage réel suivi {id, speed}
   // V5.108 : la vue suit le trépan. Fenêtre de 400 m de profondeur, trépan aux 70 % de la hauteur, les courbes déjà forées remontent ; « Vue d'ensemble » montre tout le puits.
   const chartSvg = () => { if(!S) return ''; const W = 440, H = 250, full = !!S.zoomAll, win = full ? S.sc.maxZ : 400, z0 = full ? 0 : Math.max(0, Math.min(S.sc.maxZ - win, S.z - 0.7*win)), z1 = z0 + win;
     const y = z => 14 + (H-24)*(z - z0)/win, TX = [40, 146, 252, 358], TW = 80, vis = a => full ? a : a.filter(e=>e.z >= z0 - DZ);
@@ -16936,6 +16943,7 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
     const lr = S.ropA[S.ropA.length-1], lg = S.grA[S.grA.length-1];
     $('wsgStats').innerHTML = `<div>${TR('Profondeur','Depth')}<b>${fmt(S.z)} m</b></div><div>${TR('Avancement','ROP')}<b>${lr ? lr.v.toFixed(1)+' m/h' : '-'}</b></div><div>GR<b>${lg ? Math.round(lg.v) : '-'}</b></div><div>${TR('Jours','Days')}<b>${(S.hours/24).toFixed(1)}</b></div>`;
     $('wsgChart').innerHTML = chartSvg(); $('wsgBar').style.width = Math.round(100*S.z/S.sc.maxZ) + '%';
+    if(S.status==='done' && link && !S.applied) applyLink();
     $('wsgBody').innerHTML = S.status==='done' ? debriefHtml() : S.stage==='verdict' ? verdictHtml() : playHtml(); wire();
   }
   function cfgHtml(){
@@ -16982,7 +16990,7 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
     if(!S.recorded){ S.recorded = true; S.record = sc.total > 0 && (!prev || sc.total > prev.s); if(S.record){ try { localStorage.setItem(key, JSON.stringify({s:sc.total})); } catch(e){} prev = { s:sc.total }; } }
     const verdict = blew ? TR('Éruption : le puits est perdu. Les signaux de pression étaient dans les courbes.', 'Blowout: the well is lost. The pressure signals were in the curves.') : sc.total >= 85 ? TR('Géologue de sonde de confiance : vous lisez les courbes, les déblais et la pression.', 'A geologist the rig can trust: you read curves, cuttings and pressure.') : sc.total >= 60 ? TR('Correct, mais des occasions ont échappé : regardez le détail ci-dessous.', 'Fair, but chances slipped by: see the detail below.') : TR('À retravailler : commencez par les alertes (contact, gaz, pression).', 'Needs work: start with the alerts (contact, gas, pressure).');
     return `<div class="wsg-card">${mgResultHtml({ score:sc.total, max:100, verdict, kicker: blew ? TR('Éruption','Blowout') : TR('Bilan du puits','Well debrief'), best: prev ? prev.s+'/100' : null, record: S.record })}
-      <div>${TR('Effet sur un puits réel','Effect on a real well')} : ${TR('chances','chances')} ×${e.p.toFixed(2).replace('.',',')} · ${TR('risque d\'éruption','blowout risk')} ×${e.bo.toFixed(1).replace('.',',')}</div>
+      <div>${TR('Effet sur un puits réel','Effect on a real well')} : ${TR('chances','chances')} ×${e.p.toFixed(2).replace('.',',')} · ${TR('risque d\'éruption','blowout risk')} ×${e.bo.toFixed(1).replace('.',',')}</div>${S.linkMsg ? `<div style="color:var(--green);margin-top:4px;">${S.linkMsg}</div>` : ''}
       ${tip('wsg-eff', TR('Ce que ce score changerait dans une partie.', 'What this score would change in a game.'), TR(`Un géologue correct (70 / 100) laisse les chances inchangées. En dessous, le puits perd jusqu'à 40 % de ses chances (découverte non reconnue, mauvais arrêt) ; au meilleur, il gagne 15 % au plus. Le risque d'éruption est divisé par 2 si vous alertez à temps, multiplié par 1,3 si l'alerte est tardive et par 3 si vous la manquez. Votre travail ne crée jamais d'hydrocarbures : il change la probabilité de les reconnaître. Pas encore branché sur les parties.`, `A competent geologist (70 / 100) leaves the chances unchanged. Below that, the well loses up to 40 % of its chances (missed discovery, wrong stop); at best it gains 15 %. Blowout risk is halved if you alert in time, ×1.3 if late and ×3 if missed. Your work never creates hydrocarbons: it changes the probability of recognising them. Not yet wired into games.`))}
       <table style="width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px;">${sc.parts.map(x=>`<tr><td style="padding:3px 0;">${x.k}</td><td style="text-align:right;font-family:var(--mono);">${x.pts} / ${x.max}</td></tr><tr><td colspan="2" style="color:var(--muted);padding-bottom:4px;">${x.note}</td></tr>`).join('')}</table></div>
       <div class="wsg-card"><b>${TR('La vérité du puits','The well\'s truth')}</b><div style="margin-top:4px;">${TR('Toit du réservoir','Reservoir top')} ${fmt(T.top)} m · ${T.hc ? TR(`il contenait de l'${T.oil?'huile':'gaz'}`.replace("l'gaz","du gaz"), `it held ${T.oil?'oil':'gas'}`) : TR('il était aquifère','it was water-bearing')}. ${TR('Surpression : signal vers','Overpressure: signal around')} ${fmt(T.zSig)} m, ${TR('éruption possible vers','blowout possible around')} ${fmt(T.zBO)} m.</div>
@@ -17001,14 +17009,23 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
   }
   function loop(){ const now = performance.now(), dt = Math.min(250, now - last); last = now;
     if(S && S.running && S.status==='run' && $('wsgModal').classList.contains('open')){ const alerts = S.open.length, z = S.z; tick(S, dt); if(S.z !== z || S.open.length !== alerts || !S.running || S.status!=='run') render(); } }
+  // V5.153 : le score règle le suivi d'un forage réel en cours (chances et risque d'éruption). Le puits du mini-jeu est un exercice tiré au hasard, pas ce puits : c'est un réglage de jeu, pas une mesure.
+  function applyLink(){
+    S.applied = true; const e = score(S).effect, d = G.drilling.find(x=>x.blockId===link.id && !x.deepen && !x.devwell && !x.sidetrack && x.method!=='strati' && x.method!=='frac'), b = blocks[link.id];
+    if(d){ d.wsg = { p:e.p, bo:e.bo }; S.linkMsg = TR(`Appliqué au forage du bloc (${b.x},${b.y}) : chances ×${e.p.toFixed(2).replace('.',',')}, risque d'éruption ×${e.bo.toFixed(1).replace('.',',')}.`,`Applied to the drilling of block (${b.x},${b.y}): chances ×${e.p.toFixed(2)}, blowout risk ×${e.bo.toFixed(1)}.`); addLog('🪨 '+S.linkMsg, e.p>=1?'ev':'bad'); }
+    else S.linkMsg = TR('Ce forage n\'est plus en cours : rien n\'est appliqué.','This drilling is no longer in progress: nothing is applied.');
+    if(G.speed===0 && link.speed) setSpeed(link.speed); link = null;
+    if(typeof selectedBlock!=='undefined' && selectedBlock!==null) renderStudiesPanel(blocks[selectedBlock]);
+  }
+  function follow(id){ open(); link = { id, speed: G.speed>0 ? G.speed : (G.speedBeforePause||1) }; setSpeed(0); }
   function start(){
     const sc = window.__rig && window.__rig.rigScenario(); if(!sc){ toast(TR('Impossible de générer un puits, réessayez.','Could not generate a well, try again.')); return; }
     S = build(sc, Math.random, cfg.mode, cfg.level); last = performance.now(); render();
   }
-  function open(){ S = null; $('wsgModal').classList.add('open'); render(); if(!timer) timer = setInterval(loop, 100); }
+  function open(){ S = null; link = null; $('wsgModal').classList.add('open'); render(); if(!timer) timer = setInterval(loop, 100); }
   const btn = $('wsgOpenBtn'); if(btn) btn.addEventListener('click', open);
-  $('wsgClose').addEventListener('click', ()=>{ $('wsgModal').classList.remove('open'); if(S) S.running = false; });
-  window.__wsg = { build, stepOnce, tick, act, score, wsgEffect, sampleAt, open, start, STEP_MS, get S(){ return S; }, set S(v){ S = v; }, render, cfg };
+  $('wsgClose').addEventListener('click', ()=>{ $('wsgModal').classList.remove('open'); if(S) S.running = false; if(link){ if(G.speed===0 && link.speed) setSpeed(link.speed); link = null; } });
+  window.__wsg = { follow, build, stepOnce, tick, act, score, wsgEffect, sampleAt, open, start, STEP_MS, get S(){ return S; }, set S(v){ S = v; }, render, cfg };
 })();
 </script>
 </body>
