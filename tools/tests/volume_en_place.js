@@ -5,7 +5,7 @@ const { chromium } = require('playwright'); const path = require('path');
   await pg.addInitScript(()=>{try{localStorage.setItem('geoexplorer_tutorialSeen','1');localStorage.setItem('geoexplorer_played','1')}catch(e){}});
   await pg.goto('file://'+path.resolve(__dirname,'../../index.html')); await pg.waitForTimeout(500);
   const r = await pg.evaluate(async()=>{ const o={}; const tiers={grav:{sl:1},s2d:{sl:1,s2d:1},s3d:{sl:2,s3d:1},logs:{sl:4,drilled:1},core:{sl:4,drilled:1,core:1}}; const H={};
-    for(const seed of ['11','22','33','44']){ menuConfig.mode='expert'; menuConfig.gridSize=30; document.getElementById('geoSeed').value=seed; menuConfig.seed=seed; labOptLaunch(); await new Promise(r=>setTimeout(r,500)); setSpeed(0);
+    for(const seed of ['11','22','33','44','55','66','77','88']){ menuConfig.mode='expert'; menuConfig.gridSize=30; document.getElementById('geoSeed').value=seed; menuConfig.seed=seed; labOptLaunch(); await new Promise(r=>setTimeout(r,500)); setSpeed(0);
       for(const [tn,tc] of Object.entries(tiers)) for(const b of blocks.filter(b=>!b.isOffshore && vipTruth(b))){ const sv=[b.studies,b.studyLevel,b.estimate,b.well,b.dryHole]; b.studies=[]; if(tc.s2d) b.studies.push({type:'seismic2d'}); if(tc.s3d) b.studies.push({type:'seismic3d'}); b.studyLevel=tc.sl; b.estimate=tc.core?{core:{}}:{}; b.well=null; b.dryHole=tc.drilled?{}:null;
         const e=vipEstimate(b); [b.studies,b.studyLevel,b.estimate,b.well,b.dryHole]=sv; const h=(H[tn]=H[tn]||{n:0,hit:0,w:0,hitR:0}); h.n++; if(e.truth>=e.lo&&e.truth<=e.hi) h.hit++; if(e.truthR>=e.rlo&&e.truthR<=e.rhi) h.hitR++; h.w+=Math.log(e.hi/e.lo); } }
     o.H=Object.fromEntries(Object.entries(H).map(([k,h])=>[k,{cov:h.hit/h.n,covR:h.hitR/h.n,w:Math.exp(h.w/h.n)}]));
