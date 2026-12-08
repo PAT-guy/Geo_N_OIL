@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.176</title>
+<title>GeoExplorer V5.177</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -873,6 +873,15 @@ body.mobile-layout .krg-chk{min-height:40px; padding:0 8px; gap:8px;}
 body.mobile-layout .krg-chk input{width:22px; height:22px;}
 body.mobile-layout .lab-pick{min-height:40px; padding:8px 14px; font-size:12.5px;}
 body.mobile-layout .map-toolbar .btn, body.mobile-layout .map-toolbar .seg .btn{min-height:40px;}
+/* V5.177 : la barre d'outils de la carte défile au doigt (avant, l'outil Planifier un forage était coupé et inatteignable sur téléphone), avec un fondu à droite tant qu'il reste des outils cachés */
+body.mobile-layout .map-toolbar .seg{max-width:100%; overflow-x:auto; overflow-y:hidden; scrollbar-width:none; -webkit-overflow-scrolling:touch;}
+body.mobile-layout .map-toolbar .seg::-webkit-scrollbar{display:none;}
+body.mobile-layout .map-toolbar .seg .btn{flex:0 0 auto;}
+body.mobile-layout .map-toolbar .seg.has-more{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent); mask-image:linear-gradient(90deg,#000 calc(100% - 34px),transparent);}
+/* V5.177 : le groupe Cartes, cases et zoom passe à la ligne (la case « Montrer la fermeture » repoussait les boutons de zoom hors écran en Senior) */
+body.mobile-layout .map-toolbar > div[style*="margin-left:auto"]{flex-wrap:wrap; margin-left:0 !important; width:100%; row-gap:2px;}
+body.mobile-layout .msheet .ms-more{min-height:40px; padding:0 8px;}
+body.mobile-layout #calcFab{min-width:44px; min-height:44px; opacity:.92;}
 body.mobile-layout .tg button{min-height:40px; padding:8px 12px !important; font-size:12.5px !important;}
 body.mobile-layout .study-btn, body.mobile-layout .study-btn-compact{min-height:40px;}
 body.mobile-layout .lab-tab, body.mobile-layout .lab-ihead button{min-height:40px;}
@@ -1590,7 +1599,6 @@ div[style*="line-height:1.75"]:not([style*="text-align"]):not([style*="display:f
         <button class="btn" id="krgBtn" data-mode="" aria-pressed="false"><span class="i18n" data-fr="Cartes" data-en="Maps">Cartes</span><span class="krg-m krg-u">&nbsp;: <span class="i18n" data-fr="incertitude" data-en="uncertainty">incertitude</span></span><span class="krg-m krg-q">&nbsp;: <span class="i18n" data-fr="qualité" data-en="quality">qualité</span></span><span class="krg-m krg-z">&nbsp;: <span class="i18n" data-fr="profondeur" data-en="depth">profondeur</span></span></button>
         <label class="krg-chk" id="krgUncLbl" style="display:none;" title="Superpose les hachures d'incertitude (écart-type de krigeage) à la couche de valeur. Éteint, la couche montre la valeur seule ; la couche Incertitude montre l'écart-type seul."><input type="checkbox" id="krgUncChk"> <span class="i18n" data-fr="Hachures d'incertitude" data-en="Uncertainty hatching">Hachures d'incertitude</span></label>
         <label class="lab-secchk" title="Afficher ou masquer tous les traits de coupe sur la carte (la coupe affichée en trait plein, les autres en pointillé)"><input type="checkbox" id="secLineChk" checked onchange="labToggleSecLine(this.checked)"> Traits de coupe</label>
-        <label class="lab-secchk" id="secClosLbl" style="display:none;" title="Dessine en vert sur la coupe la zone fermée sous le point de fuite. Senior et Grande exploration la masquent par défaut : c'est au géologue de la repérer."><input type="checkbox" id="secClosChk"> <span class="i18n" data-fr="Montrer la fermeture" data-en="Show closure">Montrer la fermeture</span></label>
         <button class="btn" id="zoomOut" aria-label="Zoom arrière">−</button>
         <span id="zoomLbl" style="font-size:12.5px; color:var(--muted); min-width:40px; text-align:center; font-family:var(--mono);">100%</span>
         <button class="btn" id="zoomIn" aria-label="Zoom avant">+</button>
@@ -1660,7 +1668,7 @@ div[style*="line-height:1.75"]:not([style*="text-align"]):not([style*="display:f
         <div style="font-size:12.5px; color:var(--muted); margin-bottom:6px;" id="sectionSeismicInfo"></div>
         <button class="study-btn" id="btnSeismic2d" onclick="performStudy(null,'seismic2d')">📡 Lancer sismique 2D sur ce profil</button>
       </div>
-      <div id="sectionTools" style="display:none;text-align:right;padding:6px 8px;"><button class="study-btn study-btn-compact" onclick="openBigView('section')">⤢ <span class="i18n" data-fr="Agrandir la coupe" data-en="Enlarge section">Agrandir la coupe</span></button> <button class="study-btn study-btn-compact" onclick="openLithoLib()">📚 <span class="i18n" data-fr="Lithologies" data-en="Lithologies">Lithologies</span></button> <button class="study-btn study-btn-compact" id="labTruthBtn" onclick="LAB.truth=!LAB.truth; this.textContent = LAB.truth ? '🙈 Cacher la vérité' : '👁 Voir la vérité (triche)'; renderSection();">👁 Voir la vérité (triche)</button> <button class="study-btn study-btn-compact" id="labOptBtn" onclick="labOptOpen('game')">⚙ Options</button></div>
+      <div id="sectionTools" style="display:none;text-align:right;padding:6px 8px;"><label class="lab-secchk" id="secClosLbl" style="display:none; margin-right:10px;" title="Dessine en vert sur la coupe la zone fermée sous le point de fuite. Senior et Grande exploration la masquent par défaut : c'est au géologue de la repérer."><input type="checkbox" id="secClosChk"> <span class="i18n" data-fr="Montrer la fermeture" data-en="Show closure">Montrer la fermeture</span></label><button class="study-btn study-btn-compact" onclick="openBigView('section')">⤢ <span class="i18n" data-fr="Agrandir la coupe" data-en="Enlarge section">Agrandir la coupe</span></button> <button class="study-btn study-btn-compact" onclick="openLithoLib()">📚 <span class="i18n" data-fr="Lithologies" data-en="Lithologies">Lithologies</span></button> <button class="study-btn study-btn-compact" id="labTruthBtn" onclick="LAB.truth=!LAB.truth; this.textContent = LAB.truth ? '🙈 Cacher la vérité' : '👁 Voir la vérité (triche)'; renderSection();">👁 Voir la vérité (triche)</button> <button class="study-btn study-btn-compact" id="labOptBtn" onclick="labOptOpen('game')">⚙ Options</button></div>
       <svg id="sectionSvg" style="display:none;"></svg>
       <div class="sec-actions" id="sectionActions" style="display:none;"></div>
       <div class="section-legend" id="sectionLegend" style="display:none;"></div>
@@ -11294,6 +11302,12 @@ function sectionBetweenWells(){
   toast(TR(`Coupe entre ${best.length} forages tracée.`,`Section between ${best.length} wells drawn.`));
 }
 document.getElementById('toolWells').addEventListener('click', sectionBetweenWells);
+// V5.177 : indice de défilement de la barre d'outils (téléphone) et bouton calculatrice relevé au-dessus de la feuille d'info
+{ const seg = document.querySelector('.map-toolbar .seg'), sync = () => { if(seg) seg.classList.toggle('has-more', seg.scrollLeft + seg.clientWidth < seg.scrollWidth - 4); };
+  if(seg){ seg.addEventListener('scroll', sync, { passive:true }); window.addEventListener('resize', sync); if(window.ResizeObserver) new ResizeObserver(sync).observe(seg); setTimeout(sync, 300); }
+  const sh = document.getElementById('mobileSheet'), fab = document.getElementById('calcFab');
+  const lift = () => { if(!fab) return; fab.style.bottom = (document.body.classList.contains('mobile-layout') && sh && sh.classList.contains('show')) ? (sh.offsetHeight + 62) + 'px' : ''; };
+  if(sh && fab && window.MutationObserver){ new MutationObserver(lift).observe(sh, { attributes:true, childList:true, subtree:true }); window.addEventListener('resize', lift); } }
 document.getElementById('secClosChk').addEventListener('change', e=>{ SEC_SHOWCLOS = e.target.checked; try{ renderSection(); }catch(err){} });
 document.getElementById('toolPlan').addEventListener('click',()=>setTool('plan'));
 document.getElementById('toolZone').addEventListener('click',()=>setTool('zone'));
@@ -15629,15 +15643,15 @@ details.fold > summary::-webkit-details-marker{ display:none; }
       // repères de coordonnées le long des deux bords visibles (au plan de profondeur moyenne) et échelle de relief
       g.font = '10px IBM Plex Mono, monospace'; g.fillStyle = 'rgba(40,32,24,0.85)'; g.textAlign = 'center'; g.textBaseline = 'middle';
       const R0 = M.rect, edgeY = [R0.y0-0.5-0.18, R0.y1+0.5+0.18], edgeX = [R0.x0-0.5-0.18, R0.x1+0.5+0.18];
-      if(M.w<=14) for(let x=R0.x0;x<=R0.x1;x++) edgeY.forEach(ey=>{ const q = project(M, x, ey, zOf(M, M.mean), W, H); g.fillText(String(x), q.sx, q.sy); });
-      if(M.h<=14) for(let y=R0.y0;y<=R0.y1;y++) edgeX.forEach(ex=>{ const q = project(M, ex, y, zOf(M, M.mean), W, H); g.fillText(String(y), q.sx, q.sy); });
+      if(M.w<=14 && W>=520) for(let x=R0.x0;x<=R0.x1;x++) edgeY.forEach(ey=>{ const q = project(M, x, ey, zOf(M, M.mean), W, H); g.fillText(String(x), q.sx, q.sy); });
+      if(M.h<=14 && W>=520) for(let y=R0.y0;y<=R0.y1;y++) edgeX.forEach(ex=>{ const q = project(M, ex, y, zOf(M, M.mean), W, H); g.fillText(String(y), q.sx, q.sy); });
       const sc = project(M, 0, 0, 0, W, H).S, hh = Math.abs(zOf(M, M.mean+100) - zOf(M, M.mean))*sc*Math.cos(Zs.el*Math.PI/180), x0 = 22, y0 = H-22;
       if(hh>4){ g.strokeStyle = 'rgba(40,32,24,0.85)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0, y0-hh); g.moveTo(x0-4, y0); g.lineTo(x0+4, y0); g.moveTo(x0-4, y0-hh); g.lineTo(x0+4, y0-hh); g.stroke(); g.textAlign = 'left'; g.fillText('100 m', x0+9, y0-hh/2); }
       g.textAlign = 'left'; g.fillText(TR('Relief amplifié ×','Relief exaggerated ×') + Zs.ex, 44 + (hh>4?20:0), H-22);
       // V5.176 : barre de couleur des profondeurs (chaud = peu profond, froid = profond), avec les valeurs extrêmes de la zone
       { const bx = W-26, by0 = 92, bh = Math.min(150, H-190), grad = g.createLinearGradient(0, by0, 0, by0+bh); for(let q=0;q<=4;q++) grad.addColorStop(q/4, rgb(cmap(q/4)));
         if(bh>50){ g.fillStyle = grad; g.fillRect(bx, by0, 12, bh); g.strokeStyle = 'rgba(40,32,24,0.7)'; g.lineWidth = 0.8; g.strokeRect(bx+0.5, by0+0.5, 11, bh-1);
-          g.fillStyle = 'rgba(40,32,24,0.9)'; g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillText(Math.round(M.mn)+' m', bx-4, by0+4); g.fillText(Math.round(M.mx)+' m', bx-4, by0+bh-4); } } }
+          g.fillStyle = 'rgba(245,238,222,0.82)'; g.fillRect(bx-46, by0-3, 44, 14); g.fillRect(bx-46, by0+bh-11, 44, 14); g.fillStyle = 'rgba(40,32,24,0.9)'; g.textAlign = 'right'; g.textBaseline = 'middle'; g.fillText(Math.round(M.mn)+' m', bx-4, by0+4); g.fillText(Math.round(M.mx)+' m', bx-4, by0+bh-4); } } }
     M._P = P; M._W = W; M._H = H;
   }
 
@@ -15826,9 +15840,10 @@ details.fold > summary::-webkit-details-marker{ display:none; }
     Zs.tab = t; $('z3dTabMap').classList.toggle('on', t==='map'); $('z3dTab3d').classList.toggle('on', t==='3d'); $('z3dTabVol').classList.toggle('on', t==='vol'); $('z3dTabIso').classList.toggle('on', t==='iso'); $('z3dMapWrap').style.display = t==='map' ? '' : 'none'; $('z3dIsoWrap').style.display = t==='iso' ? '' : 'none'; $('z3dCvWrap').style.display = (t==='map' || t==='iso') ? 'none' : ''; $('z3dVolCtl').style.display = t==='vol' ? '' : 'none';
     if(Zs.model){ if(t==='vol') volLegend(Zs.model); else if(t==='iso') isoLegend(Zs.model); else legend(Zs.model); if(t==='map') drawMap(Zs.model); else if(t==='iso') drawIso(Zs.model); else redraw(); }
   }
+  const z3dZoom0 = () => (window.innerWidth <= 720 ? 0.85 : 1.3);   // V5.177 : à 390 px de large le zoom de bureau coupait la surface
   function openModel(rect){
     const M = buildModel(rect); if(!M){ toast(TR('Pas assez de blocs mesurés pour tracer un modèle.','Not enough measured blocks to draw a model.')); return; }
-    Zs.model = M; Zs.sel = null; Zs._volSeen = 0; Zs.az = 35; Zs.el = 48; Zs.zoom = 1.3;
+    Zs.model = M; Zs.sel = null; Zs._volSeen = 0; Zs.az = 35; Zs.el = 48; Zs.zoom = z3dZoom0();
     $('z3dTitle').textContent = TR(`🗺 Modèle 3D de la zone (${rect.x0},${rect.y0}) à (${rect.x1},${rect.y1})`,`🗺 3D model of the zone (${rect.x0},${rect.y0}) to (${rect.x1},${rect.y1})`); $('z3dPlan').style.display = 'none'; $('z3dView').style.display = '';
     $('z3dTabMap').textContent = TR('Carte structurale','Structural map'); $('z3dTab3d').textContent = TR('Modèle 3D','3D model'); $('z3dTabVol').textContent = TR('Volume par couches','Layered volume'); $('z3dTabIso').textContent = TR('Épaisseur','Thickness'); $('z3dIsoLbl').textContent = TR('Couche','Layer'); $('z3dAxis').textContent = TR('Coupe selon X','Cut along X'); $('z3dDrill').textContent = TR('▶ Rejouer le forage','▶ Replay the drilling'); $('z3dFilm').textContent = TR('🎞 Histoire de la charge','🎞 Charge history'); $('z3dSharp').textContent = TR('🎚 Avant / après la sismique 3D','🎚 Before / after the 3D seismic'); $('z3dKrig').textContent = TR('🌫 Incertitude krigée','🌫 Kriged uncertainty'); Zs.krig = false; $('z3dCutLbl').textContent = TR('Coupe','Cut'); $('z3dCutV').textContent = '0 %'; Zs.cut = 0; Zs.cutAxis = 'x'; Zs.hl = null; $('z3dCut').value = 0; $('z3dTop').textContent = TR('Vue de dessus','Top view'); $('z3dReset').textContent = TR('Réinitialiser','Reset'); $('z3dExLbl').textContent = TR('Exagération verticale','Vertical exaggeration');
     $('z3dEx').value = Zs.ex; $('z3dExV').textContent = '×' + Zs.ex; $('z3dModal').classList.add('open'); legend(M); $('z3dInfo').innerHTML = infoHtml(M, null); setTab('map');
@@ -15882,7 +15897,7 @@ details.fold > summary::-webkit-details-marker{ display:none; }
   $('z3dAxis').addEventListener('click', () => { Zs.cutAxis = Zs.cutAxis==='x' ? 'y' : 'x'; $('z3dAxis').textContent = Zs.cutAxis==='x' ? TR('Coupe selon X','Cut along X') : TR('Coupe selon Y','Cut along Y'); if(Zs.model && Zs.tab==='vol') drawVol(Zs.model); });
   $('z3dEx').addEventListener('input', () => { Zs.ex = +$('z3dEx').value; $('z3dExV').textContent = '×' + Zs.ex; if(Zs.model && Zs.tab!=='map') redraw(); });
   $('z3dTop').addEventListener('click', () => { Zs.el = 89; Zs.az = 0; redraw(); });
-  $('z3dReset').addEventListener('click', () => { Zs.az = 35; Zs.el = 48; Zs.zoom = 1.3; redraw(); });
+  $('z3dReset').addEventListener('click', () => { Zs.az = 35; Zs.el = 48; Zs.zoom = z3dZoom0(); redraw(); });
   { const cv = $('z3dCv');
     cv.addEventListener('pointerdown', e => { Zs.drag = { x:e.clientX, y:e.clientY, az:Zs.az, el:Zs.el, moved:false }; cv.setPointerCapture && cv.setPointerCapture(e.pointerId); });
     cv.addEventListener('pointermove', e => { const d = Zs.drag; if(!d || !Zs.model) return; const dx = e.clientX-d.x, dy = e.clientY-d.y; if(Math.abs(dx)+Math.abs(dy) > 4) d.moved = true; if(d.moved){ Zs.az = d.az + dx*0.5; Zs.el = Math.max(12, Math.min(89, d.el + dy*0.4)); redraw(); } });
