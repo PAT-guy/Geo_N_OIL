@@ -1223,3 +1223,15 @@ En Senior et en Grande exploration, la zone verte de fermeture de la coupe reste
 
 ## V5.176 : barre de couleur des profondeurs dans la 3D
 Le modèle 3D affiche une barre de couleur à droite (chaud = peu profond, froid = profond) avec la profondeur minimale et maximale de la zone, sous la rose du nord. La fermeture était déjà teintée en vert sur la surface 3D (calculée sur les profondeurs mesurées de la zone), donc elle n'a pas été rajoutée.
+
+## V5.177 : ergonomie téléphone
+Audit sur iPhone 13 émulé (390 px). Corrections :
+- Barre d'outils de la carte : défilement horizontal au doigt avec fondu à droite tant qu'il reste des outils cachés. Avant, l'outil « Planifier un forage » était coupé et inatteignable (régression de la V5.171, qui avait ajouté le bouton « Forages »).
+- Groupe Cartes, cases et zoom : passe à la ligne si besoin. La case « Montrer la fermeture » (V5.175) repoussait les boutons de zoom hors écran en Senior ; elle est déplacée dans l'en-tête de la coupe, où elle sert.
+- 3D : zoom d'ouverture réduit à 0,85 sous 720 px, repères de coordonnées masqués sous 520 px de canvas, fond sous les valeurs de la barre de profondeur.
+- Bouton « Détails » de la feuille d'info : 40 px de haut. Bouton calculatrice relevé au-dessus de la feuille ouverte.
+Limites : émulation, pas d'appareil réel ; paysage et 360 px non testés.
+
+## V5.178 : guide compact sur téléphone, cartes aléatoires à terre par défaut
+- Guide mobile : 100 px passés à 76 px (ligne d'état sur une ligne, « Détails » réduit à un chevron, bouton d'action plus bas).
+- Bassin « aléatoire » : une graine sur quatre seulement garde une côte et de l'offshore (`generateGeology`, tirage séparé `seed|offshore` qui ne décale pas les autres tirages). Les bassins nommés ne changent pas. L'option Offshore « Non » reste prioritaire. Conséquence : les cartes aléatoires déjà connues peuvent perdre leur mer.
