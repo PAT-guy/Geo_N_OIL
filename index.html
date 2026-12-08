@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.177</title>
+<title>GeoExplorer V5.178</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -907,6 +907,14 @@ body.mobile-layout .map-toolbar{padding:6px 12px; gap:6px 8px;}
 body.mobile-layout #guideBar{padding:8px 12px; gap:6px; margin:6px 12px 0;}
 body.mobile-layout .guide-mini{min-height:28px;}
 body.mobile-layout .guide-act{min-height:40px; padding:9px 14px;}
+/* V5.178 : guide plus compact sur téléphone (il mangeait environ 100 px avant la carte) : ligne d'état sur une seule ligne, « Détails » réduit à un chevron, bouton d'action plus bas */
+body.mobile-layout #guideBar{padding:6px 10px; gap:4px; margin:6px 12px 0;}
+body.mobile-layout .guide-mini{min-height:22px; gap:8px; flex-wrap:nowrap;}
+body.mobile-layout .guide-mini .gm-bars i{width:16px;}
+body.mobile-layout .guide-mini > span:last-child{flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+body.mobile-layout .guide-mini::after{content:'▾'; font-size:15px; padding:0 4px;}
+body.mobile-layout #guideBar.open .guide-mini::after{content:'▴';}
+body.mobile-layout .guide-act{min-height:36px; padding:6px 12px; font-size:13.5px;}
 body.mobile-layout #mapWrap{padding-bottom:72px;}
 /* V5.138 : texte courant justifié, avec césure automatique (la langue de la page suit le choix FR/EN) pour éviter les rivières de blancs. Seuls les blocs de prose sont concernés : pas les boutons, lignes de tableau, titres ni textes centrés. */
 #mapLegend p,.pc-note,.kcard .k-txt,.ps-detail,.wl-read,.wl-note,.study-card .sc-desc,.drill-summary,.log-entry,.ld-msg,.mode-desc,.q-brief,.est-hint,.bv-cap,#alertMsg,#drillRevealDetail,.mg-grp .mg-d,#confirmMsg,.glossary-term,.end-line,.debrief-entry,.debrief-summary,.tip-l,#basinBrief,#lmText,#tutoSlideBody,#sectionInterpret div,#krgLegend,.msheet .ms-sum,
@@ -2651,6 +2659,8 @@ function generateGeology(gridSize, basinType, offshore, seed){
   ROSE_SEAL_POW = (RESOURCES[RESOURCE_BASINS[basinType]] || {}).sealPow || 1;
   GS = gridSize;
   const rng = makeRng(seed || (Math.random()*1e9)|0);
+  // V5.178 : une carte aléatoire est à terre par défaut ; une graine sur quatre seulement garde une côte et de l'offshore (tirage à part : il ne décale pas les autres tirages de la carte). Les bassins nommés gardent leur profil (Mer du Nord, Gulf Coast, marge passive restent largement marins).
+  if(basinType==='random' && offshore && seed){ offshore = makeRng(seedToInt(String(seed)+'|offshore'))() < 0.25; }
   // Nombre de provinces lithostratigraphiques : croît avec la taille de la
   // carte (racine carrée pour éviter un nombre absurde à 50×50), sinon une
   // grande carte garderait les 3 mêmes provinces juste étalées sur plus de
