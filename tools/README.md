@@ -1235,3 +1235,6 @@ Limites : émulation, pas d'appareil réel ; paysage et 360 px non testés.
 ## V5.178 : guide compact sur téléphone, cartes aléatoires à terre par défaut
 - Guide mobile : 100 px passés à 76 px (ligne d'état sur une ligne, « Détails » réduit à un chevron, bouton d'action plus bas).
 - Bassin « aléatoire » : une graine sur quatre seulement garde une côte et de l'offshore (`generateGeology`, tirage séparé `seed|offshore` qui ne décale pas les autres tirages). Les bassins nommés ne changent pas. L'option Offshore « Non » reste prioritaire. Conséquence : les cartes aléatoires déjà connues peuvent perdre leur mer.
+
+## V5.179 : décision contre résultat
+Au lancement d'un forage (hors sondage stratigraphique et mode simple), `b.decAtDrill` garde les études faites et leur coût. La fenêtre de révélation ajoute la fiche `decisionCardHtml` : études, probabilité annoncée (la sienne ou celle des études), coût du puits, résultat, et un verdict qui sépare chance, malchance défendable, mauvais pari et forage à l'aveugle. L'écran de fin ajoute `decisionBilanHtml` : forages avec probabilité annoncée contre forages à l'aveugle, avec un avertissement sur la taille de l'échantillon. Test : `decision_resultat`. Limite : le bilan compare deux petits groupes, il ne prouve rien statistiquement.

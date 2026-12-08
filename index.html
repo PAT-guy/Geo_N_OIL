@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.178</title>
+<title>GeoExplorer V5.179</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -5188,6 +5188,7 @@ function drillBlock(blockId, method, equip, est, prog){
   G.budget -= cost; G.budget += farmPay;
   if(method==='frac'){ const fw = fracWater(lat); waterState().pool -= fw.fromPool; }
   if(!G.simple && !b.predAtDrill) b.predAtDrill = gsPredSnapshot(b);   // V5.29 : ce que le jeu annonçait (avec son intervalle) avant le forage
+  if(method!=='strati' && !G.simple) b.decAtDrill = { studies:b.studies.map(x=>x.type), studyCost:b.studies.reduce((t,x)=>t+(x.cost||0),0), level:b.studyLevel, month:G.month };   // V5.179 : ce que le joueur savait au moment de décider
   b.planned = false; b.estAtDrill = (b.playerEst && b.playerEst.p!==null && b.playerEst.p!==undefined) ? {p:b.playerEst.p, own:true} : (b.estimate?.prob!==undefined ? {p:b.estimate.prob, own:false} : null);
 
   const rigWait = G.simple ? 0 : rigWaitFor(blockId);
@@ -6987,6 +6988,7 @@ function showEnd(reason){
     document.getElementById('dailyShare')?.addEventListener('click', e=>{ try { navigator.clipboard.writeText(line); e.target.textContent = TR('Copié','Copied'); } catch(err){ e.target.textContent = line; } });
     dailyRefreshBtn();
   }
+  { const dec = decisionBilanHtml(); if(dec) document.getElementById('endStats').insertAdjacentHTML('beforeend', dec); }
   buildDebriefReport();
   buildRecapExtras(reason);
   document.getElementById('endScreen').style.display='flex';
@@ -7209,6 +7211,38 @@ function drillAnimHtml(){
   </svg></div>`;
 }
 function drillAnimState(st){ const el = document.querySelector('#drillRevealAnim .dra'); if(el) el.className = 'dra ' + st; }
+// V5.179 : fiche « décision contre résultat ». Un forage isolé ne dit presque rien de la qualité d'une décision : à 30 % de chances, un échec est normal et une réussite n'est pas une preuve. La fiche remet côte à côte ce qui était su (études, probabilité annoncée), ce que ça a coûté et ce qui est sorti.
+function decisionCardHtml(b, success){
+  const d = b.decAtDrill; if(!d || G.simple) return '';
+  const e = b.estAtDrill, p = e && e.p!==null && e.p!==undefined ? e.p : null, wc = success ? (b.well?.cost||0) : (b.dryHoleInfo?.cost||0);
+  const names = [...new Set(d.studies)].map(t=>STUDIES[t] ? STUDIES[t].name : t).join(', ') || TR('aucune','none');
+  const pc = p===null ? null : Math.round(p*100);
+  const verdict = p===null ? TR('Forage sans estimation de probabilité : le résultat ne dit rien sur votre méthode, il ne mesure que la chance. Une étude chiffrée donne un repère pour juger ce pari.','Drilled without a probability estimate: the outcome says nothing about your method, only about luck. A quantified study gives a yardstick for judging the bet.')
+    : success && p<0.25 ? TR(`Réussite à ${pc} % de chances : le pari était mauvais et il a payé. Ne l'érigez pas en méthode : répété, il échoue environ ${Math.round((1-p)*10)} fois sur 10.`,`Success at ${pc} % chance: the bet was poor and it paid off. Do not turn it into a method: repeated, it fails about ${Math.round((1-p)*10)} times out of 10.`)
+    : !success && p<0.25 ? TR(`Échec attendu : à ${pc} % de chances, vos propres études donnaient ce pari perdant le plus souvent. Le puits sec est la conséquence de la décision, pas de la malchance.`,`Expected failure: at ${pc} % chance, your own studies rated this bet as a loser most of the time. The dry hole follows from the decision, not from bad luck.`)
+    : !success && p>=0.5 ? TR(`Malchance défendable : à ${pc} % de chances, on rate ${Math.round((1-p)*10)} fois sur 10. La décision restait bonne.`,`Defensible bad luck: at ${pc} % chance, you miss ${Math.round((1-p)*10)} times out of 10. The decision was still sound.`)
+    : success ? TR(`Résultat conforme à l'estimation de ${pc} %.`,`Outcome in line with the ${pc} % estimate.`)
+    : TR(`Échec à ${pc} % de chances : ni surprenant ni aberrant, il fallait le prévoir dans le budget.`,`Failure at ${pc} % chance: neither surprising nor odd, it had to be budgeted for.`);
+  const row = (k,v)=>`<div style="display:flex;justify-content:space-between;gap:10px;"><span style="color:var(--muted);">${k}</span><span>${v}</span></div>`;
+  return `<div class="dr-decision" style="margin-top:10px;padding:8px 10px;border:1px solid var(--line-strong);border-radius:8px;font-size:13px;line-height:1.45;"><b>${TR('Décision contre résultat','Decision versus outcome')}</b>`
+    + row(TR('Études faites avant','Studies done before'), names) + row(TR('Dépensé en études sur ce bloc','Spent on studies for this block'), formatM(d.studyCost))
+    + row(TR('Probabilité de succès annoncée','Announced chance of success'), pc===null ? TR('aucune','none') : pc+' %'+(e.own ? TR(' (la vôtre)',' (yours)') : '')) + row(TR('Coût du forage','Well cost'), formatM(wc))
+    + row(TR('Résultat','Outcome'), success ? TR('productif','productive') : TR('sec','dry'))
+    + `<div style="margin-top:6px;">${verdict}</div></div>`;
+}
+// Bilan de fin de partie : forages précédés d'une probabilité annoncée contre forages à l'aveugle. L'échantillon d'une partie est petit : on le dit.
+function decisionBilanHtml(){
+  if(G.simple) return '';
+  const rows = blocks.filter(b=>b.decAtDrill && (b.well || b.dryHole)).map(b=>{ const ok = !!b.well, e = b.estAtDrill, p = e && e.p!==null && e.p!==undefined ? e.p : null; return { ok, p, cost: ok ? (b.well.cost||0) : (b.dryHoleInfo?.cost||0), sc: b.decAtDrill.studyCost }; });
+  if(rows.length<2) return '';
+  const grp = r => ({ n:r.length, ok:r.filter(x=>x.ok).length, cost:r.reduce((t,x)=>t+x.cost,0), st:r.reduce((t,x)=>t+x.sc,0) });
+  const A = grp(rows.filter(r=>r.p!==null)), B = grp(rows.filter(r=>r.p===null));
+  const pm = A.n ? rows.filter(r=>r.p!==null).reduce((t,x)=>t+x.p,0)/A.n : null;
+  const line = (lab,g)=> g.n ? `<div>${lab} : <b>${g.n}</b> ${TR('forage'+(g.n>1?'s':''),'well'+(g.n>1?'s':''))}, ${g.ok} ${TR('productif'+(g.ok>1?'s':''),'productive')} (${Math.round(100*g.ok/g.n)} %), ${TR('forages','wells')} ${formatM(g.cost)}, ${TR('études','studies')} ${formatM(g.st)}</div>` : '';
+  const cal = A.n>=3 ? TR(` Probabilité annoncée moyenne ${Math.round(pm*100)} %, réussite observée ${Math.round(100*A.ok/A.n)} %.`,` Mean announced chance ${Math.round(pm*100)} %, observed success ${Math.round(100*A.ok/A.n)} %.`) : '';
+  return `<div style="grid-column:1/-1;font-size:12.5px;line-height:1.55;border-top:1px solid var(--line);padding-top:8px;"><b>${TR('Études contre forage à l\'aveugle','Studies versus blind drilling')}</b>${line(TR('Avec probabilité annoncée','With an announced chance'),A)}${line(TR('Sans estimation (à l\'aveugle)','Without estimate (blind)'),B)}`
+    + `<div style="color:var(--muted);">${TR(`Avec ${rows.length} forages, l'écart entre les deux groupes peut tenir au hasard : lisez-le comme un indice, pas comme une preuve.`,`With ${rows.length} wells, the gap between the two groups can be down to chance: read it as a hint, not as proof.`)}${cal}</div></div>`;
+}
 function showDrillReveal(b, geoOk, techOk, limitingFactor, calibHtml){
   drillRevealQueue.push({b, geoOk, techOk, limitingFactor, calibHtml});
   if(!drillRevealPlaying) playNextDrillReveal();
@@ -7275,6 +7309,7 @@ function playNextDrillReveal(){
     if(!success && b.progLost){ sub.textContent = TR('Incident de forage : puits perdu','Drilling incident: well lost'); detail.innerHTML = TR('Le programme de boue ou de tubage n\'a pas tenu face à la pression réelle du bloc.','The mud or casing programme did not hold against the block\'s real pressure.'); }
     if(b.progInc && b.progInc.length) detail.innerHTML += progRevealHtml(b);
     if(calibHtml) detail.innerHTML += calibHtml;
+    if(limitingFactor!=='frac' && !G.simple) detail.innerHTML += decisionCardHtml(b, success);
     if(G.simple){ const old = detail.innerHTML; detail.innerHTML = simpleTwoLines(b, success, techOk, limitingFactor) + `<details style="margin-top:8px;"><summary style="cursor:pointer;color:var(--muted);">${TR('Voir le détail','Show details')}</summary>${old}${simpleLessonHtml(b, success)}</details>`; }
     closeBtn.style.display = '';
   }, 1500);
