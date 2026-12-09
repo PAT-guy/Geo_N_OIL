@@ -1275,3 +1275,7 @@ Correction (V5.182) : 28 questions fixes réécrites (réponses raccourcies, mau
 - Seuil `GS_H_MIN = 6` mesures. Le sélecteur de la couche Profondeur grise les horizons trop peu mesurés et dit « trop peu : n/6 ».
 - Limites : une seule profondeur par horizon (toit), pas encore l'épaisseur ; la validation croisée (`gsLOO`) ne s'affiche qu'à partir de 8 mesures.
 - Test : `surfaces_horizon`.
+
+## V5.187 : retrait de l'incertitude liée aux failles
+
+- Sur demande de Guy, `gsFaultProx()` et le gonflement d'incertitude près des failles détectées (V5.184) sont retirés. Le krigeage et la couche Incertitude redeviennent ceux de V5.183. Les repères et le bouton Sondés (V5.184) et les surfaces par horizon (V5.186) restent. Pas de ruban d'incertitude prévu.

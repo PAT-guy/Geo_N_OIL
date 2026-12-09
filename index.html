@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.186</title>
+<title>GeoExplorer V5.187</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -1637,7 +1637,7 @@ div[style*="line-height:1.75"]:not([style*="text-align"]):not([style*="display:f
       </div>
     </div>
     <div id="sondLegend" style="display:none;font-size:12.5px;color:var(--muted);padding:2px 14px 6px;line-height:1.6;"></div>
-    <div id="krgLegend" style="display:none;font-size:12.5px;color:var(--muted);padding:2px 14px 6px;line-height:1.4;"><span class="krg-lg krg-lu"><span class="i18n" data-fr="Incertitude : les cases hachurées sont celles où vos mesures ne disent presque rien (écart-type de krigeage). Une faille détectée à côté (traits rouges) relève aussi l'incertitude. Mesurez là où c'est très hachuré." data-en="Uncertainty: hatched blocks are those where your measurements say almost nothing (kriging standard deviation). A detected fault next to a block (red lines) raises it too. Measure where it is heavily hatched.">Incertitude : les cases hachurées sont celles où vos mesures ne disent presque rien (écart-type de krigeage). Une faille détectée à côté (traits rouges) relève aussi l'incertitude. Mesurez là où c'est très hachuré.</span></span><span class="krg-lg krg-lq"><span class="i18n" data-fr="Qualité du réservoir interpolée (krigeage) : la couleur donne la valeur de 0 à 100. L'incertitude est sur sa propre couche (bouton Cartes), ou superposée en hachures si vous cochez « Hachures d'incertitude »." data-en="Interpolated reservoir quality (kriging): colour is the value from 0 to 100. Uncertainty has its own layer (Maps button), or overlaid as hatching if you tick “Uncertainty hatching”.">Qualité du réservoir interpolée (krigeage) : la couleur donne la valeur de 0 à 100. L'incertitude est sur sa propre couche (bouton Cartes), ou superposée en hachures si vous cochez « Hachures d'incertitude ».</span></span><span class="krg-lg krg-lz"><span class="i18n" data-fr="Profondeur du toit interpolée (krigeage) : plus la case est foncée, plus le toit est profond. Près d'une faille détectée, l'incertitude est gonflée du rejet de la faille. L'incertitude est sur sa propre couche (bouton Cartes), ou superposée en hachures si vous cochez « Hachures d'incertitude »." data-en="Interpolated reservoir-top depth (kriging): the darker the block, the deeper the top. Near a detected fault, uncertainty is inflated by the fault throw. Uncertainty has its own layer (Maps button), or overlaid as hatching if you tick “Uncertainty hatching”.">Profondeur du toit interpolée (krigeage) : plus la case est foncée, plus le toit est profond. Près d'une faille détectée, l'incertitude est gonflée du rejet de la faille. L'incertitude est sur sa propre couche (bouton Cartes), ou superposée en hachures si vous cochez « Hachures d'incertitude ».</span></span><div id="krgScale" style="margin-top:3px;"></div><div id="krgTop" style="margin-top:3px;"></div></div>
+    <div id="krgLegend" style="display:none;font-size:12.5px;color:var(--muted);padding:2px 14px 6px;line-height:1.4;"><span class="krg-lg krg-lu"><span class="i18n" data-fr="Incertitude : les cases hachurées sont celles où vos mesures ne disent presque rien (écart-type de krigeage). Mesurez là où c'est très hachuré." data-en="Uncertainty: hatched blocks are those where your measurements say almost nothing (kriging standard deviation). Measure where it is heavily hatched.">Incertitude : les cases hachurées sont celles où vos mesures ne disent presque rien (écart-type de krigeage). Mesurez là où c'est très hachuré.</span></span><span class="krg-lg krg-lq"><span class="i18n" data-fr="Qualité du réservoir interpolée (krigeage) : la couleur donne la valeur de 0 à 100. L'incertitude est sur sa propre couche (bouton Cartes), ou superposée en hachures si vous cochez « Hachures d'incertitude »." data-en="Interpolated reservoir quality (kriging): colour is the value from 0 to 100. Uncertainty has its own layer (Maps button), or overlaid as hatching if you tick “Uncertainty hatching”.">Qualité du réservoir interpolée (krigeage) : la couleur donne la valeur de 0 à 100. L'incertitude est sur sa propre couche (bouton Cartes), ou superposée en hachures si vous cochez « Hachures d'incertitude ».</span></span><span class="krg-lg krg-lz"><span class="i18n" data-fr="Profondeur du toit interpolée (krigeage) : plus la case est foncée, plus le toit est profond. L'incertitude est sur sa propre couche (bouton Cartes), ou superposée en hachures si vous cochez « Hachures d'incertitude »." data-en="Interpolated reservoir-top depth (kriging): the darker the block, the deeper the top. Uncertainty has its own layer (Maps button), or overlaid as hatching if you tick “Uncertainty hatching”.">Profondeur du toit interpolée (krigeage) : plus la case est foncée, plus le toit est profond. L'incertitude est sur sa propre couche (bouton Cartes), ou superposée en hachures si vous cochez « Hachures d'incertitude ».</span></span><div id="krgScale" style="margin-top:3px;"></div><div id="krgTop" style="margin-top:3px;"></div></div>
     <div class="map-body">
       <div id="mapWrap">
         <div class="grid" id="grid"></div>
@@ -4046,11 +4046,10 @@ function gsInfoNoise(b){
 // Variance de krigeage normalisée (0 = connu, 1 = rien de mesuré) de chaque bloc, selon les mesures du joueur
 function gsUncertainty(){
   const pts=[]; blocks.forEach(b=>{ const nz=gsInfoNoise(b); if(nz!==null) pts.push({x:b.x, y:b.y, noise:nz}); });
-  const sig = blocks.length+'|'+gsFaultEdges().list.length+'f|'+pts.map(p=>p.x+','+p.y+','+p.noise).join(';');
+  const sig = blocks.length+'|'+pts.map(p=>p.x+','+p.y+','+p.noise).join(';');
   if(GS_UNC_CACHE.sig===sig) return GS_UNC_CACHE.v;
   const v = new Float64Array(blocks.length).fill(1);
   if(pts.length){ const r=GEO.krige(pts, blocks, GS_MODEL.m, GS_MODEL.a); for(let i=0;i<blocks.length;i++) v[i]=r.V[i]; }
-  { const FP=gsFaultProx(); for(let i=0;i<blocks.length;i++) if(FP.f[i]>0) v[i]=1-(1-v[i])*(1-0.6*FP.f[i]); }   // V5.184 : une faille détectée à côté relève l'incertitude même près d'une mesure
   GS_UNC_CACHE = { sig, v }; return v;
 }
 const gsConfidence = b => 1 - gsUncertainty()[b.id];
@@ -4111,19 +4110,17 @@ function gsHDef(i){
     unit:' m', fmt:v=>String(Math.round(v/10)*10), lo:null, hi:null };
 }
 const GS_SURF = new Proxy(GS_SURF0, { get(t,k){ return (typeof k==='string' && /^h\d+$/.test(k) && STRAT[+k.slice(1)]) ? gsHDef(+k.slice(1)) : t[k]; } });
-const gsIsDepth = k => k==='z' || /^h\d+$/.test(k||'');
 // Surface krigée de la grandeur « q » (qualité du réservoir) ou « z » (profondeur du toit) : { m, sd, own, sd0, n, norm } sur tous les blocs, null sans mesure
 function gsSurface(kind){
   if(typeof blocks==='undefined' || !blocks.length || !GS_SURF[kind]) return null;
-  const D = GS_SURF[kind].data(), sig = kind+'|'+blocks.length+'|'+(gsIsDepth(kind) ? gsFaultEdges().list.length+'f|' : '')+D.d.map(p=>p.id+':'+Math.round(p.v*10)+':'+Math.round(p.sd*10)).join(';');
+  const D = GS_SURF[kind].data(), sig = kind+'|'+blocks.length+'|'+''+D.d.map(p=>p.id+':'+Math.round(p.v*10)+':'+Math.round(p.sd*10)).join(';');
   const c = GS_SURF_CACHE[kind]; if(c && c.sig===sig) return c.v;
   let v = null;
   if(D.d.length){
     const fit = gsKrigeFit(D.d, blocks, D.sd0, D.opt), n=blocks.length, own=new Uint8Array(n);
     D.d.forEach(p=>{ own[p.id]=1; });
     v = { m:new Float64Array(n), sd:new Float64Array(n), u0:new Float64Array(n), own, sd0:D.sd0, n:D.d.length, lo:Infinity, hi:-Infinity };
-    const FP = gsIsDepth(kind) && !(typeof G!=='undefined' && G.simple) ? gsFaultProx() : null;
-    for(let i=0;i<n;i++){ v.m[i]=fit[i].m; v.sd[i]=fit[i].sd; v.u0[i]=fit[i].u0; if(FP && !own[i] && FP.sd[i]>0) v.sd[i]=Math.sqrt(v.sd[i]**2+FP.sd[i]**2); if(fit[i].m<v.lo) v.lo=fit[i].m; if(fit[i].m>v.hi) v.hi=fit[i].m; }
+    for(let i=0;i<n;i++){ v.m[i]=fit[i].m; v.sd[i]=fit[i].sd; v.u0[i]=fit[i].u0; if(fit[i].m<v.lo) v.lo=fit[i].m; if(fit[i].m>v.hi) v.hi=fit[i].m; }
     if(GS_SURF[kind].lo!==null){ v.lo=GS_SURF[kind].lo; v.hi=GS_SURF[kind].hi; }
   }
   GS_SURF_CACHE[kind] = { sig, v }; return v;
@@ -4275,18 +4272,6 @@ function gsFaultEdges(){
   blocks.forEach(b=>{ if(b.inSalt) return; [[1,0,'r'],[0,1,'b']].forEach(([dx,dy,ax])=>{ const c=at[(b.x+dx)+','+(b.y+dy)]; if(!c || c.inSalt) return; const t=gsFaultTest(b, c, at[(b.x-dx)+','+(b.y-dy)], at[(c.x+dx)+','+(c.y+dy)]); if(!t || !t.level) return;
     const edge = { a:b.id, b:c.id, axis:ax, ...t }; list.push(edge); (ax==='r'?right:bottom)[b.id]=edge; (byBlock[b.id]=byBlock[b.id]||[]).push(edge); (byBlock[c.id]=byBlock[c.id]||[]).push(edge); }); });
   const v = { list, right, bottom, byBlock }; GS_FAULT_CACHE = { key, v }; return v;
-}
-
-// V5.184 : PROXIMITÉ D'UNE FAILLE. Le krigeage suppose une surface continue ; une faille détectée y met un saut. Sans changer l'estimation, on gonfle l'incertitude des blocs voisins d'une faille
-// probable (poids 1) ou possible (poids 0,5), avec une décroissance de portée 1,5 case, et un écart-type ajouté de 0,4 fois le rejet de la faille. Pour la profondeur du toit seulement. Pas de barrière dure : la détection
-// elle-même se trompe (67 % de vraies failles pour une marche, V5.36), couper le krigeage sur un faux positif ferait pire que le mal.
-let GS_FPROX = { fe:null, v:null };
-function gsFaultProx(){
-  const FE = gsFaultEdges(); if(GS_FPROX.fe===FE) return GS_FPROX.v;
-  const n = blocks.length, f = new Float64Array(n), sd = new Float64Array(n);
-  FE.list.forEach(e=>{ const w = e.level==='probable' ? 1 : 0.5, A = blocks[e.a], B = blocks[e.b], mx = (A.x+B.x)/2, my = (A.y+B.y)/2, ex = 0.4*(e.jump||0);
-    blocks.forEach(b=>{ const d = Math.hypot(b.x-mx, b.y-my); if(d>4) return; const k = w*Math.exp(-d/1.5); if(k>f[b.id]) f[b.id]=k; const s2 = k*ex; if(s2>sd[b.id]) sd[b.id]=s2; }); });
-  const v = { f, sd }; GS_FPROX = { fe:FE, v }; return v;
 }
 
 // ORIENTATION D'UNE FAILLE DÉTECTÉE (V5.39) : les arêtes détectées voisines (milieux à moins de 1,6 case) forment une trace ; son axe principal (analyse en composantes principales) donne l'azimut. Il faut au moins trois arêtes
