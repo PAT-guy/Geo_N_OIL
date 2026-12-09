@@ -1267,3 +1267,11 @@ Correction (V5.182) : 28 questions fixes réécrites (réponses raccourcies, mau
 ## V5.185 : barre d'outils mobile
 
 - Le bouton « Sondés » faisait passer « Tout voir » sur une seconde ligne en 430 px (grille à 368 px au lieu de 345 px maximum, test `carte_mobile_compacte`). Marges latérales du bouton réduites en mise en page mobile : grille à 322 px.
+
+## V5.186 : surfaces krigées par horizon
+
+- Kinds `h<i>` dans `GS_SURF` (Proxy sur `GS_SURF0`) : toit de chaque couche de `STRAT`, krigé comme le toit du réservoir (même modèle `GS_Z_MODEL`, mêmes failles : incertitude gonflée près des failles détectées, V5.184).
+- Données : `getBlockLayerData(b)` avec confiance au moins 0,7 (log de puits 5 m, pointé sismique 2D direct). Les toits « déduits » (0,4) sont exclus : ce sont des décalages du réservoir, pas des mesures de la couche.
+- Seuil `GS_H_MIN = 6` mesures. Le sélecteur de la couche Profondeur grise les horizons trop peu mesurés et dit « trop peu : n/6 ».
+- Limites : une seule profondeur par horizon (toit), pas encore l'épaisseur ; la validation croisée (`gsLOO`) ne s'affiche qu'à partir de 8 mesures.
+- Test : `surfaces_horizon`.

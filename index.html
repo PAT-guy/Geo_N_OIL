@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.185</title>
+<title>GeoExplorer V5.186</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -1626,6 +1626,7 @@ div[style*="line-height:1.75"]:not([style*="text-align"]):not([style*="display:f
       <span id="toolLabel" class="idle">Mode : Sélection</span>
       <div style="margin-left:auto; display:flex; gap:6px; align-items:center;">
         <button class="btn" id="krgBtn" data-mode="" aria-pressed="false"><span class="i18n" data-fr="Cartes" data-en="Maps">Cartes</span><span class="krg-m krg-u">&nbsp;: <span class="i18n" data-fr="incertitude" data-en="uncertainty">incertitude</span></span><span class="krg-m krg-q">&nbsp;: <span class="i18n" data-fr="qualité" data-en="quality">qualité</span></span><span class="krg-m krg-z">&nbsp;: <span class="i18n" data-fr="profondeur" data-en="depth">profondeur</span></span></button>
+        <select id="krgHor" class="btn" style="display:none;max-width:190px;"></select>
         <button class="btn" id="sondBtn" aria-pressed="false"><span class="i18n" data-fr="Sondés" data-en="Surveyed">Sondés</span></button>
         <label class="krg-chk" id="krgUncLbl" style="display:none;" title="Superpose les hachures d'incertitude (écart-type de krigeage) à la couche de valeur. Éteint, la couche montre la valeur seule ; la couche Incertitude montre l'écart-type seul."><input type="checkbox" id="krgUncChk"> <span class="i18n" data-fr="Hachures d'incertitude" data-en="Uncertainty hatching">Hachures d'incertitude</span></label>
         <label class="lab-secchk" title="Afficher ou masquer tous les traits de coupe sur la carte (la coupe affichée en trait plein, les autres en pointillé)"><input type="checkbox" id="secLineChk" checked onchange="labToggleSecLine(this.checked)"> Traits de coupe</label>
@@ -4086,7 +4087,7 @@ function gsKrigeFit(data, tg, sd0, opt){
   return tg.map((t,i)=>{ const w=r.W[i]; let sm=0; for(let k=0;k<n;k++) sm+=w[k]*res[k]; return { m:T(t.x,t.y)+sm, sd:sd0*Math.sqrt(r.V[i]+nug+(lev?lev(t):0)), u0:Math.sqrt(r.V[i]+nug) }; });   // u0 : part de l'écart a priori restant sans la variance de tendance, pour le seuil d'affichage
 }
 let GS_SURF_CACHE = {};
-const GS_SURF = {
+const GS_SURF0 = {
   q: { data:()=>{ const [mu,sd0]=gsQStat(), d=[]; blocks.forEach(b=>{ const e=b.estimate; if(e && e.quality!==undefined) d.push({ x:b.x, y:b.y, v:e.quality, sd:Math.max(1,(e.qualErr||0)/Math.sqrt(3)), id:b.id }); }); const chan = blocks.length && blocks.filter(b=>b.chan && (b.chan.style==='fluvial' || b.chan.style==='reef')).length/blocks.length > 0.3; return { d, sd0, opt: chan ? { mean:mu, model:GS_Q_CHAN_MODEL } : { mean:mu } }; },
        unit:'/100', fmt:v=>String(Math.round(v)), lo:0, hi:100 },
   z: { data:()=>{ const d=[]; blocks.forEach(b=>{ const e=b.estimate; if(e && e.depth!==undefined) d.push({ x:b.x, y:b.y, v:e.depth, sd:Math.max(5,(e.depthErr||0)/Math.sqrt(3)), id:b.id }); }); const m=d.length?d.reduce((t,p)=>t+p.v,0)/d.length:1500, sv=d.length>2?Math.sqrt(d.reduce((t,p)=>t+(p.v-m)**2,0)/d.length):0; return { d, sd0:Math.max(80,0.06*m,0.6*sv), opt:{ trend:true, model:GS_Z_MODEL, lev:GS_Z_LEV } }; },
@@ -4095,17 +4096,33 @@ const GS_SURF = {
   f: { data:()=>{ const d=[]; blocks.forEach(b=>{ const f=b.fracInfo; if(f && f.q>0 && !['absent','coal','offshore'].includes(f.why)) d.push({ x:b.x, y:b.y, v:f.q, sd:1, id:b.id }); }); return { d, sd0:9.6, opt:{ mean:55, model:GS_F_MODEL } }; },
        unit:'/100', fmt:v=>String(Math.round(v)), lo:0, hi:100 },
 };
+// V5.186 : SURFACES PAR HORIZON. Chaque couche de la colonne (index i dans STRAT) peut être krigée comme le toit du réservoir : kind 'h<i>'. Données = toits connus du joueur (log de puits : 5 m ; pointé
+// sismique 2D direct : 10 m minimum, sinon l'erreur annoncée de l'estimation). On n'utilise PAS les toits « déduits » (confiance 0,4) qui ne sont qu'un décalage du réservoir : ce ne sont pas des mesures de cette couche.
+// Une couche n'est proposée qu'à partir de GS_H_MIN mesures ; en dessous, le sélecteur dit combien il en manque plutôt que d'afficher une surface qui ne serait que du bruit.
+const GS_H_MIN = 6;
+function gsHPoints(i){
+  const d=[]; blocks.forEach(b=>{ if(!b.studies.some(q=>q.type==='welllog'||q.type==='seismic2d')) return; const ld = getBlockLayerData(b), L = ld && ld[i]; if(!L || !(L.confidence>=0.7) || !isFinite(L.top)) return;
+    d.push({ x:b.x, y:b.y, v:L.top, sd: L.confidence>=1 ? 5 : Math.max(10,((b.estimate&&b.estimate.depthErr)||40)/Math.sqrt(3)), id:b.id }); });
+  return d;
+}
+function gsHCounts(){ return STRAT.map((l,i)=>({ i, name:l.name, n:gsHPoints(i).length })); }
+function gsHDef(i){
+  return { data:()=>{ const d=gsHPoints(i), m=d.length?d.reduce((t,p)=>t+p.v,0)/d.length:1500, sv=d.length>2?Math.sqrt(d.reduce((t,p)=>t+(p.v-m)**2,0)/d.length):0; return { d, sd0:Math.max(80,0.06*m,0.6*sv), opt:{ trend:true, model:GS_Z_MODEL, lev:GS_Z_LEV } }; },
+    unit:' m', fmt:v=>String(Math.round(v/10)*10), lo:null, hi:null };
+}
+const GS_SURF = new Proxy(GS_SURF0, { get(t,k){ return (typeof k==='string' && /^h\d+$/.test(k) && STRAT[+k.slice(1)]) ? gsHDef(+k.slice(1)) : t[k]; } });
+const gsIsDepth = k => k==='z' || /^h\d+$/.test(k||'');
 // Surface krigée de la grandeur « q » (qualité du réservoir) ou « z » (profondeur du toit) : { m, sd, own, sd0, n, norm } sur tous les blocs, null sans mesure
 function gsSurface(kind){
   if(typeof blocks==='undefined' || !blocks.length || !GS_SURF[kind]) return null;
-  const D = GS_SURF[kind].data(), sig = kind+'|'+blocks.length+'|'+(kind==='z' ? gsFaultEdges().list.length+'f|' : '')+D.d.map(p=>p.id+':'+Math.round(p.v*10)+':'+Math.round(p.sd*10)).join(';');
+  const D = GS_SURF[kind].data(), sig = kind+'|'+blocks.length+'|'+(gsIsDepth(kind) ? gsFaultEdges().list.length+'f|' : '')+D.d.map(p=>p.id+':'+Math.round(p.v*10)+':'+Math.round(p.sd*10)).join(';');
   const c = GS_SURF_CACHE[kind]; if(c && c.sig===sig) return c.v;
   let v = null;
   if(D.d.length){
     const fit = gsKrigeFit(D.d, blocks, D.sd0, D.opt), n=blocks.length, own=new Uint8Array(n);
     D.d.forEach(p=>{ own[p.id]=1; });
     v = { m:new Float64Array(n), sd:new Float64Array(n), u0:new Float64Array(n), own, sd0:D.sd0, n:D.d.length, lo:Infinity, hi:-Infinity };
-    const FP = kind==='z' && !(typeof G!=='undefined' && G.simple) ? gsFaultProx() : null;
+    const FP = gsIsDepth(kind) && !(typeof G!=='undefined' && G.simple) ? gsFaultProx() : null;
     for(let i=0;i<n;i++){ v.m[i]=fit[i].m; v.sd[i]=fit[i].sd; v.u0[i]=fit[i].u0; if(FP && !own[i] && FP.sd[i]>0) v.sd[i]=Math.sqrt(v.sd[i]**2+FP.sd[i]**2); if(fit[i].m<v.lo) v.lo=fit[i].m; if(fit[i].m>v.hi) v.hi=fit[i].m; }
     if(GS_SURF[kind].lo!==null){ v.lo=GS_SURF[kind].lo; v.hi=GS_SURF[kind].hi; }
   }
@@ -4177,12 +4194,21 @@ function sondRender(){
   lg.querySelectorAll('input').forEach(i=>i.addEventListener('change', ()=>{ i.checked ? SOND_OFF.delete(i.dataset.sk) : SOND_OFF.add(i.dataset.sk); blocks.forEach(renderBlock); sondRender(); }));
 }
 { const bt = document.getElementById('sondBtn'); if(bt) bt.title = TR('Sondés : met en avant les blocs déjà étudiés ou forés et estompe les autres. Les petits repères dans le coin de chaque case donnent le type d\'étude.','Surveyed: highlights blocks already studied or drilled and dims the others. The small marks in each block corner show the study type.'); if(bt) bt.addEventListener('click', ()=>{ SOND_ON = !SOND_ON; blocks.forEach(renderBlock); sondRender(); }); }
+function krgHorRefresh(){
+  const el = document.getElementById('krgHor'); if(!el) return;
+  const on = GS_MODE==='z' && !G.simple; el.style.display = on ? '' : 'none'; if(!on) return;
+  const cnt = gsHCounts(), cur = GS_KRG || 'z';
+  el.innerHTML = `<option value="z">${TR('Toit du réservoir','Reservoir top')}</option>` + cnt.map(c=>`<option value="h${c.i}" ${c.n>=GS_H_MIN?'':'disabled'}>${c.name} (${c.n>=GS_H_MIN ? c.n+TR(' mesures',' meas.') : TR('trop peu : ','too few: ')+c.n+'/'+GS_H_MIN})</option>`).join('');
+  el.value = [...el.options].some(o=>o.value===cur && !o.disabled) ? cur : 'z';
+}
+{ const el = document.getElementById('krgHor'); if(el) el.setAttribute('aria-label', TR('Couche à cartographier','Layer to map')); if(el) el.addEventListener('change', ()=>{ GS_KRG = el.value; blocks.forEach(renderBlock); krgUpdateTop(); }); }
 function krgNbKind(){ return GS_KRG || (GS_UNC_ON ? 'z' : ''); }
 function krgUpdateTop(){
+  krgHorRefresh();
   const sc=document.getElementById('krgScale');
   if(sc){ const S = GS_KRG && !G.simple ? gsSurface(GS_KRG) : null;
     if(!S){ sc.innerHTML=''; } else { const q=GS_KRG==='q', grad = q ? 'linear-gradient(90deg,hsl(260,65%,38%),hsl(160,65%,49%),hsl(60,65%,60%))' : 'linear-gradient(90deg,hsl(205,70%,86%),hsl(205,70%,62%),hsl(205,70%,38%))', f=GS_SURF[GS_KRG].fmt, u=GS_SURF[GS_KRG].unit;
-      sc.innerHTML = `<span style="color:var(--text);">${q?TR('Qualité du réservoir','Reservoir quality'):TR('Profondeur du toit','Reservoir-top depth')} :</span> <b>${f(S.lo)}${q?'':u}</b><span class="krg-bar" style="background:${grad}"></span><b>${f(S.hi)}${q?u:u}</b> <span>${q?TR('(faible → forte)','(low → high)'):TR('(peu profond → profond)','(shallow → deep)')}</span>`;
+      sc.innerHTML = `<span style="color:var(--text);">${q?TR('Qualité du réservoir','Reservoir quality'):/^h\d+$/.test(GS_KRG)?TR('Toit de « ','Top of “')+(STRAT[+GS_KRG.slice(1)]||{}).name+TR(' »','”'):TR('Profondeur du toit','Reservoir-top depth')} :</span> <b>${f(S.lo)}${q?'':u}</b><span class="krg-bar" style="background:${grad}"></span><b>${f(S.hi)}${q?u:u}</b> <span>${q?TR('(faible → forte)','(low → high)'):TR('(peu profond → profond)','(shallow → deep)')}</span>`;
       const lo = gsLOO(GS_KRG); sc.innerHTML += `<div style="margin-top:2px;">${lo ? TR(`Validation croisée sur vos ${lo.n} mesures : ${Math.round(lo.cov*100)} % retombent dans l'intervalle à 90 %. `,`Cross-validation on your ${lo.n} measurements: ${Math.round(lo.cov*100)} % fall inside the 90 % interval. `) + (lo.rmsZ>1.4 ? TR('Les intervalles sont trop optimistes sur cette carte : méfiez-vous.','The intervals are too optimistic on this map: be wary.') : lo.rmsZ<0.7 ? TR('Les intervalles sont prudents.','The intervals are cautious.') : TR('Les intervalles sont fiables.','The intervals are reliable.')) : TR('Validation croisée possible à partir de 8 mesures.','Cross-validation possible from 8 measurements.')}</div>`; } }
   const el=document.getElementById('krgTop'); if(!el) return;
   const nbk = krgNbKind(), nb = nbk && !G.simple ? gsNextBest(nbk) : [];
@@ -11464,6 +11490,7 @@ document.getElementById('zoomFit').addEventListener('click', fitMap);
 document.getElementById('krgBtn').title = TR('Cartes : un clic change la couche. Incertitude (hachures là où vos mesures ne disent presque rien), puis qualité du réservoir interpolée (krigeage), puis profondeur du toit interpolée, puis éteint. Les couches de valeur montrent la valeur seule, l\'incertitude (écart-type de krigeage) a sa propre couche ou se superpose avec la case « Hachures d\'incertitude », les anneaux orange disent où mesurer ensuite.','Maps: each click changes the layer. Uncertainty (hatching where your measurements say almost nothing), then interpolated reservoir quality (kriging), then interpolated reservoir-top depth, then off. Value layers show the value alone; uncertainty (kriging standard deviation) has its own layer or can be overlaid with the “Uncertainty hatching” box, orange rings say where to measure next.');
 function krgSetMode(m){
   GS_MODE = m; GS_UNC_ON = m==='unc'; GS_KRG = (m==='q' || m==='z') ? m : '';
+  krgHorRefresh();
   const u=document.getElementById('krgBtn'); u.dataset.mode=m; u.classList.toggle('on', !!m); u.setAttribute('aria-pressed', m?'true':'false');
   const lg=document.getElementById('krgLegend'); lg.style.display=m&&!G.simple?'block':'none';
   { const ul=document.getElementById('krgUncLbl'); if(ul) ul.style.display = (m==='q'||m==='z') && !G.simple ? '' : 'none'; }
