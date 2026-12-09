@@ -38,7 +38,7 @@ const { chromium } = require('playwright'); const path = require('path');
   ok(R.fabHidden0,'bouton absent au menu principal');
   ok(R.fabInGame && R.fabOffByOption && R.fabBackOn,'en partie : visible par défaut, masqué quand l\'option est décochée, de retour quand on la recoche');
   ok(R.tpDefault===false && R.juniorDefault===true && R.caseRendue,'option « Calculatrice » : désactivée par défaut en mode TP, activée sinon, case présente dans les options de partie');
-  ok(R.fabInMenu && R.open,'bouton visible dans le menu des mini-jeux, le panneau s\'ouvre');
+  ok(R.fabInMenu===false && R.fabInQuiz && R.open,'bouton masqué sur la liste des mini-jeux, visible dans un jeu, le panneau s\'ouvre');
   ok(/50/.test(R.res),'12,5 × 4 = 50 par le pavé : '+R.res);
   ok(/zéro/i.test(R.err),'message clair pour la division par zéro : '+R.err);
   ok(R.hist>=2 && R.mem==='7' && R.clear,'historique, mémoire (M+ puis MR), effacement');

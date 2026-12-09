@@ -1250,3 +1250,9 @@ Quand le puits a traversé plusieurs réservoirs (`coreChoices(b)`), la carte «
 `quiz_audit` génère 10 manches par banque (10 banques, 668 questions) et vérifie : énoncé, au moins deux choix distincts, index correct valide, explication, aucun « NaN », « undefined », « Infinity » ou « [object ». Résultat : aucune question malformée ; l'ordre des choix est mélangé à l'affichage, donc la position de la bonne réponse n'est pas un biais. Biais mesuré : sur les 58 questions FIXES, la bonne réponse est la plus longue dans 42 cas (72 %, hasard attendu 25 à 33 %), et nettement plus longue (au moins 20 %) dans 32 cas ; un joueur qui choisit toujours la plus longue réussit donc environ 7 questions fixes sur 10. Sur les questions générées à choix textuels (1349 tirées), le biais est de 27 %, proche du hasard. Le test bloque sur les questions générées (seuil 40 %) et affiche le chiffre des questions fixes sans bloquer. Correction à faire : raccourcir les bonnes réponses ou allonger les distracteurs dans les 32 questions concernées, en français et en anglais. Limite : l'audit ne vérifie pas la justesse géologique du fond, seulement la forme et les biais d'indice.
 
 Correction (V5.182) : 28 questions fixes réécrites (réponses raccourcies, mauvaises réponses allongées, français et anglais, même index correct) ; la bonne réponse est maintenant la plus longue dans 17 cas sur 58 (29 %), le test bloque au-dessus de 45 %. Le fond scientifique n'a pas été modifié, mais les mauvaises réponses réécrites sont à relire pour la justesse.
+
+## V5.183 : mini-jeux, calculatrice et « Pour vous »
+
+- La calculatrice flottante n'apparaît plus sur la simple liste des mini-jeux, seulement dans un jeu ouvert (test `calculatrice` adapté).
+- Le compteur des mini-jeux affiche « N jeux essayés sur 12, M réussis (2 autres jeux sans score) ».
+- « Pour vous » propose le jeu lié au dernier puits sec (`G.mgHint`, posé dans `resolveDrillingCore`). Test : `minijeux_conseil`.

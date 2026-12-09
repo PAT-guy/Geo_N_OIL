@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.182</title>
+<title>GeoExplorer V5.183</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -5323,6 +5323,7 @@ function resolveDrillingCore(d){
     b.dryHoleInfo = {pick: G.labPick, reentry: !!d.reentry, method:d.method, cost:d.cost, studyLevelAtDrill:b.studyLevel, limitingFactor, factors, month:G.month, techFail: (progRes && progRes.lost) ? true : (!geoOk ? false : true),
       techDetail: (!geoOk ? null : {equip:d.equip, depth:Math.round(trueDepth), rel:techRel, tooDeep})};
     b.el?.classList.add('dry-hole');
+    if(!G.simple && !isFrac){ const hk = (progRes && progRes.lost) || !techOk ? ['forage', TR('incident ou échec technique du matériel','technical incident or equipment failure'), 'technical incident or equipment failure'] : labMissed ? ['logs', TR('mauvais horizon visé','wrong horizon targeted'), 'wrong horizon targeted'] : ({ 'piège':['cards', TR('piège absent ou trop petit','missing or too small trap'), 'missing or too small trap'], 'couverture':['faille', TR('couverture qui fuit','leaking seal'), 'leaking seal'], 'réservoir':['lames', TR('roche trop fermée pour couler','rock too tight to flow'), 'rock too tight to flow'], 'charge':['rockeval', TR('charge insuffisante en hydrocarbures','insufficient hydrocarbon charge'), 'insufficient hydrocarbon charge'] })[limitingFactor]; if(hk) G.mgHint = { key:hk[0], cause:hk[1], causeEn:hk[2], x:b.x, y:b.y }; }
     const why = (progRes && progRes.lost) ? TR('incident de forage','drilling incident') : !geoOk ? (isFrac ? FRAC_WHY()[sh.why] : TR('aucun HC (puits sec)','no HC (dry hole)')) : TR('échec technique','technical failure');
     addLog(TR(`✗ Forage infructueux : bloc (${b.x},${b.y}), ${why}.`,`✗ Unsuccessful drilling: block (${b.x},${b.y}), ${why}.`),'bad');
   }
@@ -11834,11 +11835,11 @@ function quickRefresh(){
       btn.title = r===null ? TR('Pas encore joué','Not played yet') : TR(`Meilleur score ${best.s} sur ${best.n}`,`Best score ${best.s} out of ${best.n}`);
       st.push({ btn, r }); });
     const tried = st.filter(x=>x.r!==null).length, mastered = st.filter(x=>x.r!==null && x.r>=0.75).length, pg = document.getElementById('mgProg');
-    if(pg) pg.innerHTML = `<b style="color:var(--text);">${TR(`${tried} jeux essayés sur ${st.length}, ${mastered} réussis`,`${tried} of ${st.length} games tried, ${mastered} passed`)}</b> <span>${TR('(réussi : 75 % de bonnes réponses ou plus)','(passed: 75 % correct or more)')}</span><div class="mg-bar"><span style="width:${st.length ? Math.round(100*mastered/st.length) : 0}%"></span></div>`;
+    if(pg) pg.innerHTML = `<b style="color:var(--text);">${TR(`${tried} jeux essayés sur ${st.length}, ${mastered} réussis`,`${tried} of ${st.length} games tried, ${mastered} passed`)}</b>${btns.length>st.length ? TR(` (${btns.length-st.length} autres jeux sans score)`,` (${btns.length-st.length} other games without a score)`) : ''} <span>${TR('(réussi : 75 % de bonnes réponses ou plus)','(passed: 75 % correct or more)')}</span><div class="mg-bar"><span style="width:${st.length ? Math.round(100*mastered/st.length) : 0}%"></span></div>`;
     const nx = document.getElementById('mgNext');
-    if(nx){ const fresh = st.find(x=>x.r===null), weak = st.filter(x=>x.r!==null && x.r<0.75).sort((u,w)=>u.r-w.r)[0], pick = fresh || weak || null;
+    if(nx){ const fresh = st.find(x=>x.r===null), weak = st.filter(x=>x.r!==null && x.r<0.75).sort((u,w)=>u.r-w.r)[0], hint = (typeof G!=='undefined' && G && G.mgHint) ? st.find(x=>x.btn.matches(`[data-quiz="${G.mgHint.key}"],[data-open="${G.mgHint.key}"]`) && (x.r===null || x.r<0.75)) : null, pick = hint || fresh || weak || null;   // V5.183 : le dernier puits sec désigne le jeu qui s'y rapporte
       if(!pick) nx.style.display = 'none';
-      else { const raw = pick.btn.firstChild ? pick.btn.firstChild.textContent.trim() : '', dEn = window.__htmlEn && window.__htmlEn.dict, name = TR(raw, (dEn && dEn[raw]) || raw), why = pick.r===null ? TR('Pas encore joué.','Not played yet.') : TR(`Votre meilleur score est ${Math.round(pick.r*100)} % : à retravailler.`,`Your best score is ${Math.round(pick.r*100)} %: worth another go.`);
+      else { const raw = pick.btn.firstChild ? pick.btn.firstChild.textContent.trim() : '', dEn = window.__htmlEn && window.__htmlEn.dict, name = TR(raw, (dEn && dEn[raw]) || raw), why = (pick===hint && hint) ? TR(`Votre dernier puits sec, bloc (${G.mgHint.x},${G.mgHint.y}) : ${G.mgHint.cause}. Ce jeu s'y entraîne.`,`Your last dry hole, block (${G.mgHint.x},${G.mgHint.y}): ${G.mgHint.causeEn}. This game trains it.`) : pick.r===null ? TR('Pas encore joué.','Not played yet.') : TR(`Votre meilleur score est ${Math.round(pick.r*100)} % : à retravailler.`,`Your best score is ${Math.round(pick.r*100)} %: worth another go.`);
         nx.innerHTML = `<b>▶ ${TR('Pour vous','Next for you')} : ${name}</b><span>${why}</span>`; nx.style.display = ''; nx.onclick = ()=>pick.btn.click(); } }
   }
   const seed = document.getElementById('geoSeed')?.value.trim();
@@ -17298,7 +17299,8 @@ if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
   const WATCH = ['miniGamesModal','quizModal','logGameModal','dgModal','rigModal','cardGameModal','seiGameModal'];
   const visible = id => { const e = $(id); if(!e) return false; return e.classList.contains('open') || (e.style && e.style.display && e.style.display!=='none'); };
   const inGame = () => { const m = $('menu'), e = $('endScreen'); return !!(m && m.classList.contains('hidden') && !(e && e.style.display && e.style.display!=='none') && typeof LABOPT!=='undefined' && LABOPT.calc !== false && typeof G!=='undefined' && G && G.mode); };   // V5.97 : en partie, la calculatrice est une option (case « Calculatrice » des options de partie)
-  function sync(){ const on = WATCH.some(visible) || inGame(); $('calcFab').classList.toggle('show', on); if(!on) close(); }
+  function sync(){ const listOnly = visible('miniGamesModal') && !WATCH.some(id=>id!=='miniGamesModal' && visible(id)), on = !listOnly && (WATCH.some(visible) || inGame());   // V5.183 : pas de calculatrice flottante sur la liste des jeux (elle masquait le badge), seulement dans un jeu
+    $('calcFab').classList.toggle('show', on); if(!on) close(); }
   $('calcFab').addEventListener('click', () => { $('calcPanel').classList.contains('open') ? close() : open(); });
   const mo = new MutationObserver(sync); WATCH.concat(['menu','endScreen']).forEach(id => { const e = $(id); if(e) mo.observe(e, { attributes:true, attributeFilter:['class','style'] }); });
   sync();
