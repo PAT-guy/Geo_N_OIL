@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.180</title>
+<title>GeoExplorer V5.181</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -3442,8 +3442,16 @@ const PICK_RHO = 0.85;   // corrélation de l'erreur de pointé entre deux blocs
 function coreRi(b){
   const H = b.horizons, th = h=>h.thicknessLocal ?? h.thickness, prim = H.findIndex(h=>h.role==='reservoir'), td = Number.isFinite(b.td) ? b.td : wellTdDefault(b);
   const ok = i=>i!=null && i>=0 && H[i] && H[i].role==='reservoir' && th(H[i])>=3 && H[i].top < td;
+  if(ok(b.coreRi)) return b.coreRi;   // V5.181 : choix du joueur dans la carte « Analyse de carotte »
   if(ok(G.labPick)) return G.labPick; if(ok(b.deepFound)) return b.deepFound; return prim;
 }
+// V5.181 : réservoirs que le puits a traversés, donc carottables (le même test que coreRi)
+function coreChoices(b){
+  const H = b.horizons, th = h=>h.thicknessLocal ?? h.thickness, td = Number.isFinite(b.td) ? b.td : wellTdDefault(b), out = [];
+  H.forEach((h,i)=>{ if(h.role==='reservoir' && th(h)>=3 && h.top < td) out.push(i); }); return out;
+}
+function coreDoneAt(b, ri){ const prim = b.horizons.findIndex(h=>h.role==='reservoir'); return b.studies.some(x=>x.type==='core' && !x.result.noReservoir && (x.result.ri ?? prim)===ri); }
+function coreSelect(blockId, v){ const b = blocks[blockId]; b.coreRi = +v; if(selectedBlock===blockId) renderStudiesPanel(b); }
 const STUDIES = {
   gravity: {
     name:TRN('Levé gravimétrique régional','Regional gravity survey'),
@@ -3836,7 +3844,8 @@ function performStudy(blockId, studyKey){
   const st = STUDIES[studyKey];
   if(!st) return;
   // Les études sont déterministes pour une même seed : le bruit de mesure dépend de la seed, de l'étude et du bloc (ou du profil), pas du hasard. Seul le tirage des puits reste aléatoire.
-  const rng = makeRng(G.seedNum!=null ? seedToInt(`${G.seedNum}|${studyKey}|${blockId??''}|${G.sectionA??''}>${G.sectionB??''}`) : (Math.random()*1e9)|0);
+  const coreSfx = (studyKey==='core' && blockId!=null && blocks[blockId] && coreRi(blocks[blockId])!==blocks[blockId].horizons.findIndex(h=>h.role==='reservoir')) ? '|ri'+coreRi(blocks[blockId]) : '';   // V5.181 : une 2e carotte (autre réservoir) a son propre bruit de mesure ; la 1re garde son tirage d'avant
+  const rng = makeRng(G.seedNum!=null ? seedToInt(`${G.seedNum}|${studyKey}|${blockId??''}|${G.sectionA??''}>${G.sectionB??''}${coreSfx}`) : (Math.random()*1e9)|0);
 
   // GRAVIMÉTRIE RÉGIONALE : couvre toute la carte en une opération
   if(st.regional){
@@ -3886,7 +3895,7 @@ function performStudy(blockId, studyKey){
   if(st.requiresDrilled && !b.well && !b.dryHole && !b.strati){
     addLog(TR(`Impossible : "${st.name}" nécessite un échantillon physique de roche, donc un forage réel sur ce bloc.`,`Not possible: "${st.name}" requires a physical rock sample, hence a real well on this block.`), 'bad'); return;
   }
-  if(b.studies.some(s=>s.type===studyKey)){
+  if(studyKey==='core' ? coreDoneAt(b, coreRi(b)) : b.studies.some(s=>s.type===studyKey)){
     addLog(TR(`${st.name} déjà réalisé sur ce bloc.`,`${st.name} already done on this block.`), 'bad'); return;
   }
   const cost = (typeof st.costFn==='function')
@@ -4681,7 +4690,7 @@ function updateBlockEstimate(b){
   const seis3dStudy = b.studies.find(s=>s.type==='seismic3d');
   const seisStudy = b.studies.find(s=>s.type==='seismic2d');
   const gravStudy = b.studies.find(s=>s.type==='gravity');
-  const coreStudy = b.studies.find(s=>s.type==='core');
+  const coreStudy = b.studies.filter(s=>s.type==='core').pop();   // V5.181 : la carotte la plus récente (plusieurs réservoirs possibles)
   const rockevalStudy = b.studies.find(s=>s.type==='rockeval');
 
   let est = {};
@@ -8438,12 +8447,14 @@ function renderStudiesPanel(b){
   const drilled = !!(b.well || b.dryHole || b.strati);
   const coreDone=b.studies.find(s=>s.type==='core');
   const coreCost=STUDIES.core.cost*(b.isOffshore?STUDIES.core.offMult:1);
-  const canCore=!coreDone&&drilled&&(G.budget>=coreCost||G.mode==='sandbox');
+  const coreCh = drilled ? coreChoices(b) : [], coreSel = coreRi(b), coreHere = coreDone && coreDoneAt(b, coreSel);   // V5.181 : plusieurs réservoirs traversés, un choix
+  const canCore=!coreHere&&drilled&&(G.budget>=coreCost||G.mode==='sandbox');
   html+=`<div class="study-card">
     <div class="sc-name">${TR(`${TR(`Analyse de carotte`,`Core analysis`)}`,`Core analysis`)}${coreDone?TR('<span class="done-badge">✓ Réalisée</span>','<span class="done-badge">✓ Done</span>'):''}</div>
     <div class="sc-desc">${TR(`Lames minces, porosimétrie MICP, perméamètre. Propriétés pétrophysiques précises du réservoir.`,`Thin sections, MICP porosimetry, permeameter. Precise petrophysical properties of the reservoir.`)}</div>
     <div class="sc-meta"><span class="sc-cost">${G.mode==='sandbox'?'Gratuit':formatM(coreCost)}</span><span class="sc-reveal">${TR(`φ/k précis + pétrographie`,`Precise φ/k + petrography`)}</span></div>
-    ${coreDone?'':!drilled
+    ${coreCh.length>1 ? `<div style="margin:6px 0;"><div style="font-size:12.5px;color:var(--muted);margin-bottom:3px;">${TR('Réservoir à carotter','Reservoir to core')}</div><select class="drill-select" onchange="coreSelect(${b.id}, this.value)">${coreCh.map(i=>`<option value="${i}" ${i===coreSel?'selected':''}>${b.horizons[i].name} · ${Math.round(b.horizons[i].top)} m${coreDoneAt(b,i)?' ✓':''}</option>`).join('')}</select></div>` : ''}
+    ${coreHere ? (coreCh.length>1 ? `<div style="font-size:12.5px;color:var(--muted);">${TR('Ce réservoir est déjà carotté : choisissez-en un autre pour une nouvelle carotte.','This reservoir is already cored: pick another one for a new core.')}</div>` : '') : !drilled
       ?TR('<div style="font-size:12.5px;color:var(--red);">Nécessite un forage réel sur ce bloc (échantillon physique).</div>','<div style="font-size:12.5px;color:var(--red);">Requires an actual well on this block (physical sample).</div>')
       :`<button class="study-btn study-btn-compact" ${canCore?'':'disabled'} onclick="performStudy(${b.id},'core')">${TR(`🧫 Carotte : `,`🧫 Core: `)}${G.mode==='sandbox'?'Gratuit':formatM(coreCost)}</button>`}
   </div>`;
