@@ -1,4 +1,4 @@
-// Audit des quiz (V5.182) : sur 10 manches par banque, chaque question générée ou fixe a un énoncé, au moins deux choix distincts, un index correct valide, une explication, et aucun texte « NaN », « undefined », « Infinity » ou « [object » ; sur les questions générées à choix textuels, la bonne réponse n'est pas la plus longue plus de 40 % du temps (biais d'indice). Le même biais sur les questions FIXES est affiché sans bloquer : il est connu et mesuré (voir tools/README.md).
+// Audit des quiz (V5.182) : sur 10 manches par banque, chaque question générée ou fixe a un énoncé, au moins deux choix distincts, un index correct valide, une explication, et aucun texte « NaN », « undefined », « Infinity » ou « [object » ; sur les questions générées à choix textuels, la bonne réponse n'est pas la plus longue plus de 40 % du temps (biais d'indice). Même seuil de 45 % sur les questions FIXES (72 % avant la correction de la V5.182).
 const { chromium } = require('playwright'); const path = require('path');
 (async()=>{ let ko=0; const ok=(c,m)=>{ if(!c){ko++; console.log('ECHEC',m);} else console.log('ok',m); };
   const br=await chromium.launch(); const pg=await br.newPage(); const errs=[]; pg.on('pageerror',e=>errs.push(e.message));
@@ -15,6 +15,6 @@ const { chromium } = require('playwright'); const path = require('path');
   ok(r.banks>=10 && r.total>500,'banques et questions auditées ('+r.banks+' banques, '+r.total+' questions)');
   ok(r.nIssues===0,'aucune question malformée : '+(r.nIssues? r.issues.join(' ; ') : 'ok'));
   ok(r.genText>300 && r.genLongest/r.genText<=0.40,'questions générées à choix textuels : la plus longue est la bonne dans '+Math.round(100*r.genLongest/Math.max(1,r.genText))+' % des cas (seuil 40 %)');
-  console.log('INFO questions fixes : la plus longue réponse est la bonne dans '+r.fixLongest+' cas sur '+r.fixN+' ('+Math.round(100*r.fixLongest/r.fixN)+' %), hasard attendu environ 25 à 33 %');
+  ok(r.fixN>=50 && r.fixLongest/r.fixN<=0.45,'questions fixes : la plus longue est la bonne dans '+r.fixLongest+' cas sur '+r.fixN+' ('+Math.round(100*r.fixLongest/Math.max(1,r.fixN))+' %, seuil 45 %, hasard 25 à 33 %)');
   ok(errs.length===0,'aucune erreur JS '+errs.join('|'));
   await br.close(); console.log(ko?'ECHECS: '+ko:'TOUT OK'); process.exit(ko?1:0); })();
