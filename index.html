@@ -3604,7 +3604,7 @@ const STUDIES = {
       const q = b.trueQuality; // 0-100
       const hcSat = sysQ ? sysQ.so*100 : hcSaturationOf(b)*100, gasHere = sysQ ? !!sysQ.gas : !!b.isGas;
       return {
-        ri, sys:!!sysQ, horizon:FRN(res.name)||'', depth:Math.round(res.top + (res.thicknessLocal ?? res.thickness)/2), top:Math.round(res.top), thick:Math.round(res.thicknessLocal ?? res.thickness),
+        ri, sys:!!sysQ, horizon:res.name||'', depth:Math.round(res.top + (res.thicknessLocal ?? res.thickness)/2), top:Math.round(res.top), thick:Math.round(res.thicknessLocal ?? res.thickness),
         porosity:    clamp(res.porosity + (rng()-.5)*1.5, 1, 40),
         permeability:res.permeability * (0.75 + rng()*.5),
         vshale:      clamp(res.vshale + (rng()-.5)*4, 0, 100),
@@ -4606,7 +4606,7 @@ function lmRender(){
   document.getElementById('lmText').textContent = txt[LM.mode] + (xtra[LM.mode] || '') + hcHint;
   { const lg = document.getElementById('lmLegend'); if(lg) lg.innerHTML = lmLegendHtml(P, LM.mode); }
   const row = (l,v)=>`<div class="info-row"><span class="il">${l}</span><span>${v}</span></div>`;
-  document.getElementById('lmStats').innerHTML = (LM.b.estimate.core.depth!==undefined ? row(TR('Échantillon prélevé à','Sample taken at'), `${fx(LM.b.estimate.core.depth)} m${LM.b.estimate.core.horizon ? ' · '+LM.b.estimate.core.horizon : ''}`) : '') + row(TR('Porosité de l\'image (carotte)','Image porosity (core)'), `${pc(st.phi)} (${fx(LM.b.estimate.core.porosity.toFixed(1))} %)`)
+  document.getElementById('lmStats').innerHTML = (LM.b.estimate.core.depth!==undefined ? row(TR('Échantillon prélevé à','Sample taken at'), `${fx(LM.b.estimate.core.depth)} m`) : '') + row(TR('Porosité de l\'image (carotte)','Image porosity (core)'), `${pc(st.phi)} (${fx(LM.b.estimate.core.porosity.toFixed(1))} %)`)
     + row(TR('Pores reliés d\'un bord à l\'autre','Pores linked edge to edge'), pc(st.conn))
     + row(TR('Conductance relative de la lame','Relative conductance of the slice'), fx(st.keff.toFixed(3)))
     + row(TR('Perméabilité : Kozeny-Carman (carotte)','Permeability: Kozeny-Carman (core)'), `${fx(st.kcMd<10 ? st.kcMd.toFixed(1) : Math.round(st.kcMd))} mD (${fx(LM.b.estimate.core.permeability.toFixed(2))} mD)`)
