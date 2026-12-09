@@ -1256,3 +1256,10 @@ Correction (V5.182) : 28 questions fixes réécrites (réponses raccourcies, mau
 - La calculatrice flottante n'apparaît plus sur la simple liste des mini-jeux, seulement dans un jeu ouvert (test `calculatrice` adapté).
 - Le compteur des mini-jeux affiche « N jeux essayés sur 12, M réussis (2 autres jeux sans score) ».
 - « Pour vous » propose le jeu lié au dernier puits sec (`G.mgHint`, posé dans `resolveDrillingCore`). Test : `minijeux_conseil`.
+
+## V5.184 : incertitude près des failles et blocs sondés
+
+- `gsFaultProx()` : les blocs voisins d'une faille détectée (probable poids 1, possible 0,5, portée 1,5 case) voient leur incertitude gonflée. Pour la profondeur du toit, l'écart-type de krigeage reçoit en plus 0,4 fois le rejet. Ce n'est pas une barrière dure : la détection de faille se trompe une fois sur trois (V5.36).
+- `gsUncertainty()` (couche Incertitude) tient compte de cette proximité.
+- Repères de blocs sondés : forme seule dans le coin de la case par type d'étude, bouton « Sondés » qui encadre les blocs étudiés ou forés et estompe les autres, légende à cases à cocher avec effectifs. Masqués en dessous de 22 px par case (cadre seul).
+- Test : `sondes_faille`.
