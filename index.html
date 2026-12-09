@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.179</title>
+<title>GeoExplorer V5.180</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -190,6 +190,13 @@ body.simple-ui #krgBtn{display:none !important;}
 .block .pv{font-family:var(--mono); font-size:12.5px; font-weight:500;}
 .block .bi{display:flex; align-items:center; justify-content:center;}
 .block .bi .ico{width:17px; height:17px; vertical-align:0;}
+/* V5.180 : grandes cartes, cases petites : lecture par la couleur (carré, gap fin), sans chiffres ni icônes surdimensionnées */
+.grid.dense{gap:1px;}
+.grid.dense .block{border-radius:2px;}
+.grid.dense .block .pv{display:none;}
+.grid.dense .block .bi .ico{width:70%; height:70%;}
+.grid.dense .block .mk{top:-4px; left:-4px; width:13px; height:13px; font-size:9px;}
+.grid.tiny .block{border-width:0;}
 .block .mk{position:absolute; top:-6px; left:-6px; width:16px; height:16px; border-radius:50%; background:var(--ink); color:var(--on-ink);
   font-size:12px; font-weight:600; display:flex; align-items:center; justify-content:center; z-index:3; font-family:var(--sans);}
 .block.drilling{animation:blkPulse 1.3s ease-in-out infinite;}
@@ -3431,6 +3438,12 @@ function gauss(rng){
 const SEIS3D_PAR = { 1:{ off:0.61, tau2:1.75 }, 2:{ off:0.35, tau2:3.2 }, 3:{ off:0.35, tau2:3.2 } };   // décalage de la moyenne a priori (cotes) et variance a priori, par version de l'échelle de Rose
 const SEIS3D_MU = -3.3, SEIS3D_TAU2 = 1.75; // repli (anciennes parties) ; la moyenne a priori suit en fait le potentiel régional de la carte
 const PICK_RHO = 0.85;   // corrélation de l'erreur de pointé entre deux blocs voisins d'un même profil 2D (réflecteur continu) : sert à la simulation et au test de faille
+// V5.180 : réservoir que la carotte traverse. Un puits n'atteint que les réservoirs au-dessus de sa profondeur finale. Ordre : horizon visé (cible désignée) s'il est un réservoir atteint, système profond découvert par approfondissement, sinon réservoir principal.
+function coreRi(b){
+  const H = b.horizons, th = h=>h.thicknessLocal ?? h.thickness, prim = H.findIndex(h=>h.role==='reservoir'), td = Number.isFinite(b.td) ? b.td : wellTdDefault(b);
+  const ok = i=>i!=null && i>=0 && H[i] && H[i].role==='reservoir' && th(H[i])>=3 && H[i].top < td;
+  if(ok(G.labPick)) return G.labPick; if(ok(b.deepFound)) return b.deepFound; return prim;
+}
 const STUDIES = {
   gravity: {
     name:TRN('Levé gravimétrique régional','Regional gravity survey'),
@@ -3579,26 +3592,29 @@ const STUDIES = {
     offMult: 1.8,
     requiresDrilled: true, // nécessite un forage réel (échantillon physique), pas un niveau d'étude
     do(b, rng){
-      const res = b.horizons.find(h=>h.role==='reservoir');
+      const ri = coreRi(b), res = b.horizons[ri];   // V5.180 : réservoir carotté choisi (cible désignée, système profond trouvé, sinon réservoir principal), plus le premier de la liste par défaut
       if(!res || res.thicknessLocal < 3) return { noReservoir:true };
+      const primRi = b.horizons.findIndex(h=>h.role==='reservoir'), sysQ = ri!==primRi && Array.isArray(b.systems) ? b.systems.find(q=>q.ri===ri) : null;
       // Ce que la carotte montre dépend du contenu RÉEL du bloc foré : des
       // hydrocarbures sont présents si le puits produit, ou si la géologie
       // était bonne mais le forage a échoué techniquement. Avant, les seuils
       // comparaient une qualité sur 0-100 à des valeurs 0-1, si bien que des
       // hydrocarbures s'affichaient presque toujours, même sur un puits sec.
-      const hcPresent = !!b.well || !!b.dryHoleInfo?.techFail;
+      const hcPresent = sysQ ? !!(sysQ.hc && (b.well || b.dryHoleInfo?.techFail)) : (!!b.well || !!b.dryHoleInfo?.techFail);
       const q = b.trueQuality; // 0-100
+      const hcSat = sysQ ? sysQ.so*100 : hcSaturationOf(b)*100, gasHere = sysQ ? !!sysQ.gas : !!b.isGas;
       return {
+        ri, sys:!!sysQ, horizon:FRN(res.name)||'', depth:Math.round(res.top + (res.thicknessLocal ?? res.thickness)/2), top:Math.round(res.top), thick:Math.round(res.thicknessLocal ?? res.thickness),
         porosity:    clamp(res.porosity + (rng()-.5)*1.5, 1, 40),
         permeability:res.permeability * (0.75 + rng()*.5),
         vshale:      clamp(res.vshale + (rng()-.5)*4, 0, 100),
         grain:       rng()<.35?TR('Fin (0.1-0.25mm)','Fine (0.1-0.25 mm)'):rng()<.65?TR('Moyen (0.25-0.5mm)','Medium (0.25-0.5 mm)'):TR('Grossier (0.5-2mm)','Coarse (0.5-2 mm)'),
         cement:      rng()<.3?TR('Calcitique (réducteur φ)','Calcitic (reduces φ)'):rng()<.6?TR('Siliceux (diagenèse avancée)','Siliceous (advanced diagenesis)'):TR('Argileux (kaolinite)','Clayey (kaolinite)'),
         sorting:     rng()<.4?TR('Bien classé','Well sorted'):rng()<.7?TR('Modérément classé','Moderately sorted'):TR('Mal classé','Poorly sorted'),
-        hcSaturation: hcPresent ? clamp(hcSaturationOf(b)*100 + (rng()-.5)*10, 5, 92).toFixed(0) : null,
+        hcSaturation: hcPresent ? clamp(hcSat + (rng()-.5)*10, 5, 92).toFixed(0) : null,
         odour:       hcPresent ? (rng()<.8 ? TR('⚠ Fluorescence UV : indices d\'hydrocarbures','⚠ UV fluorescence: hydrocarbon shows') : null)
                                : (b.srcFactor>.3 && rng()<.25 ? TR('Faibles traces de fluorescence UV (migration passée, pas d\'accumulation)','Faint UV fluorescence traces (past migration, no accumulation)') : null),
-        rti:         hcPresent ? (b.isGas ? 'Gaz' : (rng()>.4 ? TR('HC liquide, fluide mobile','Liquid HC, mobile fluid') : TR('HC lourd, bitume','Heavy HC, bitumen'))) : null,
+        rti:         hcPresent ? (gasHere ? 'Gaz' : (rng()>.4 ? TR('HC liquide, fluide mobile','Liquid HC, mobile fluid') : TR('HC lourd, bitume','Heavy HC, bitumen'))) : null,
       };
     },
   },
@@ -4277,13 +4293,13 @@ function faultSealHtml(b){
 // Indicatif : image 2D, échelle choisie pour montrer une douzaine de grains ; elle ne remplace pas une vraie lame.
 function lmParams(b){
   const c = b.estimate && b.estimate.core; if(!c || c.noReservoir) return null;
-  const res = b.horizons.find(h=>h.role==='reservoir'), nm = res ? `${FRN(res.name)||''} ${FRN(res.lith)||''}`.toLowerCase() : '';
+  const res = (c.ri!=null && b.horizons[c.ri]) || b.horizons.find(h=>h.role==='reservoir'), nm = res ? `${FRN(res.name)||''} ${FRN(res.lith)||''}`.toLowerCase() : '';
   const carb = /calcaire|dolomi|carbonat|oolit|limestone/.test(nm), g = String(c.grain), so = String(c.sorting), ce = String(c.cement);
   const hc = c.hcSaturation ? clamp(+c.hcSaturation/100, 0, 0.95) : 0;
   let api = 35; try{ const fp = fluidCfg(b, true); if(fp && fp.api) api = fp.api; }catch(e){}
   return { carb, dmm: /^(Fin|Fine)/.test(g) ? 0.18 : /^(Moyen|Medium)/.test(g) ? 0.35 : 1.0, sort: /^(Bien|Well)/.test(so) ? 0.12 : /^(Mod)/.test(so) ? 0.3 : 0.5,
     cem: /Calcit/.test(ce) ? { k:'calcite', f:0.08 } : /Silic/.test(ce) ? { k:'silice', f:0.06 } : { k:'argile', f:0.07 },
-    phi: clamp(c.porosity/100, 0.02, 0.40), clay: clamp((c.vshale||0)/100*0.25, 0, 0.10), hc, gas: !!(b.isGas || /^Gaz|^Gas/.test(String(c.rti||''))), api, perm: c.permeability,
+    phi: clamp(c.porosity/100, 0.02, 0.40), clay: clamp((c.vshale||0)/100*0.25, 0, 0.10), hc, gas: c.sys ? /^Gaz|^Gas/.test(String(c.rti||'')) : !!(b.isGas || /^Gaz|^Gas/.test(String(c.rti||''))), api, perm: c.permeability,
     seedKey: `${G.seedNum ?? 'x'}|lame|${b.id}`, noise: carb ? 1.5 : 1.0 };
 }
 // Rapport entre la perméabilité mesurée et celle de Kozeny-Carman (pores propres et connectés) : il pilote le pincement des gorges de l'image. Rapport proche de 1 : gorges larges, réseau connecté ; rapport faible : gorges pincées, pores isolés.
@@ -4590,7 +4606,7 @@ function lmRender(){
   document.getElementById('lmText').textContent = txt[LM.mode] + (xtra[LM.mode] || '') + hcHint;
   { const lg = document.getElementById('lmLegend'); if(lg) lg.innerHTML = lmLegendHtml(P, LM.mode); }
   const row = (l,v)=>`<div class="info-row"><span class="il">${l}</span><span>${v}</span></div>`;
-  document.getElementById('lmStats').innerHTML = row(TR('Porosité de l\'image (carotte)','Image porosity (core)'), `${pc(st.phi)} (${fx(LM.b.estimate.core.porosity.toFixed(1))} %)`)
+  document.getElementById('lmStats').innerHTML = (LM.b.estimate.core.depth!==undefined ? row(TR('Échantillon prélevé à','Sample taken at'), `${fx(LM.b.estimate.core.depth)} m${LM.b.estimate.core.horizon ? ' · '+LM.b.estimate.core.horizon : ''}`) : '') + row(TR('Porosité de l\'image (carotte)','Image porosity (core)'), `${pc(st.phi)} (${fx(LM.b.estimate.core.porosity.toFixed(1))} %)`)
     + row(TR('Pores reliés d\'un bord à l\'autre','Pores linked edge to edge'), pc(st.conn))
     + row(TR('Conductance relative de la lame','Relative conductance of the slice'), fx(st.keff.toFixed(3)))
     + row(TR('Perméabilité : Kozeny-Carman (carotte)','Permeability: Kozeny-Carman (core)'), `${fx(st.kcMd<10 ? st.kcMd.toFixed(1) : Math.round(st.kcMd))} mD (${fx(LM.b.estimate.core.permeability.toFixed(2))} mD)`)
@@ -7463,12 +7479,19 @@ function applyGridTemplate(){
   const cs = CELL_SIZES[zoomIdx];
   gridEl.style.gridTemplateColumns=`${AXIS_PX}px repeat(${GS}, ${cs}px)`;
   gridEl.style.gridTemplateRows=`${AXIS_PX}px repeat(${GS}, ${cs}px)`;
+  gridEl.classList.toggle('dense', cs<22); gridEl.classList.toggle('tiny', cs<14);   // V5.180 : petites cases en carré sans gap large ni chiffres
+  axisThin();
+}
+// V5.180 : graduations clairsemées quand les cases sont petites (sinon « 10111213 » se chevauche) : toutes si case de 22 px ou plus, une sur 2 dès 14 px, une sur 5 en dessous
+function axisThin(){
+  const gridEl = document.getElementById('grid'); if(!gridEl) return; const cs = CELL_SIZES[zoomIdx], step = cs>=22 ? 1 : cs>=14 ? 2 : 5;
+  gridEl.querySelectorAll('.axl[data-n]').forEach(d=>{ const n = +d.dataset.n; d.textContent = (n % step === 0) ? String(n) : ''; });
 }
 function buildGrid(){
   const gridEl = document.getElementById('grid');
   gridEl.innerHTML='';
   applyGridTemplate();
-  const axis = txt => { const d=document.createElement('div'); d.className='axl'; d.textContent=txt; return d; };
+  const axis = txt => { const d=document.createElement('div'); d.className='axl'; d.textContent=txt; if(txt!=='') d.dataset.n = txt; return d; };
   gridEl.appendChild(axis(''));
   for(let x=0;x<GS;x++) gridEl.appendChild(axis(x));
   for(let y=0;y<GS;y++){
@@ -7489,6 +7512,7 @@ function buildGrid(){
       renderBlock(b);
     }
   }
+  axisThin();
 }
 
 function renderBlock(b){
@@ -7825,6 +7849,7 @@ function renderGeoPanel(b){
   if(e?.core){
     const c=e.core;
     html+=`<div class="ps-section">${TR(`${TR(`Analyse de carotte`,`Core analysis`)}`,`Core analysis`)}</div>`;
+    if(c.depth!==undefined) html+=infoRow(TR('Prélevée à','Sampled at'),`${c.depth} m${c.horizon ? ' · '+c.horizon : ''}`);
     html+=infoRow(TR('Porosité','Porosity'),`${c.porosity.toFixed(1)} %`);
     html+=infoRow(TR('Perméabilité','Permeability'),`${c.permeability.toFixed(2)} mD`);
     html+=infoRow('Vshale',`${c.vshale.toFixed(0)} %`);
@@ -11359,11 +11384,13 @@ document.getElementById('toolZone').addEventListener('click',()=>setTool('zone')
 
 // Zoom
 // Vue d'ensemble : plus grand zoom pour lequel la carte entière tient dans la fenêtre
-function fitMap(){
+function fitMap(floor){
   const wrap = document.getElementById('mapWrap');
   if(!wrap || !blocks.length || wrap.clientWidth < 120) return;
-  const avail = Math.min(wrap.clientWidth, wrap.clientHeight) - 100; // marge pour les graduations
+  const avail = Math.min(wrap.clientWidth, wrap.clientHeight) - (floor ? 64 : 100); // marge pour les graduations
   let idx = 0; CELL_SIZES.forEach((c,i)=>{ if(G.gridSize*c <= avail) idx = i; });
+  // V5.180 : au lancement d'une grande carte, pas de cases plus petites que 14 px (téléphone) ou 16 px (ordinateur) : mieux vaut faire défiler que viser un rond de 9 px. Le bouton « Tout voir » montre toujours la carte entière.
+  if(floor) idx = Math.max(idx, CELL_SIZES.indexOf(isMobileLayout() ? 14 : 16));
   zoomIdx = idx; rerenderAllBlocks();
   document.getElementById('zoomLbl').textContent = Math.round(CELL_SIZES[zoomIdx]/44*100)+'%';
 }
@@ -12167,11 +12194,11 @@ function startGame(){
     setTimeout(()=>{
       _doStartGame();
       if(overlay) overlay.style.display = 'none';
-      requestAnimationFrame(()=>{ if(G.gridSize>=20) fitMap(); });
+      requestAnimationFrame(()=>{ if(G.gridSize>=20) fitMap(true); });
     }, 30);
   } else {
     _doStartGame();
-    requestAnimationFrame(()=>{ if(G.gridSize>=20) fitMap(); else if(G.gridSize<=8 && isMobileLayout()) fitMapWidth(); else if(G.gridSize<=12 && isMobileLayout()) fitMapWidth(28); });   // V5.134 : carte de 12 colonnes entière à l'écran quand les cases restent d'au moins 28 px   // petite carte sur téléphone : ajustée à l'écran, sans colonne coupée
+    requestAnimationFrame(()=>{ if(G.gridSize>=20) fitMap(true); else if(G.gridSize<=8 && isMobileLayout()) fitMapWidth(); else if(G.gridSize<=12 && isMobileLayout()) fitMapWidth(28); });   // V5.134 : carte de 12 colonnes entière à l'écran quand les cases restent d'au moins 28 px   // petite carte sur téléphone : ajustée à l'écran, sans colonne coupée
   }
 }
 
