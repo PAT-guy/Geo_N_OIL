@@ -1263,3 +1263,7 @@ Correction (V5.182) : 28 questions fixes réécrites (réponses raccourcies, mau
 - `gsUncertainty()` (couche Incertitude) tient compte de cette proximité.
 - Repères de blocs sondés : forme seule dans le coin de la case par type d'étude, bouton « Sondés » qui encadre les blocs étudiés ou forés et estompe les autres, légende à cases à cocher avec effectifs. Masqués en dessous de 22 px par case (cadre seul).
 - Test : `sondes_faille`.
+
+## V5.185 : barre d'outils mobile
+
+- Le bouton « Sondés » faisait passer « Tout voir » sur une seconde ligne en 430 px (grille à 368 px au lieu de 345 px maximum, test `carte_mobile_compacte`). Marges latérales du bouton réduites en mise en page mobile : grille à 322 px.
