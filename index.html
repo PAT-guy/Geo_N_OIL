@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.190</title>
+<title>GeoExplorer V5.191</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -2736,20 +2736,20 @@ function generateGeology(gridSize, basinType, offshore, seed){
 
   // Profils par bassin — paramètres structuraux et thermiques calibrés par type
   const BP = {
-    random:    {saltP:.65,saltMax:2,fMin:1,fMax:3,aMin:2,aMax:4,dBase:1800,dRange:800, gMin:26,gRange:10,oRatio:.50,exhum:1.2},
-    rift:      {saltP:.05,saltMax:1,fMin:3,fMax:6,aMin:1,aMax:2,dBase:1200,dRange:1800,gMin:35,gRange:15,oRatio:.15,exhum:1.3},
-    passive:   {saltP:.55,saltMax:3,fMin:0,fMax:2,aMin:2,aMax:4,dBase:1500,dRange:1200,gMin:24,gRange:8, oRatio:.55,exhum:1.4},
-    foreland:  {saltP:.10,saltMax:1,fMin:1,fMax:3,aMin:3,aMax:6,dBase:1000,dRange:2000,gMin:22,gRange:8, oRatio:.10,exhum:1.6},
-    paris:     {saltP:.10,saltMax:1,fMin:1,fMax:2,aMin:3,aMax:5,dBase:600, dRange:700, gMin:20,gRange:5, oRatio:.05,exhum:2.8},
-    north_sea: {saltP:.40,saltMax:2,fMin:2,fMax:5,aMin:1,aMax:3,dBase:2800,dRange:1500,gMin:30,gRange:12,oRatio:.90,exhum:1.2},
+    random:    {saltP:.65,saltMax:2,fMin:1,fMax:3,aMin:2,aMax:4,dBase:1800,dRange:800, gMin:26,gRange:10,oRatio:.50,exhum:1.2,zc:3500},
+    rift:      {saltP:.05,saltMax:1,fMin:3,fMax:6,aMin:1,aMax:2,dBase:1200,dRange:1800,gMin:35,gRange:15,oRatio:.15,exhum:1.3,zc:3400},
+    passive:   {saltP:.55,saltMax:3,fMin:0,fMax:2,aMin:2,aMax:4,dBase:1500,dRange:1200,gMin:24,gRange:8, oRatio:.55,exhum:1.4,zc:4800},
+    foreland:  {saltP:.10,saltMax:1,fMin:1,fMax:3,aMin:3,aMax:6,dBase:1000,dRange:2000,gMin:22,gRange:8, oRatio:.10,exhum:1.6,zc:3200},
+    paris:     {saltP:.10,saltMax:1,fMin:1,fMax:2,aMin:3,aMax:5,dBase:600, dRange:700, gMin:20,gRange:5, oRatio:.05,exhum:2.8,zc:3500},
+    north_sea: {saltP:.40,saltMax:2,fMin:2,fMax:5,aMin:1,aMax:3,dBase:2800,dRange:1500,gMin:30,gRange:12,oRatio:.90,exhum:1.2,zc:4600},
     // Bassins historiques réels, calibrés pour contraster avec les 6 ci-dessus
     // plutôt que pour dupliquer un profil déjà couvert.
-    aquitaine: {saltP:.30,saltMax:2,fMin:1,fMax:3,aMin:2,aMax:4,dBase:1900,dRange:900, gMin:27,gRange:8, oRatio:.20,exhum:1.7},
-    fluvial:   {saltP:.20,saltMax:2,fMin:1,fMax:3,aMin:2,aMax:4,dBase:1700,dRange:800, gMin:26,gRange:8, oRatio:.35,exhum:1.5},
-    reef:      {saltP:.15,saltMax:1,fMin:0,fMax:2,aMin:1,aMax:3,dBase:1500,dRange:900, gMin:25,gRange:7, oRatio:.50,exhum:1.4},
-    gulf_coast:{saltP:.85,saltMax:3,fMin:2,fMax:5,aMin:1,aMax:2,dBase:3400,dRange:1800,gMin:26,gRange:9, oRatio:.80,exhum:1.0},
-    permian:   {saltP:.30,saltMax:2,fMin:1,fMax:3,aMin:2,aMax:4,dBase:1900,dRange:1400,gMin:28,gRange:8, oRatio:0,  exhum:1.3},
-    hydrogen:  {saltP:.05,saltMax:1,fMin:1,fMax:3,aMin:2,aMax:4,dBase:700, dRange:1300,gMin:25,gRange:8, oRatio:0,  exhum:1.2},
+    aquitaine: {saltP:.30,saltMax:2,fMin:1,fMax:3,aMin:2,aMax:4,dBase:1900,dRange:900, gMin:27,gRange:8, oRatio:.20,exhum:1.7,zc:3300},
+    fluvial:   {saltP:.20,saltMax:2,fMin:1,fMax:3,aMin:2,aMax:4,dBase:1700,dRange:800, gMin:26,gRange:8, oRatio:.35,exhum:1.5,zc:3500},
+    reef:      {saltP:.15,saltMax:1,fMin:0,fMax:2,aMin:1,aMax:3,dBase:1500,dRange:900, gMin:25,gRange:7, oRatio:.50,exhum:1.4,zc:3800},
+    gulf_coast:{saltP:.85,saltMax:3,fMin:2,fMax:5,aMin:1,aMax:2,dBase:3400,dRange:1800,gMin:26,gRange:9, oRatio:.80,exhum:1.0,zc:6000},
+    permian:   {saltP:.30,saltMax:2,fMin:1,fMax:3,aMin:2,aMax:4,dBase:1900,dRange:1400,gMin:28,gRange:8, oRatio:0,  exhum:1.3,zc:3500},
+    hydrogen:  {saltP:.05,saltMax:1,fMin:1,fMax:3,aMin:2,aMax:4,dBase:700, dRange:1300,gMin:25,gRange:8, oRatio:0,  exhum:1.2,zc:3500},
     helium:    {saltP:.55,saltMax:3,fMin:0,fMax:2,aMin:2,aMax:4,dBase:1200,dRange:1500,gMin:22,gRange:6, oRatio:0,  exhum:1.1},
   };
   const bp = { ...(BP[basinType] || BP.random), ...(buildStratigraphy.lastVariant?.bp || {}) };
@@ -3079,7 +3079,9 @@ function generateGeology(gridSize, basinType, offshore, seed){
       // Sans ça, un grès identique à 500m et à 5000m affichait la même
       // qualité, ce qui n'a pas de sens physique (la compaction mécanique et
       // la cimentation réduisent la porosité disponible en profondeur).
-      const compactionFactor = Math.exp(-topOfReservoir/3500); // ≈0.76 à 1000m, ≈0.43 à 3000m, ≈0.24 à 5000m
+      // V5.190 : l'échelle de compaction dépend du bassin (bp.zc, 3 500 m par défaut). Un bassin jeune, vite enfoui et en surpression (golfe du Mexique, mer du Nord, marges passives)
+      // garde sa porosité en profondeur ; un bassin ancien, exhumé et cimenté (Bassin parisien, Permien) la perd plus vite. C'est ce qui rend les réservoirs en mer riches, sans multiplicateur.
+      const compactionFactor = Math.exp(-topOfReservoir/(bp.zc || 3500)); // à 3 500 m d'échelle : ≈0.75 à 1000m, ≈0.42 à 3000m, ≈0.24 à 5000m
       const trueQuality    = resThicknessLocal<5 ? 0 : clamp((resFaciesVal*80+10)*compactionFactor, 5, 95);
       // Cohérence pétrophysique : la porosité et la perméabilité AFFICHÉES (diagraphies, carotte)
       // découlent de la même compaction que la qualité de jeu. Avant, la porosité des logs était
@@ -3433,7 +3435,7 @@ function fracNeighHtml(b){
 // EUR d'un puits vertical type sur ce bloc (barils ou Mcf sur 25 ans), d'après la qualité estimée si on la connaît, sinon la qualité régionale moyenne : sert à dire combien de puits le piège peut porter.
 function vipWellEur(b){
   const res = b.horizons && b.horizons.find(h=>h.role==='reservoir'); if(!res) return null; const e = b.estimate || {};
-  const q = e.quality!==undefined ? e.quality : 50, h = (res.thickness||40)*VIP_PRIOR.H.k, q0 = (q/100)*h*PROD_BASE*METHODS.vertical.prodMult*prodSite(b);
+  const q = e.quality!==undefined ? e.quality : 50, h = (res.thickness||40)*VIP_PRIOR.H.k, q0 = prodIdx(q, h)*METHODS.vertical.prodMult*prodSite(b);
   let eur = 0; for(let m=0;m<300;m++){ const x = q0*declineFactor(m); if(x<5) break; eur += x; } return eur;
 }
 // V5.66 : ce que les études disent des chenaux. La sismique 3D les voit comme des corps d'amplitude (écart-type de 0,2 sur la teneur en sable), une sismique 2D les croise sans les cartographier (0,35), un forage les confirme (0,05). Sans étude : rien. La vérité (b.chan.sand) n'est jamais montrée avant forage.
@@ -4762,7 +4764,7 @@ function gsCampaign(nSim=400){
       for(let j=0;j<i;j++){ if(near[i][j]>0){ if(out[j]===1) f *= 1 + 0.6*near[i][j]; else if(out[j]===2) f *= 1 - 0.2*near[i][j]; } }
       const geo = rng() < clamp(b.estimate.prob*clamp(f,0.5,2.2), 0, 0.95), tech = rng() < p.rel, ok = geo && tech, cost=G.mode==='sandbox'?0:p.pl.cost;
       out[i] = ok ? 1 : (!geo ? 2 : 0);   // 1 : puits productif, 2 : sec utile (la géologie a été testée), 0 : échec technique (ne prouve rien)
-      if(ok){ const prod=(q/100)*(nomRes?.thickness||40)*PROD_BASE*me.prodMult*prodSite(b)*resProdMult(); g += projectWell(prod, pr, b.isOffshore, b.estimate.isGas, cost, 120, undefined, wcs[i], fcs[i]).cum - cost; } else g -= cost; });
+      if(ok){ const prod=prodIdx(q, nomRes?.thickness||40)*me.prodMult*prodSite(b)*resProdMult(); g += projectWell(prod, pr, b.isOffshore, b.estimate.isGas, cost, 120, undefined, wcs[i], fcs[i]).cum - cost; } else g -= cost; });
     tot.push(g); }
   tot.sort((a,b)=>a-b); const at=f=>tot[Math.min(tot.length-1, Math.floor(f*tot.length))];
   return { n:plans.length, p90:at(0.10), p50:at(0.5), p10:at(0.90), ruin:tot.filter(v=>v<0).length/tot.length };
@@ -4833,6 +4835,13 @@ function updateBlockEstimate(b){
 // informé gagne environ une partie sur deux, le tireur au hasard presque jamais).
 const PROD_BASE = 75;            // puits neuf : 63 avant le produit de Rose, 130 en V4.89 à V5.4 (probabilités basses), 48 en V5.5 (provinces productives : la probabilité remonte, la production par puits redescend)
 const PROD_BASE_SIDETRACK = 61;  // side-track sur un 2e réservoir
+// V5.190 : la production initiale suit la perméabilité du réservoir (celle que montrent la carotte et les diagraphies), pas la qualité en linéaire.
+// Loi de Darcy : le débit est proportionnel à k·h ; on prend (k·h)^0,4 parce que le débit réel est limité par la complétion, le tubage et les installations
+// (les très bons réservoirs n'ont pas un débit proportionnel à leur perméabilité). L'exposant 0,4 garde la dispersion des productions d'avant la V5.190 (rapport d'environ 4 entre les 10 % et 90 % de blocs). PROD_K est normalisé pour que la production moyenne à terre reste celle d'avant (PROD_BASE × qualité × épaisseur).
+const permOfQ = q => Math.pow(10, 0.14*clamp(2 + q*0.33, 2, 36) - 1.6);   // perméabilité (mD) d'un réservoir de qualité q, sans la dispersion de couche
+let PROD_K = 222.6;   // calibré : moyenne de (k·h)^0,4 à terre sur 32 cartes (8 bassins) = 7,85 ; cible : 75 × 23,3 = 1 747 (production moyenne d'avant la V5.190)
+const PROD_EXP = 0.4;
+const prodIdx = (q, h, k) => (q>0 && h>0) ? PROD_K*Math.pow((k!==undefined && k!==null ? k : permOfQ(q))*h, PROD_EXP) : 0;
 // Un puits en mer produit beaucoup plus qu'un puits à terre : réservoirs plus épais et plus perméables, puits
 // complétés pour de gros débits (en vrai de 500 à 3 000 bbl/j sur la plateforme continentale, contre quelques dizaines
 // à quelques centaines à terre). Ici ×16 (environ 680 bbl/j médian), pour un coût ×6 et 80 k$ de charges fixes par
@@ -4841,6 +4850,10 @@ const PROD_BASE_SIDETRACK = 61;  // side-track sur un 2e réservoir
 // V5.190 : ×8 donnait un forage en mer à −8,8 M$ d'espérance (16 % des blocs rentables) contre −0,3 M$ à terre (25 %), parce que les blocs
 // en mer sont plus profonds (2 400 m contre 1 900 m) et que le gain par dollar investi n'était que de 2,6 contre 5. Mesuré sur 30 cartes
 // avec les vraies probabilités : ×12 donne −4,0 M$ (21 %), ×16 donne +0,8 M$ (26 %, comme à terre), ×20 donne +5,7 M$ (30 %).
+// V5.190 : ce que la physique du réservoir explique et ce qu'elle n'explique pas. Avec la compaction par bassin, un réservoir en mer a une qualité comparable à celui de la terre
+// (30 contre 32) et la production moyenne par puits est la même (1 650 contre 1 750 bbl/mois avant coefficient de site). L'écart réel de débit (10 à 50 fois) vient de la complétion :
+// un emplacement de plateforme coûte très cher, donc chaque puits est complété pour le débit maximal (tubage large, gas lift, pompes), alors qu'un puits à terre est petit et simple.
+// OFFSHORE_PROD_MULT représente cette complétion (ancien nom : coefficient de production en mer). ×16 : environ 680 bbl/j médian, dans la fourchette de 500 à 3 000 bbl/j.
 let OFFSHORE_PROD_MULT = 16;
 // Coûts d'un site en mer : forage et charges fixes mensuelles (à terre : 8 k$ par mois)
 let OFFSHORE_COST_MULT = 6, OFFSHORE_OPEX = 80000;
@@ -5440,7 +5453,7 @@ function resolveDrillingCore(d){
     const fz = isFrac ? Math.exp(0.3*GEO.gauss(rd) - 0.045) : 1;   // aléa de complétion, d'espérance 1
     const azf = (d.az!==null && d.az!==undefined) ? azFactor(b, d.method, d.az) : { f:1, why:'' };
     if(azf.why) addLog(TR(`🧭 Drain foré à l'azimut ${d.az}° : production ×${azf.f.toFixed(2)} (${azf.why}).`,`🧭 Lateral drilled at azimuth ${d.az}°: production ×${azf.f.toFixed(2)} (${azf.why}).`), azf.f>=1?'ev':'bad');
-    const initProd = azf.f * (isFrac ? fracProdOf(sh.q, sh.thick, d.lat||2000, b) * fz : (b.trueQuality/100) * (res?.thicknessLocal||20) * PROD_BASE * (d.pmult ?? me.prodMult) * (d.rig ? rigInterf(b) : 1) * prodSite(b) * (b.res ? RESOURCES[b.res].prodMult : 1));
+    const initProd = azf.f * (isFrac ? fracProdOf(sh.q, sh.thick, d.lat||2000, b) * fz : prodIdx(b.trueQuality, res?.thicknessLocal||20, res?.permeability) * (d.pmult ?? me.prodMult) * (d.rig ? rigInterf(b) : 1) * prodSite(b) * (b.res ? RESOURCES[b.res].prodMult : 1));
     if(isFrac) b.fracInfo = { ...sh, lat:d.lat||2000, ip:initProd };
     const well = {blockId:d.blockId, method:d.method, equip:d.equip, cost:d.cost, wi:1-fs,
                   studyLevelAtDrill:b.studyLevel, limitingFactor, factors, month:G.month,
@@ -5608,7 +5621,7 @@ function resolveSidetrack(d){
   if(info && w && geoOk && techOk){
     // V5.80 : un système de fluide différent de celui du puits (gaz sous une huile, huile sous un gaz) est ramené à la valeur du puits (le gaz se vend 18 % du prix du brut par unité)
     const conv = (w.res || info.gas===undefined || !!info.gas===!!w.isGas) ? 1 : (info.gas ? 0.18 : 1/0.18);
-    const addedProd = (info.trueQuality2/100) * (info.horizon.thicknessLocal||20) * PROD_BASE_SIDETRACK * prodSite(b) * conv;
+    const addedProd = prodIdx(info.trueQuality2, info.horizon.thicknessLocal||20, info.horizon.permeability) * (PROD_BASE_SIDETRACK/PROD_BASE) * prodSite(b) * conv;
     if(!w.comps) w.comps = [{ q0: w.production, t0: w.monthsActive||0 }];
     w.comps.push({ q0: addedProd, t0: w.monthsActive||0 });
     w.production += addedProd;
@@ -5652,7 +5665,7 @@ function launchDeepen(blockId, toDepth, equip){
 function buildSystemWell(b, q, equip, cost){
   // puits productif depuis un système profond : fluide, eau et mécanisme propres au système (le bloc fantôme porte les champs que lisent fluidParams, waterParams et driveParams)
   const sh = { id:b.id*1000 + q.ri, isGas:q.gas, tempAtRes:14 + q.top/1000*b.gradient, maturity: q.matClass==='Surmature (gaz)' ? 0.85 : 0.6, trapFactor:(q.hcFrac-0.35)/0.6, horizons:[b.horizons[q.ri]], gradient:b.gradient };
-  const initProd = (q.quality/100) * q.thick * PROD_BASE * METHODS.vertical.prodMult * prodSite(b), fac = { 'piège':q.trap ?? 0.5, 'réservoir':q.res ?? 0.5, 'couverture':q.seal ?? 0.5, 'charge':q.src ?? 0.5 };
+  const initProd = prodIdx(q.quality, q.thick) * METHODS.vertical.prodMult * prodSite(b), fac = { 'piège':q.trap ?? 0.5, 'réservoir':q.res ?? 0.5, 'couverture':q.seal ?? 0.5, 'charge':q.src ?? 0.5 };
   const w = { blockId:b.id, method:'vertical', equip, cost, studyLevelAtDrill:b.studyLevel, limitingFactor:Object.entries(fac).sort((u,v)=>u[1]-v[1])[0][0], factors:fac, month:G.month, production:initProd, comps:[{ q0:initProd, t0:0 }],
     wp: G.advOn ? waterParams(sh, false) : null, fp: G.advOn ? fluidParams(sh, false) : null, rd:null, cum:0, monthsActive:0, status:'producing', isGas:q.gas, offshore:b.isOffshore, eorActive:false, eorMonthsLeft:0, deepSystem:q.ri, sysDone:[q.ri], sidetrackDone:true };
   if(G.advOn){ w.rd = { mech: q.gas ? 'gasdep' : 'solgas', pi: Math.round(q.top*9.8/100)/10 }; if(!q.gas) w.comps[0].dc = { Di: DECL.Di*DRIVE.solgas.di, b: DECL.b }; }
@@ -5679,7 +5692,7 @@ function resolveDeepen(d){
       addLog(TR(`🎯 Découverte au système profond : bloc (${b.x},${b.y}), ${lab} à ${q.top} m, ${Math.round(w.production)} ${q.gas?'Mcf':'barils'}/mois. Le puits sec devient producteur.`,`🎯 Deep system discovery: block (${b.x},${b.y}), ${lab} at ${q.top} m, ${Math.round(w.production)} ${q.gas?'Mcf':'barrels'}/month. The dry hole becomes a producer.`),'good');
       refreshNeighbors(b);
     } else if(b.well && !(b.well.sysDone||[]).includes(q.ri)){
-      const w = b.well, conv = (w.res || !!q.gas===!!w.isGas) ? 1 : (q.gas ? 0.18 : 1/0.18), add = (q.quality/100) * q.thick * PROD_BASE_SIDETRACK * prodSite(b) * conv;
+      const w = b.well, conv = (w.res || !!q.gas===!!w.isGas) ? 1 : (q.gas ? 0.18 : 1/0.18), add = prodIdx(q.quality, q.thick) * (PROD_BASE_SIDETRACK/PROD_BASE) * prodSite(b) * conv;
       if(!w.comps) w.comps = [{ q0:w.production, t0:w.monthsActive||0 }];
       w.comps.push({ q0:add, t0:w.monthsActive||0 }); w.production += add; (w.sysDone || (w.sysDone = [])).push(q.ri); w.sidetrackDone = true;
       addLog(TR(`✓ Système complété : bloc (${b.x},${b.y}), ${lab} à ${q.top} m, +${Math.round(add)}/mois (valeur du puits).`,`✓ System completed: block (${b.x},${b.y}), ${lab} at ${q.top} m, +${Math.round(add)}/month (well value).`),'good');
@@ -8763,7 +8776,7 @@ function updateDrillSummary(blockId){
   // puits : avant, on utilisait la vraie épaisseur et le vrai fluide. On prend
   // l'épaisseur nominale de la colonne de référence.
   const nomRes=STRAT.find(l=>l.role==='reservoir');
-  const estProd=(q/100)*(nomRes?.thickness||40)*PROD_BASE*(satS ? satS.pm*rigInterf(b) : me.prodMult)*prodSite(b)*resProdMult();
+  const estProd=prodIdx(q, nomRes?.thickness||40)*(satS ? satS.pm*rigInterf(b) : me.prodMult)*prodSite(b)*resProdMult();
   const wcv = waterCfg(b, false), flv = fluidCfg(b, false), proj=projectWell(estProd, G.price, b.isOffshore, b.estimate.isGas, G.mode==='sandbox'?0:cost, 120, undefined, wcv, flv, (satS && b.isOffshore) ? RIG.satOpexOff : undefined);
   const netMonth=estProd*(b.estimate.isGas?(isRes()?resUnitPx(G.price):G.price*.18):G.price)-(b.isOffshore?OFFSHORE_OPEX:8000)-estProd*(isRes()&&b.estimate.isGas?RESOURCES[resKind()].varOp:(b.isOffshore?14:4)+6);
   const breakeven=proj.payback;
@@ -10775,7 +10788,7 @@ function guideEV(b){
   if(!eqs.length || b.estimate?.prob===undefined) return null;
   const nomRes = STRAT.find(l=>l.role==='reservoir');
   const q = b.estimate.quality ?? 50;
-  const estProd = (q/100)*(nomRes?.thickness||40)*PROD_BASE*METHODS.vertical.prodMult*prodSite(b)*resProdMult();
+  const estProd = prodIdx(q, nomRes?.thickness||40)*METHODS.vertical.prodMult*prodSite(b)*resProdMult();
   const cum = projectWell(estProd, G.price, b.isOffshore, b.estimate.isGas, 0, 120).cum;
   let best = null;
   eqs.forEach(([k,e])=>{
@@ -14103,7 +14116,7 @@ function _doStartGame(){
             const depth = Math.round(b.topOfReservoir/50)*50; if(depth<600 || depth>5600) continue;
             const p = Math.round(Math.min(0.9, Math.max(0.1, b.trueProbability))*20)/20;
             const res = b.horizons.find(h=>h.role==='reservoir'); if(!res) continue;
-            const prod0 = Math.round((b.trueQuality/100)*(res.thicknessLocal ?? res.thickness)*PROD_BASE*METHODS.vertical.prodMult*prodSite(b));
+            const prod0 = Math.round(prodIdx(b.trueQuality, res.thicknessLocal ?? res.thickness, res.permeability)*METHODS.vertical.prodMult*prodSite(b));
             // prix du brut tiré dans la plage du jeu : il fait varier le gain, donc la bonne réponse
             const price = Math.round((wantNone ? 30 + Math.random()*30 : target==='renforce' ? 100 + Math.random()*50 : 45 + Math.random()*75));
             const gain = Math.round(projectWell(prod0, price, false, false, 0, 120).cum/1e5)/10*1e6;   // arrondi à 0,1 M$
