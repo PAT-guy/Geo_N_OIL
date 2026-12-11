@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.188</title>
+<title>GeoExplorer V5.189</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -163,6 +163,9 @@ body.simple-ui #krgBtn{display:none !important;}
 .block .sp i.t-core{border-radius:50%;} .block .sp i.t-rockeval{transform:rotate(45deg) scale(.85);}
 .block .sp i.t-gravity{clip-path:polygon(50% 0,100% 100%,0 100%);box-shadow:none;}
 .grid.dense .block .sp{display:none;}
+.block .rig-mk{position:absolute;left:2px;bottom:2px;width:10px;height:10px;box-sizing:border-box;border:2px solid var(--ink);border-radius:2px;background:var(--amber);pointer-events:none;z-index:2;}
+.block .rig-mk.building{background:transparent;border-style:dashed;}
+.grid.dense .block .rig-mk{width:7px;height:7px;border-width:1.5px;}
 .block.sond-hit{outline:2px solid #1d2b3a;outline-offset:-2px;z-index:2;} html[data-theme="dark"] .block.sond-hit{outline-color:#f2e6c9;}
 .block.sond-dim{opacity:.4;}
 #sondBtn.on{background:var(--text);color:var(--bg);}
@@ -4912,8 +4915,8 @@ function wellRate(w){
 }
 // Projection d'un puits neuf : cumul net sur `months` mois (arrêt si le net devient négatif) et
 // délai de remboursement du coût de forage. Mêmes coûts d'exploitation que wellEconomics().
-function projectWell(q0, price, offshore, gas, cost, months, dc, wc, fl){
-  const RK = (gas && isRes()) ? RESOURCES[resKind()] : null, fixed = offshore?OFFSHORE_OPEX:8000, varOp = RK ? RK.varOp : (offshore?14:4)+6, pr = gas ? (RK ? resUnitPx(price) : price*.18) : price;
+function projectWell(q0, price, offshore, gas, cost, months, dc, wc, fl, fx){
+  const RK = (gas && isRes()) ? RESOURCES[resKind()] : null, fixed = fx!==undefined ? fx : (offshore?OFFSHORE_OPEX:8000), varOp = RK ? RK.varOp : (offshore?14:4)+6, pr = gas ? (RK ? resUnitPx(price) : price*.18) : price;
   let cum = 0, payback = null;
   for(let m=0; m<(months||120); m++){
     const q = q0*declineFactor(m, dc), net = q*(pr*(fl ? fl.pf : 1) + (fl ? fl.gasPerBbl : 0) - varOp) - fixed - (wc ? q*bswToWor(wc.fn(m), wc.gas)*wc.unit : 0);
@@ -5188,7 +5191,7 @@ function progSetEquip(v){ PROGUI.equip = v; progRefresh(); }
 function progConfirm(){ const P = PROGUI; if(!P) return; const {blockId, method, equip, est, prog} = P; progClose(); drillBlock(blockId, method, equip, est, JSON.parse(JSON.stringify(prog))); if(selectedBlock!==null) renderStudiesPanel(blocks[selectedBlock]); }
 function progCost(P){
   const b = blocks[P.blockId], eq = EQUIPMENT[P.equip], me = METHODS[P.method], off = siteCost(b), depth = P.TDe;
-  const base = depth*eq.costM*me.costMult*off, pf = progCostFactors(P.prog, depth, eq, off), extraFrac = P.method==='frac' ? fracCompletion(fracLat()) : 0;
+  const base = depth*eq.costM*rigMethodCM(b, P.method)*off, pf = progCostFactors(P.prog, depth, eq, off), extraFrac = P.method==='frac' ? fracCompletion(fracLat()) : 0;
   const total = base*pf.mult + pf.casing + extraFrac;
   return { base, mudExtra: base*(pf.mult-1), casing: pf.casing, frac: extraFrac, total, rel: eqReliability(eq, pf.effDepth), deepOk: depth <= eq.maxDepth, afford: G.budget >= total || G.mode==='sandbox' };
 }
@@ -5256,6 +5259,64 @@ function progRevealHtml(b){
 const rigTight = () => clamp((((G.svcPrice ?? G.price) || 80) - 85)/45, 0, 1);
 const rigWaitMax = () => Math.ceil(rigTight()*3);
 const rigWaitFor = (blockId) => rigWaitMax() ? Math.min(rigWaitMax(), Math.floor(rigTight()*3 + SR('rig', `${blockId}|${G.month}`)())) : 0;
+
+// =====================================================================
+// V5.189 : RIG (pad à terre, plateforme en mer). Posé sur un bloc qui a déjà un puits productif ; il sert ensuite de point de départ à des forages horizontaux vers les blocs voisins.
+// À terre : plus d'attente d'appareil, forage plus rapide, remise sur le coût. En mer : charge fixe partagée par toute la plateforme (au lieu de 80 000 $ par puits) et remise de raccordement.
+// Portée : 1 bloc (≈ 1 km), 2 blocs (≈ 2 km) en Senior, Grande exploration et Bac à sable. Le drain produit comme (longueur)^0,8 (même loi que la fracturation) et coûte en proportion de sa longueur.
+// Interférence : chaque puits voisin déjà foré réduit la production d'un satellite (réservoir partagé). Le risque géologique du satellite n'est pas réduit.
+// =====================================================================
+const RIG = { capex:{ on:1.5e6, off:25e6 }, delay:{ on:3, off:6 }, opexOff:40000, satOpexOff:20000, disc:{ on:0.25, off:0.15 }, latCost:0.8, prodBase:1.7, prodExp:0.8, interf:0.06, interfMin:0.6, satTime:0.8, abandon:{ on:0.12, off:0.18 } };
+const rigsList = () => G.pads || (G.pads = []);
+const rigModeOk = () => !G.simple && !(typeof isRes==='function' && isRes());
+const rigOf = b => b ? rigsList().find(r=>r.blockId===b.id) : null;
+const rigReach = () => (G.mode==='expert' || G.mode==='expedition' || G.mode==='sandbox') ? 2 : 1;
+const rigCanBuild = b => rigModeOk() && b && !b.inSalt && b.well && b.well.status==='producing' && !rigOf(b) && !b.well.rigId;
+const rigCapex = b => G.mode==='sandbox' ? 0 : (b.isOffshore ? RIG.capex.off : RIG.capex.on);
+const rigDist = (b, c) => Math.max(Math.abs(b.x-c.x), Math.abs(b.y-c.y));
+// Satellite : le bloc b, encore non foré, est à portée d'un RIG prêt du même milieu (terre ou mer). Retourne le plus proche.
+function rigSat(b, method){
+  if(!rigModeOk() || !b || method!=='horizontal' || b.well || b.dryHole || b.inSalt) return null;
+  let best = null;
+  rigsList().forEach(r=>{ if(r.ready>G.month || r.offshore!==!!b.isOffshore || r.blockId===b.id) return; const c = blocks[r.blockId]; if(!c) return; const d = rigDist(b, c); if(d<1 || d>rigReach()) return; if(!best || d<best.d) best = { rig:r, d }; });
+  if(!best) return null;
+  const off = best.rig.offshore, disc = off ? RIG.disc.off : RIG.disc.on;
+  return { rig:best.rig, d:best.d, cm:(1 + RIG.latCost*best.d)*(1-disc), pm:RIG.prodBase*Math.pow(best.d, RIG.prodExp), disc };
+}
+const rigMethodCM = (b, method) => { const sat = rigSat(b, method); return sat ? sat.cm : METHODS[method].costMult; };
+const rigMethodPM = (b, method) => { const sat = rigSat(b, method); return sat ? sat.pm : METHODS[method].prodMult; };
+// Interférence : un voisin (à 1 bloc) déjà foré et productif réduit la production du satellite
+function rigInterf(b){ const n = blocks.filter(o=>o.id!==b.id && o.well && rigDist(o, b)<=1).length; return clamp(1 - RIG.interf*n, RIG.interfMin, 1); }
+function rigBuild(blockId){
+  const b = blocks[blockId]; if(!b) return;
+  if(!rigCanBuild(b)){ const m = TR('Un RIG se pose sur un bloc qui a déjà un puits productif.','A RIG is installed on a block that already has a producing well.'); addLog(m,'bad'); toast(m); return; }
+  const cost = rigCapex(b);
+  if(G.budget < cost && G.mode!=='sandbox'){ const m = TR(`Budget insuffisant pour un RIG (${formatM(cost)}).`,`Insufficient budget for a RIG (${formatM(cost)}).`); addLog(m,'bad'); toast(m); return; }
+  G.budget -= cost;
+  const off = !!b.isOffshore, r = { id:rigsList().length, blockId:b.id, offshore:off, ready:G.month + (off ? RIG.delay.off : RIG.delay.on), capex:cost, month:G.month };
+  rigsList().push(r); b.well.rigId = r.id;
+  addLog(off ? TR(`🏗 Plateforme (RIG) commandée sur le bloc (${b.x},${b.y}) : ${formatM(cost)}, prête dans ${RIG.delay.off} mois. Charge fixe partagée par tous les puits rattachés.`,`🏗 Platform (RIG) ordered on block (${b.x},${b.y}): ${formatM(cost)}, ready in ${RIG.delay.off} months. Fixed charge shared by all attached wells.`)
+             : TR(`🏗 RIG installé sur le bloc (${b.x},${b.y}) : ${formatM(cost)}, prêt dans ${RIG.delay.on} mois. Les forages horizontaux vers les blocs voisins y gagneront du temps et ${Math.round(RIG.disc.on*100)} % de coût.`,`🏗 RIG installed on block (${b.x},${b.y}): ${formatM(cost)}, ready in ${RIG.delay.on} months. Horizontal wells to neighbouring blocks will save time and ${Math.round(RIG.disc.on*100)} % of cost.`), 'ev');
+  updateHud(); rerenderAllBlocks(); if(selectedBlock!==null) renderStudiesPanel(blocks[selectedBlock]);
+}
+function rigCardHtml(b){
+  if(!rigModeOk() || b.inSalt) return '';
+  const r = rigOf(b), reach = rigReach(), name = b.isOffshore ? TR('plateforme','platform') : 'RIG';
+  const title = `<div class="sc-name">🏗 RIG${r ? `<span class="done-badge">${r.ready>G.month ? TR(`prêt dans ${r.ready-G.month} mois`,`ready in ${r.ready-G.month} months`) : TR('en service','in service')}</span>` : ''}</div>`;
+  if(r){
+    const n = blocks.filter(o=>o.well && o.well.rigId===r.id).length;
+    return `<div class="study-card">${title}<div class="sc-desc">${TR(`${n} puits rattaché(s). Forages horizontaux possibles vers les blocs jusqu'à ${reach} bloc${reach>1?'s':''}${reach>1?' (la portée longue produit plus mais coûte plus)':''}.`,`${n} attached well(s). Horizontal wells possible to blocks up to ${reach} block${reach>1?'s':''} away${reach>1?' (long reach produces more but costs more)':''}.`)}</div></div>`;
+  }
+  if(rigCanBuild(b)){
+    const cost = rigCapex(b), off = !!b.isOffshore;
+    const gain = off ? TR(`charge fixe partagée (${formatM(RIG.satOpexOff)}/mois par puits au lieu de ${formatM(OFFSHORE_OPEX)}) et ${Math.round(RIG.disc.off*100)} % de remise sur les satellites`,`shared fixed charge (${formatM(RIG.satOpexOff)}/month per well instead of ${formatM(OFFSHORE_OPEX)}) and ${Math.round(RIG.disc.off*100)} % off satellites`)
+                       : TR(`plus d'attente d'appareil, forage ${Math.round((1-RIG.satTime)*100)} % plus rapide et ${Math.round(RIG.disc.on*100)} % de remise sur les satellites`,`no rig wait, ${Math.round((1-RIG.satTime)*100)} % faster drilling and ${Math.round(RIG.disc.on*100)} % off satellites`);
+    return `<div class="study-card">${title}<div class="sc-desc">${TR(`Installer un ${name} sur ce bloc : ${formatM(cost)}, ${off?RIG.delay.off:RIG.delay.on} mois. Il rapporte ${gain}. Rentable à partir de 3 ou 4 satellites. Le risque géologique de chaque satellite reste entier.`,`Install a ${name} on this block: ${formatM(cost)}, ${off?RIG.delay.off:RIG.delay.on} months. It gives ${gain}. Pays back from 3 or 4 satellites. Each satellite keeps its full geological risk.`)}</div><button class="study-btn" onclick="rigBuild(${b.id})">${TR(`Installer le ${name} (${formatM(cost)})`,`Install the ${name} (${formatM(cost)})`)}</button></div>`;
+  }
+  const nearby = rigsList().find(x=>x.offshore===!!b.isOffshore && x.blockId!==b.id && rigDist(b, blocks[x.blockId])<=reach);
+  if(nearby && !b.well && !b.dryHole) return `<div class="study-card">${title}<div class="sc-desc">${TR(`À portée du RIG du bloc (${blocks[nearby.blockId].x},${blocks[nearby.blockId].y})${nearby.ready>G.month?`, prêt dans ${nearby.ready-G.month} mois`:''} : choisissez « Horizontal » pour forer en satellite (coût et temps réduits).`,`Within reach of the RIG at block (${blocks[nearby.blockId].x},${blocks[nearby.blockId].y})${nearby.ready>G.month?`, ready in ${nearby.ready-G.month} months`:''}: choose “Horizontal” to drill as a satellite (reduced cost and time).`)}</div></div>`;
+  return '';
+}
 // Farm-out : un partenaire prend une part du puits. Il paie sa part du coût avec une prime de 10 % (accès au prospect) et touche la même part des revenus nets. Il supporte aussi sa part d'un puits sec. Il demande au moins une sismique 2D sur le bloc.
 const FARM_PREMIUM = 1.0, FARM_SHARES = [0.25, 0.5];   // V5.155 : prime ramenée à 1,0 (le partenaire paie exactement sa part)
 // V5.155 : appétit du partenaire selon la probabilité estimée du bloc (ce que vous voyez aussi) : sous 12 % il refuse, sous 25 % il ne prend que 25 %, au-delà jusqu'à 50 %. Un seul farm-out à la fois (choisi ou en cours de forage).
@@ -5287,7 +5348,8 @@ function drillBlock(blockId, method, equip, est, prog){
   const cf = drillCostFactor();
   const offMult = siteCost(b, cf);
   const pf = prog ? progCostFactors(prog, depth, eq, offMult) : null;
-  const cost = depth * eq.costM * me.costMult * offMult * (pf ? pf.mult : 1) + (pf ? pf.casing : 0) + (method==='frac' ? fracCompletion(lat, cf) : 0);
+  const satD = rigSat(b, method), mcm = satD ? satD.cm : me.costMult;
+  const cost = depth * eq.costM * mcm * offMult * (pf ? pf.mult : 1) + (pf ? pf.casing : 0) + (method==='frac' ? fracCompletion(lat, cf) : 0);
   const farmShare = (method!=='strati' && b.farm && farmEligible(b)) ? b.farm.share : 0, farmPay = cost*farmShare*FARM_PREMIUM;   // V5.154
   if(G.budget + farmPay < cost && G.mode!=='sandbox'){addLog(TR('Budget insuffisant pour ce forage.','Insufficient budget for this well.'),'bad');return;}
   G.budget -= cost; G.budget += farmPay;
@@ -5296,13 +5358,14 @@ function drillBlock(blockId, method, equip, est, prog){
   if(method!=='strati' && !G.simple) b.decAtDrill = { studies:b.studies.map(x=>x.type), studyCost:b.studies.reduce((t,x)=>t+(x.cost||0),0), level:b.studyLevel, month:G.month };   // V5.179 : ce que le joueur savait au moment de décider
   b.planned = false; b.estAtDrill = (b.playerEst && b.playerEst.p!==null && b.playerEst.p!==undefined) ? {p:b.playerEst.p, own:true} : (b.estimate?.prob!==undefined ? {p:b.estimate.prob, own:false} : null);
 
-  const rigWait = G.simple ? 0 : rigWaitFor(blockId);
-  const drillingMonths = (method==='strati' ? Math.max(1, Math.round(depth/1200)) : Math.max(2, Math.round(depth/600*(1 + (prog ? 0.12*prog.shoes.length : 0))))) + rigWait;
-  G.drilling.push({blockId, method, equip, cost, depth, cf, lat, az:azLat, prog: prog || null, startMonth:G.month, endMonth:G.month+drillingMonths, rigWait, farm: farmShare ? { share:farmShare, pay:farmPay } : null,
+  const rigWait = (G.simple || satD) ? 0 : rigWaitFor(blockId);
+  const drillingMonths = (method==='strati' ? Math.max(1, Math.round(depth/1200)) : Math.max(2, Math.round(depth/600*(1 + (prog ? 0.12*prog.shoes.length : 0))*(satD ? RIG.satTime : 1)))) + rigWait;
+  G.drilling.push({blockId, method, equip, cost, depth, cf, lat, az:azLat, prog: prog || null, mcm, pmult: satD ? satD.pm : undefined, rig: satD ? { id:satD.rig.id, d:satD.d } : null, startMonth:G.month, endMonth:G.month+drillingMonths, rigWait, farm: farmShare ? { share:farmShare, pay:farmPay } : null,
                    est: est && (est.p!==null || est.bucket!==null) ? {p:est.p, bucket:est.bucket} : null});
   b.el?.classList.add('drilling');
   if(method==='strati') addLog(TR(`🧪 Sondage stratigraphique lancé : bloc (${b.x},${b.y}).`,`🧪 Stratigraphic test well started: block (${b.x},${b.y}).`), 'ev');
   if(farmShare) addLog(TR(`🤝 Farm-out : le partenaire prend ${Math.round(farmShare*100)} % du puits et verse ${formatM(farmPay)}.`,`🤝 Farm-out: the partner takes ${Math.round(farmShare*100)} % of the well and pays ${formatM(farmPay)}.`),'ev');
+  if(satD) addLog(TR(`🏗 Satellite du RIG (${blocks[satD.rig.blockId].x},${blocks[satD.rig.blockId].y}) à ${satD.d} bloc${satD.d>1?'s':''} : coût −${Math.round(satD.disc*100)} %, production ×${satD.pm.toFixed(2).replace('.',',')}, pas d'attente d'appareil.`,`🏗 Satellite of the RIG (${blocks[satD.rig.blockId].x},${blocks[satD.rig.blockId].y}) ${satD.d} block${satD.d>1?'s':''} away: cost −${Math.round(satD.disc*100)} %, production ×${satD.pm.toFixed(2)}, no rig wait.`),'ev');
   if(rigWait) addLog(TR(`🏗 Marché des appareils tendu : ${rigWait} mois d'attente avant la mise en train du forage.`,`🏗 Tight rig market: ${rigWait} months wait before spudding.`),'bad');
   addLog(TR(`⏳ Forage lancé : bloc (${b.x},${b.y}), prof. estimée ${Math.round(depth)}m, ${drillingMonths} mois.`,`⏳ Drilling started: block (${b.x},${b.y}), estimated depth ${Math.round(depth)} m, ${drillingMonths} months.`),'ev');
 
@@ -5350,7 +5413,7 @@ function resolveDrillingCore(d){
   // économie), et un matériel trop faible pour la vraie profondeur échoue.
   const trueDepth = isFrac ? (b.srcTopDepth || b.topOfReservoir) : (G.labPick!=null && b.horizons[G.labPick]) ? b.horizons[G.labPick].top : b.topOfReservoir;
   const techRel = eqReliability(eq, d.prog ? trueDepth*(1 + PROG_LOAD*d.prog.shoes.length) : trueDepth), techRoll = rd() < techRel;
-  const settleDelta = (trueDepth - d.depth) * eq.costM * me.costMult * siteCost(b, d.cf ?? 1);
+  const settleDelta = (trueDepth - d.depth) * eq.costM * (d.mcm ?? me.costMult) * siteCost(b, d.cf ?? 1);
   const fs = d.farm ? d.farm.share : 0;   // V5.154 : le partenaire supporte sa part des écarts de coût
   if(Math.abs(settleDelta) > 1000){
     G.budget -= settleDelta*(1-fs); d.cost += settleDelta;
@@ -5374,12 +5437,13 @@ function resolveDrillingCore(d){
     const fz = isFrac ? Math.exp(0.3*GEO.gauss(rd) - 0.045) : 1;   // aléa de complétion, d'espérance 1
     const azf = (d.az!==null && d.az!==undefined) ? azFactor(b, d.method, d.az) : { f:1, why:'' };
     if(azf.why) addLog(TR(`🧭 Drain foré à l'azimut ${d.az}° : production ×${azf.f.toFixed(2)} (${azf.why}).`,`🧭 Lateral drilled at azimuth ${d.az}°: production ×${azf.f.toFixed(2)} (${azf.why}).`), azf.f>=1?'ev':'bad');
-    const initProd = azf.f * (isFrac ? fracProdOf(sh.q, sh.thick, d.lat||2000, b) * fz : (b.trueQuality/100) * (res?.thicknessLocal||20) * PROD_BASE * me.prodMult * prodSite(b) * (b.res ? RESOURCES[b.res].prodMult : 1));
+    const initProd = azf.f * (isFrac ? fracProdOf(sh.q, sh.thick, d.lat||2000, b) * fz : (b.trueQuality/100) * (res?.thicknessLocal||20) * PROD_BASE * (d.pmult ?? me.prodMult) * (d.rig ? rigInterf(b) : 1) * prodSite(b) * (b.res ? RESOURCES[b.res].prodMult : 1));
     if(isFrac) b.fracInfo = { ...sh, lat:d.lat||2000, ip:initProd };
     const well = {blockId:d.blockId, method:d.method, equip:d.equip, cost:d.cost, wi:1-fs,
                   studyLevelAtDrill:b.studyLevel, limitingFactor, factors, month:G.month,
                   production:initProd, comps:[isFrac ? {q0:initProd, t0:0, dc:SHALE_DECL} : b.res ? {q0:initProd, t0:0, dc:RESOURCES[b.res].decl} : {q0:initProd, t0:0}], wp: G.advOn ? waterParams(b, isFrac) : null, fp: G.advOn ? fluidParams(b, isFrac) : null, rd: null, cum:0, monthsActive:0, status:'producing',
                   isGas:b.isGas, offshore:b.isOffshore, eorActive:false, eorMonthsLeft:0};
+    if(d.rig){ well.rigId = d.rig.id; well.rigD = d.rig.d; const f = rigInterf(b); if(f<1) addLog(TR(`📉 Interférence avec les puits voisins : production du satellite ×${f.toFixed(2).replace('.',',')} (réservoir partagé).`,`📉 Interference with neighbouring wells: satellite production ×${f.toFixed(2)} (shared reservoir).`),'bad'); }
     if(b.res){ well.res = b.res; well.purity = blockPurity(b); }
     if(G.advOn){ well.rd = driveParams(b, well.fp, isFrac); if(!isFrac && well.rd.mech!=='gasdep') well.comps[0].dc = { Di: DECL.Di*DRIVE[well.rd.mech].di, b: DECL.b }; }
     if(d.reentry){ const prev = b.dryHoleInfo; well.cost += (prev && prev.cost) || 0; well.reentry = true; b.reentryFrom = prev; b.reentryDone = true; b.dryHole = false; b.wrongTarget = false; b.dryHoleInfo = null; b.el?.classList.remove('dry-hole'); }
@@ -6214,7 +6278,7 @@ function logFluidCardHtml(b){
 function wellEconomicsRaw(w){
   const eorB = eorBoost(w), prodEffective = w.production * (w.eorActive ? 1.35 : 1.0) * maintBoost(w) * co2Boost(w) * gasInjBoost(w) * eorB;
   const priceWell = w.isGas ? (w.res ? resUnitPx(G.price, w.purity) : G.price*.18*gasIdxNow()) : (G.financeMode && G.hedgeContract?.monthsLeft>0 ? G.hedgeContract.lockedPrice : G.price);
-  const fixedOp = (w.offshore ? OFFSHORE_OPEX : 8000) * (1 + DEV.fixedExtra*(w.devN||0));
+  const fixedOp = (w.offshore ? (w.rigId!=null ? RIG.satOpexOff : OFFSHORE_OPEX) : 8000) * (1 + DEV.fixedExtra*(w.devN||0));
   const varOp   = w.res ? RESOURCES[w.res].varOp : (w.offshore?14:4) + 6;
   const pf = fluidPf(w.fp), st = gasState();
   const oilRev = prodEffective * priceWell * pf;
@@ -6336,7 +6400,8 @@ const infraTransportCfg = b => { const st = infraState(); return st && !b.isOffs
 // Abandon d'un puits (bouchons de ciment, remise en état du site) : 12 % du coût de forage à terre, 18 % en mer. Payé une seule fois,
 // à la fermeture ou à l'épuisement. Les puits déjà fermés ou épuisés dans une sauvegarde plus ancienne ne sont pas rétroactivement facturés.
 const abandonCost = w => (G.mode==='sandbox' || G.simple ? 0 : Math.round((w.cost||0) * (w.offshore ? 0.18 : 0.12)));
-const abandonLiability = () => G.wells.reduce((t,w)=> t + ((w.status==='producing' || w.status==='blowout') && !w.abandonPaid ? abandonCost(w) : 0), 0);
+const rigAbandon = () => (G.mode==='sandbox' || G.simple) ? 0 : rigsList().reduce((t,r)=> t + (G.wells.some(w=>w.rigId===r.id && (w.status==='producing' || w.status==='blowout') && !w.abandonPaid) ? Math.round(r.capex*(r.offshore ? RIG.abandon.off : RIG.abandon.on)) : 0), 0);
+const abandonLiability = () => G.wells.reduce((t,w)=> t + ((w.status==='producing' || w.status==='blowout') && !w.abandonPaid ? abandonCost(w) : 0), 0) + rigAbandon();
 function payAbandon(w){
   if(w.abandonPaid) return 0;
   w.abandonPaid = true; const c = abandonCost(w); if(c>0){ G.budget -= c; w.abandonCostPaid = c; }
@@ -6473,6 +6538,7 @@ function monthTick(){
 
   // V5.98 (Finance) : garder du petrole en cuve coute de l'argent (cuves, assurance, perte de qualite)
   if(G.financeMode && G.stock>0) opex += G.stock*STOCK_HOLD;
+  rigsList().forEach(r=>{ if(r.offshore && r.ready<=G.month) opex += RIG.opexOff; });   // V5.189 : charge fixe de la plateforme
   G.totalRevenue = (G.totalRevenue||0) + revenue;
   const net = revenue - opex - loanPayments;
   G.budget += net;
@@ -7667,6 +7733,7 @@ function renderBlock(b){
   { const st = sondTypes(b), pip = [...st].filter(t=>t!=='well'&&t!=='dry');
     if(pip.length && !G.simple) div.insertAdjacentHTML('beforeend', `<span class="sp">${pip.map(t=>`<i class="t-${t}"></i>`).join('')}</span>`);
     if(SOND_ON && !G.simple){ div.classList.add([...st].some(t=>!SOND_OFF.has(t)) ? 'sond-hit' : 'sond-dim'); } }
+  if(rigOf(b) && !G.simple){ const r = rigOf(b); div.classList.add('has-rig'); div.insertAdjacentHTML('beforeend', `<span class="rig-mk${r.ready>G.month?' building':''}" title="${TR('RIG','RIG')}"></span>`); }
   if(selectedBlock===b.id) div.classList.add('selected');
   if(G.sectionA===b.id){ div.classList.add('section-a'); div.insertAdjacentHTML('beforeend','<span class="mk">A</span>'); }
   if(G.sectionB===b.id){ div.classList.add('section-b'); div.insertAdjacentHTML('beforeend','<span class="mk">B</span>'); }
@@ -8492,6 +8559,7 @@ function renderStudiesPanel(b){
   if(!G.simple && (b.well || b.dryHole || b.strati) && window.__rig) html += `<div class="study-card"><div class="sc-name">${TR('🏗 Console de forage','🏗 Drilling console')}</div><div class="sc-desc">${TR(`Rejouez ce puits dans la console avec la vraie colonne du bloc. Sans effet sur votre partie : le résultat du puits est déjà décidé.`,`Replay this well in the console with the block's real column. No effect on your game: the well's outcome is already decided.`)}</div><button class="study-btn study-btn-compact" onclick="if(!window.__rig.openBlock(${b.id})) toast(TR('Pas de scénario jouable pour ce bloc.','No playable scenario for this block.'))">${TR('Rejouer en console','Replay in the console')}</button></div>`;
 
   html += farmCardHtml(b);   // V5.154
+  html += rigCardHtml(b);    // V5.189
 
   // V5.153 : suivre le forage en cours comme géologue de sonde (le score règle chances et risque d'éruption de ce puits)
   { const dr = G.drilling.find(x=>x.blockId===b.id && !x.deepen && !x.devwell && !x.sidetrack && x.method!=='strati' && x.method!=='frac');
@@ -8652,7 +8720,7 @@ function updateDrillSummary(blockId){
   const depth = method==='frac' ? fracDepthEstimate(b) : drillDepthEstimate(b);
   const offMult=siteCost(b);
   const lat = method==='frac' ? fracLat() : 0;
-  const cost=depth*eq.costM*me.costMult*offMult + (method==='frac' ? fracCompletion(lat) : 0);
+  const satS = rigSat(b, method), cost=depth*eq.costM*(satS ? satS.cm : me.costMult)*offMult + (method==='frac' ? fracCompletion(lat) : 0);
   const deepOk=depth<=eq.maxDepth;
   const fShare = (b.farm && farmEligible(b)) ? b.farm.share : 0, fPay = cost*fShare*FARM_PREMIUM;   // V5.154
   const canAfford=G.budget+fPay>=cost||G.mode==='sandbox';
@@ -8692,8 +8760,8 @@ function updateDrillSummary(blockId){
   // puits : avant, on utilisait la vraie épaisseur et le vrai fluide. On prend
   // l'épaisseur nominale de la colonne de référence.
   const nomRes=STRAT.find(l=>l.role==='reservoir');
-  const estProd=(q/100)*(nomRes?.thickness||40)*PROD_BASE*me.prodMult*prodSite(b)*resProdMult();
-  const wcv = waterCfg(b, false), flv = fluidCfg(b, false), proj=projectWell(estProd, G.price, b.isOffshore, b.estimate.isGas, G.mode==='sandbox'?0:cost, 120, undefined, wcv, flv);
+  const estProd=(q/100)*(nomRes?.thickness||40)*PROD_BASE*(satS ? satS.pm*rigInterf(b) : me.prodMult)*prodSite(b)*resProdMult();
+  const wcv = waterCfg(b, false), flv = fluidCfg(b, false), proj=projectWell(estProd, G.price, b.isOffshore, b.estimate.isGas, G.mode==='sandbox'?0:cost, 120, undefined, wcv, flv, (satS && b.isOffshore) ? RIG.satOpexOff : undefined);
   const netMonth=estProd*(b.estimate.isGas?(isRes()?resUnitPx(G.price):G.price*.18):G.price)-(b.isOffshore?OFFSHORE_OPEX:8000)-estProd*(isRes()&&b.estimate.isGas?RESOURCES[resKind()].varOp:(b.isOffshore?14:4)+6);
   const breakeven=proj.payback;
   const beClass=breakeven===null?'ds-bad':breakeven<18?'ds-good':breakeven<36?'ds-warn':'ds-bad';
@@ -8703,6 +8771,7 @@ function updateDrillSummary(blockId){
 
   summary.innerHTML=`
     <div class="tr"><span class="tl">${TR(`Coût forage estimé`,`Estimated drilling cost`)}</span><span>${G.mode==='sandbox'?'Gratuit':formatM(cost)}${b.isOffshore?' (offshore)':''}</span></div>
+    ${satS ? `<div class="tr"><span class="tl">RIG</span><span>${TR(`satellite à ${satS.d} bloc${satS.d>1?'s':''} : coût −${Math.round(satS.disc*100)} %, production ×${satS.pm.toFixed(2).replace('.',',')}${rigInterf(b)<1?`, interférence ×${rigInterf(b).toFixed(2).replace('.',',')}`:''}, pas d'attente d'appareil`,`satellite ${satS.d} block${satS.d>1?'s':''} away: cost −${Math.round(satS.disc*100)} %, production ×${satS.pm.toFixed(2)}${rigInterf(b)<1?`, interference ×${rigInterf(b).toFixed(2)}`:''}, no rig wait`)}</span></div>` : ''}
     ${fShare ? `<div class="tr"><span class="tl">${TR('Après farm-out','After farm-out')} (${Math.round(fShare*100)} %)</span><span>${TR('votre coût net','your net cost')} ${formatM(cost-fPay)}, ${TR('part des revenus','revenue share')} ${Math.round((1-fShare)*100)} %</span></div>` : ''}
     ${(G.simple||!rigWaitMax()) ? '' : `<div class="tr"><span class="tl">${TR('Appareils de forage','Drilling rigs')}</span><span style="color:var(--red);">${TR(`marché tendu : jusqu'à ${rigWaitMax()} mois d'attente`,`tight market: up to ${rigWaitMax()} months wait`)}</span></div>`}
     <div class="tr"><span class="tl">${TR(`Probabilité de succès`,`Probability of success`)}</span><span>${probKnown?`${(prob*100).toFixed(0)}% × ${(relHere*100).toFixed(0)}${TR(`% (fiabilité du matériel à `,`% (equipment reliability at `)}${Math.round(depth)}${TR(` m, soit `,` m, i.e. `)}${Math.round(depth/eq.maxDepth*100)}${TR(`% de sa limite)`,`% of its limit)`)}`:TR('Inconnue : réalisez une sismique 3D pour l\'estimer','Unknown: run a 3D seismic survey to estimate it')}</span></div>
@@ -11733,6 +11802,7 @@ document.getElementById('pauseHomeBtn').addEventListener('click', ()=>{
 });
 
 const GLOSSARY_ENTRIES = [
+  {term:'RIG', def:TR('Pad de forage à terre ou plateforme en mer, posé sur un bloc qui a déjà un puits productif. Il sert de point de départ à des forages horizontaux (satellites) vers les blocs voisins, jusqu\'à 1 bloc (2 en Senior et Grande exploration, avec plus de production mais plus de coût). Il économise du temps, une part du coût de forage et, en mer, la charge fixe. Chaque satellite garde son risque géologique, et les puits voisins se partagent le réservoir : la production baisse un peu avec chaque voisin.','Drilling pad onshore or offshore platform, installed on a block that already has a producing well. It is the starting point for horizontal wells (satellites) to neighbouring blocks, up to 1 block away (2 in Senior and Grand exploration, with more production but higher cost). It saves time, part of the drilling cost and, offshore, the fixed charge. Each satellite keeps its geological risk, and neighbouring wells share the reservoir: production drops a little with each neighbour.')},
   {term:TR('Piège','Trap'), def:TR('Configuration géométrique qui empêche les hydrocarbures de continuer à migrer et les retient (anticlinal, faille scellante, biseau stratigraphique, flanc de dôme de sel).','Geometric configuration that stops hydrocarbons from migrating further and holds them (anticline, sealing fault, stratigraphic pinch-out, salt dome flank).')},
   {term:TR('Réservoir','Reservoir'), def:TR('Roche poreuse et perméable capable de stocker des hydrocarbures et de les laisser circuler (grès, calcaire fracturé ou karstifié).','Porous and permeable rock able to store hydrocarbons and let them flow (sandstone, fractured or karstified limestone).')},
   {term:'Couverture', def:TR('Roche imperméable au-dessus du réservoir qui bloque la migration verticale des hydrocarbures (argile épaisse, évaporite).','Impermeable rock above the reservoir that blocks vertical migration of hydrocarbons (thick clay, evaporite).')},
@@ -12565,7 +12635,7 @@ function _doStartGame(){
     regMap:null,
     firstRun: !!window.__firstRun, frMsg:{},   // V5.152 : carte géologique régionale (propre à chaque partie)
     dataCat:null,   // V5.148 : le catalogue des voisins est propre à chaque partie (il persistait d'une partie à l'autre dans la même session)
-    wells:[], drilling:[], sectionA:null, sectionB:null, sectionPath:null, sectionsHistory:[], marketEvents:[], informant:null, stormMonthsLeft:0, taxMonthsLeft:0, eventLog:[], calibLog:[],
+    wells:[], pads:[], drilling:[], sectionA:null, sectionB:null, sectionPath:null, sectionsHistory:[], marketEvents:[], informant:null, stormMonthsLeft:0, taxMonthsLeft:0, eventLog:[], calibLog:[],
     tool:'select', history:[], lastCF:0, lastRevenue:0, lastOpex:0, lastLoanPayment:0,
     priceTrend:0, priceTrendTarget:0, revealFieldsMode:false,
     // Finance
