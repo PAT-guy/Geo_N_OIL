@@ -1279,3 +1279,11 @@ Correction (V5.182) : 28 questions fixes réécrites (réponses raccourcies, mau
 ## V5.187 : retrait de l'incertitude liée aux failles
 
 - Sur demande de Guy, `gsFaultProx()` et le gonflement d'incertitude près des failles détectées (V5.184) sont retirés. Le krigeage et la couche Incertitude redeviennent ceux de V5.183. Les repères et le bouton Sondés (V5.184) et les surfaces par horizon (V5.186) restent. Pas de ruban d'incertitude prévu.
+
+## V5.188 : téléphone en paysage et 360 px
+
+- `isShortScreen()` : hauteur de 500 px ou moins et largeur de 1000 px ou moins (téléphone en paysage). La mise en page mobile s'applique (avant, 740 px de large retombait en mise en page bureau et l'en-tête occupait tout l'écran : grille à 572 px) et le corps reçoit la classe `short-screen`.
+- `short-screen` : en-tête sur une ligne (49 px), guide sur une ligne, barre d'outils qui défile, barre d'écrans de 36 px, légendes de carte masquées, calculatrice remontée. La grille commence à 170 px.
+- 360 px de large : le libellé « Traits de coupe » devient « A–B » (titre complet conservé), ce qui ramène la barre d'outils à deux lignes (grille à 322 px au lieu de 368), et la carte 12 × 12 s'ajuste en largeur avec des cases de 22 px minimum (au lieu de 44 px avec 246 px de défilement).
+- Limites : en paysage les cases font 14 px et la carte défile verticalement ; la carte 35 × 35 défile encore sur les deux axes. Pas testé sur un vrai appareil.
+- Test : `paysage_360`.

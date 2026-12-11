@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.187</title>
+<title>GeoExplorer V5.188</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -937,6 +937,31 @@ body.mobile-layout .guide-mini::after{content:'▾'; font-size:15px; padding:0 4
 body.mobile-layout #guideBar.open .guide-mini::after{content:'▴';}
 body.mobile-layout .guide-act{min-height:40px; padding:6px 12px; font-size:13.5px;}
 body.mobile-layout #mapWrap{padding-bottom:72px;}
+/* V5.188 : à 360 px la barre d'outils de la carte passait sur trois lignes (les boutons de zoom tombaient seuls en bas). Le libellé « Traits de coupe » devient « A–B » (la case garde son titre complet) : tout tient sur deux lignes. */
+@media (max-width:400px){ body.mobile-layout .lab-secchk .sec-lbl{display:none;} body.mobile-layout .lab-secchk::after{content:'A–B'; font-size:12.5px; color:var(--muted); font-family:var(--mono);} body.mobile-layout #sondBtn, body.mobile-layout #krgBtn{padding-left:7px; padding-right:7px;} }
+/* V5.188 : téléphone en paysage (écran de moins de 500 px de haut) : tout tient sur peu de lignes pour laisser de la place à la carte. En-tête sur une ligne, guide sur une ligne, barre d'outils qui défile, barre d'écrans plus basse. */
+body.short-screen header{padding:4px 10px; gap:4px 8px; flex-wrap:nowrap;}
+body.short-screen .brand-name, body.short-screen .hbreak, body.short-screen .hud-goal-txt, body.short-screen .hud-item:has(#hudCF){display:none;}
+body.short-screen .brand .logo-mark{width:28px;height:28px;}
+body.short-screen .hud-budget{max-width:200px;}
+body.short-screen #hudBudget{font-size:17px;}
+body.short-screen .hud-item{order:3;}
+body.short-screen #btnSpeedCycle{order:5;} body.short-screen #btnMenu{order:6;}
+body.short-screen #btnPriceAlert, body.short-screen #btnInformant{order:4;}
+body.short-screen #guideBar{flex-direction:row; align-items:center; margin:4px 10px 0; padding:4px 8px; gap:8px; flex-wrap:nowrap;}
+body.short-screen .guide-mini{width:auto; flex:0 0 auto; min-height:20px;}
+body.short-screen .guide-mini > span:last-child{overflow:visible; white-space:nowrap;}
+body.short-screen .guide-act{width:auto; flex:1 1 auto; min-height:36px; padding:6px 12px;}
+body.short-screen .map-toolbar{flex-wrap:nowrap; overflow-x:auto; padding:4px 10px; gap:8px; scrollbar-width:none;}
+body.short-screen .map-toolbar::-webkit-scrollbar{display:none;}
+body.short-screen .map-toolbar > *{flex:0 0 auto;}
+body.short-screen .map-toolbar > div[style*="margin-left:auto"]{flex-wrap:nowrap; width:auto; margin-left:8px !important;}
+body.short-screen #toolLabel, body.short-screen #zoomLbl{display:none !important;}
+body.short-screen #mobileScreenBar button{flex-direction:row; justify-content:center; padding:5px 2px; gap:5px; font-size:12px; min-height:36px;}
+body.short-screen #mobileScreenBar .ico{width:16px;height:16px;}
+body.short-screen #mapWrap{padding-bottom:44px;}
+body.short-screen #mapLegend, body.short-screen #mapLegendMini{display:none !important;}
+body.short-screen #calcFab{bottom:44px; width:40px; height:40px;}
 /* V5.138 : texte courant justifié, avec césure automatique (la langue de la page suit le choix FR/EN) pour éviter les rivières de blancs. Seuls les blocs de prose sont concernés : pas les boutons, lignes de tableau, titres ni textes centrés. */
 #mapLegend p,.pc-note,.kcard .k-txt,.ps-detail,.wl-read,.wl-note,.study-card .sc-desc,.drill-summary,.log-entry,.ld-msg,.mode-desc,.q-brief,.est-hint,.bv-cap,#alertMsg,#drillRevealDetail,.mg-grp .mg-d,#confirmMsg,.glossary-term,.end-line,.debrief-entry,.debrief-summary,.tip-l,#basinBrief,#lmText,#tutoSlideBody,#sectionInterpret div,#krgLegend,.msheet .ms-sum,
 div[style*="line-height:1.5"]:not([style*="text-align"]):not([style*="display:flex"]):not([style*="grid"]),
@@ -1629,7 +1654,7 @@ div[style*="line-height:1.75"]:not([style*="text-align"]):not([style*="display:f
         <select id="krgHor" class="btn" style="display:none;max-width:190px;"></select>
         <button class="btn" id="sondBtn" aria-pressed="false"><span class="i18n" data-fr="Sondés" data-en="Surveyed">Sondés</span></button>
         <label class="krg-chk" id="krgUncLbl" style="display:none;" title="Superpose les hachures d'incertitude (écart-type de krigeage) à la couche de valeur. Éteint, la couche montre la valeur seule ; la couche Incertitude montre l'écart-type seul."><input type="checkbox" id="krgUncChk"> <span class="i18n" data-fr="Hachures d'incertitude" data-en="Uncertainty hatching">Hachures d'incertitude</span></label>
-        <label class="lab-secchk" title="Afficher ou masquer tous les traits de coupe sur la carte (la coupe affichée en trait plein, les autres en pointillé)"><input type="checkbox" id="secLineChk" checked onchange="labToggleSecLine(this.checked)"> Traits de coupe</label>
+        <label class="lab-secchk" title="Afficher ou masquer tous les traits de coupe sur la carte (la coupe affichée en trait plein, les autres en pointillé)"><input type="checkbox" id="secLineChk" checked onchange="labToggleSecLine(this.checked)"> <span class="sec-lbl">Traits de coupe</span></label>
         <button class="btn" id="zoomOut" aria-label="Zoom arrière">−</button>
         <span id="zoomLbl" style="font-size:12.5px; color:var(--muted); min-width:40px; text-align:center; font-family:var(--mono);">100%</span>
         <button class="btn" id="zoomIn" aria-label="Zoom avant">+</button>
@@ -11512,11 +11537,14 @@ document.getElementById('btnX4').addEventListener('click',()=>setSpeed(4));
 // à la fois, piloté par la classe .mobile-layout sur <body>, recalculée au
 // redimensionnement et à chaque bascule du Mode téléphone manuel.
 function isMobileLayout(){
-  return document.documentElement.classList.contains('phone-mode') || window.innerWidth <= 720;
+  return document.documentElement.classList.contains('phone-mode') || window.innerWidth <= 720 || isShortScreen();
 }
+// V5.188 : téléphone en paysage (écran bas, jusqu'à ~930 px de large) : mise en page mobile, avec en-tête et barres compactés (classe short-screen)
+function isShortScreen(){ return window.innerHeight <= 500 && window.innerWidth <= 1000; }
 function updateMobileLayoutClass(){
   const on = isMobileLayout();
   document.body.classList.toggle('mobile-layout', on);
+  document.body.classList.toggle('short-screen', isShortScreen());
   // Le header peut faire 1 ou 2 lignes selon le contenu du HUD (mode TP,
   // finance, etc.) : sa hauteur réelle est mesurée plutôt que supposée fixe,
   // pour que les volets plein écran mobile démarrent toujours juste en
@@ -12269,7 +12297,7 @@ function startGame(){
     }, 30);
   } else {
     _doStartGame();
-    requestAnimationFrame(()=>{ if(G.gridSize>=20) fitMap(true); else if(G.gridSize<=8 && isMobileLayout()) fitMapWidth(); else if(G.gridSize<=12 && isMobileLayout()) fitMapWidth(28); });   // V5.134 : carte de 12 colonnes entière à l'écran quand les cases restent d'au moins 28 px   // petite carte sur téléphone : ajustée à l'écran, sans colonne coupée
+    requestAnimationFrame(()=>{ if(G.gridSize>=20) fitMap(true); else if(isShortScreen()) fitMap(true); else if(G.gridSize<=8 && isMobileLayout()) fitMapWidth(); else if(G.gridSize<=12 && isMobileLayout()) fitMapWidth(window.innerWidth<=400 ? 22 : 28); });   // V5.134 : carte de 12 colonnes entière à l'écran quand les cases restent d'au moins 28 px   // petite carte sur téléphone : ajustée à l'écran, sans colonne coupée
   }
 }
 
