@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.189</title>
+<title>GeoExplorer V5.190</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -4835,10 +4835,13 @@ const PROD_BASE = 75;            // puits neuf : 63 avant le produit de Rose, 13
 const PROD_BASE_SIDETRACK = 61;  // side-track sur un 2e réservoir
 // Un puits en mer produit beaucoup plus qu'un puits à terre : réservoirs plus épais et plus perméables, puits
 // complétés pour de gros débits (en vrai de 500 à 3 000 bbl/j sur la plateforme continentale, contre quelques dizaines
-// à quelques centaines à terre). Ici ×8 (environ 340 bbl/j médian), pour un coût ×6 et 80 k$ de charges fixes par
+// à quelques centaines à terre). Ici ×16 (environ 680 bbl/j médian), pour un coût ×6 et 80 k$ de charges fixes par
 // mois : l'échelle monétaire du jeu ne permet pas les coûts réels (15 à 100 M$ par puits). Avant la V4.35, un puits
 // en mer produisait comme un puits à terre pour 2,8 fois le coût : le puits médian valait 0,2 fois son coût.
-let OFFSHORE_PROD_MULT = 8;
+// V5.190 : ×8 donnait un forage en mer à −8,8 M$ d'espérance (16 % des blocs rentables) contre −0,3 M$ à terre (25 %), parce que les blocs
+// en mer sont plus profonds (2 400 m contre 1 900 m) et que le gain par dollar investi n'était que de 2,6 contre 5. Mesuré sur 30 cartes
+// avec les vraies probabilités : ×12 donne −4,0 M$ (21 %), ×16 donne +0,8 M$ (26 %, comme à terre), ×20 donne +5,7 M$ (30 %).
+let OFFSHORE_PROD_MULT = 16;
 // Coûts d'un site en mer : forage et charges fixes mensuelles (à terre : 8 k$ par mois)
 let OFFSHORE_COST_MULT = 6, OFFSHORE_OPEX = 80000;
 // Coût des forages : les prix des services pétroliers (appareils de forage, équipes) suivent le cours du brut avec un
