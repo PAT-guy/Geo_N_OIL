@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.206</title>
+<title>GeoExplorer V5.207</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -1728,21 +1728,22 @@ div[style*="line-height:1.75"]:not([style*="text-align"]):not([style*="display:f
 </div>
 
 <!-- Tutoriel interactif -->
-<div id="tutorialModal" style="position:fixed;inset:0;z-index:1500;background:var(--bg);display:none;flex-direction:column;align-items:center;overflow-y:auto;padding:20px 14px 40px;">
-  <div class="menu-card" style="max-width:600px;">
-    <div class="cg-header">
-      <div class="menu-title" style="font-size:18px;">🎓 Tutoriel</div>
-      <button class="cg-close" id="tutoCloseBtn">✕ Fermer</button>
+<div id="tutorialModal" style="position:fixed;inset:0;z-index:1500;background:color-mix(in srgb, var(--ink) 55%, transparent);display:none;flex-direction:column;align-items:center;justify-content:center;overflow-y:auto;padding:20px 14px;">
+  <div class="menu-card tuto-card" style="max-width:760px;width:100%;">
+    <div class="tuto-top">
+      <span class="tuto-count" id="tutoCount"></span>
+      <div id="tutoDots" class="tuto-bar"></div>
+      <button type="button" class="tuto-skip" id="tutoCloseBtn">Passer le tutoriel</button>
     </div>
-    <div id="tutoDots" style="display:flex;gap:6px;justify-content:center;margin:10px 0;"></div>
-    <div id="tutoSlideTitle" style="color:var(--amber);font-size:15px;font-weight:600;margin-bottom:10px;"></div>
-    <div id="tutoSlideBody" style="font-size:13.5px;line-height:1.75;color:var(--text);min-height:260px;"></div>
-    <div style="display:flex;justify-content:space-between;margin-top:16px;">
-      <button class="cg-close" id="tutoPrevBtn">← Précédent</button>
-      <button class="cg-close" id="tutoSkipBtn">Passer le tutoriel</button>
-      <button class="study-btn study-btn-compact" id="tutoNextBtn">Suivant →</button>
+    <div id="tutoSlideTitle" class="tuto-title"></div>
+    <div id="tutoSlideBody" style="font-size:14px;line-height:1.75;color:var(--text);min-height:240px;"></div>
+    <div class="tuto-nav">
+      <button class="tuto-prev" id="tutoPrevBtn">← Précédent</button>
+      <span class="tuto-nextlbl" id="tutoNextLbl"></span>
+      <button class="tuto-next" id="tutoNextBtn">Suivant →</button>
     </div>
   </div>
+</div>
 </div>
 
 <!-- Modal cibles TP -->
@@ -15104,11 +15105,11 @@ function _doStartGame(){
     const s = deck[tutoIdx];
     document.getElementById('tutoSlideTitle').textContent = `${tutoIdx+1}/${deck.length} · ${s.title}`;
     document.getElementById('tutoSlideBody').innerHTML = s.body + (s.fig && FIGS[s.fig] ? FIGS[s.fig]() : '');
-    document.getElementById('tutoDots').innerHTML = deck.map((_,i)=>
-      `<span style="width:7px;height:7px;border-radius:50%;background:${i===tutoIdx?'var(--amber)':'var(--line)'};"></span>`
-    ).join('');
+    document.getElementById('tutoDots').innerHTML = deck.map((_,i)=>`<span class="${i<=tutoIdx?'on':''}"></span>`).join('');
+    document.getElementById('tutoCount').textContent = TR(`Tutoriel · ${tutoIdx+1} sur ${deck.length}`,`Tutorial · ${tutoIdx+1} of ${deck.length}`);
+    { const nx = deck[tutoIdx+1]; document.getElementById('tutoNextLbl').textContent = nx ? TR('Suivant : ','Next: ') + nx.title : ''; }
     document.getElementById('tutoPrevBtn').style.visibility = tutoIdx===0 ? 'hidden' : 'visible';
-    document.getElementById('tutoNextBtn').textContent = tutoIdx===deck.length-1 ? TR('✓ Terminer','✓ Finish') : 'Suivant →';
+    document.getElementById('tutoNextBtn').textContent = tutoIdx===deck.length-1 ? TR('Terminer','Finish') : TR('Suivant →','Next →');
     const fl = document.getElementById('tutoFullLink'); if(fl) fl.onclick = e => { e.preventDefault(); tutoOpen(false); };
   }
 
@@ -17204,6 +17205,18 @@ details.fold > summary::-webkit-details-marker{ display:none; }
 .blk-msg{font-size:13px;line-height:1.5;}
 .blk-exit{display:block;width:100%;text-align:left;border:1px solid var(--ink);background:var(--panel);color:var(--text);border-radius:8px;padding:9px 12px;font:inherit;font-size:13px;cursor:pointer;}
 .blk-exit:hover{background:var(--ink);color:var(--on-ink);}
+.tuto-card{padding:26px 30px;border-radius:16px;}
+.tuto-top{display:flex;align-items:center;gap:14px;margin-bottom:18px;font-size:13px;color:var(--muted);}
+.tuto-count,.tuto-skip{white-space:nowrap;}
+.tuto-bar{display:flex;gap:6px;flex:1;margin:0;}
+.tuto-bar span{height:6px;flex:1;max-width:28px;min-width:6px;border-radius:3px;background:var(--line);}
+.tuto-bar span.on{background:var(--ink);}
+.tuto-skip{background:none;border:0;color:var(--muted);text-decoration:underline;font:inherit;font-size:13px;cursor:pointer;margin-left:auto;}
+.tuto-title{font-family:var(--serif,Georgia,serif);font-size:24px;font-weight:700;color:var(--text);margin-bottom:12px;}
+.tuto-nav{display:flex;align-items:center;gap:12px;margin-top:20px;}
+.tuto-prev{border:1px solid var(--line);background:transparent;color:var(--text);border-radius:8px;padding:11px 18px;font:inherit;cursor:pointer;}
+.tuto-nextlbl{flex:1;text-align:right;font-size:13px;color:var(--muted);}
+.tuto-next{border:0;background:var(--ink);color:var(--on-ink);border-radius:8px;padding:12px 22px;font:inherit;font-weight:700;cursor:pointer;}
 /* V5.203 (maquette L1.2) : options de la partie, groupes, interrupteurs en encre (action), étiquettes, résumé à droite */
 #labOptModal .lo-box{max-width:1260px;width:100%;padding:28px 28px 24px;border-radius:16px;}
 .lo-top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;}

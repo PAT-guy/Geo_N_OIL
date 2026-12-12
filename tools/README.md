@@ -1359,3 +1359,7 @@ Limites. L'idée 3 affiche les probabilités estimées au moment de l'affichage 
 ## V5.206 : lot 1, messages de blocage (L1.13), cas 1 et 2
 
 Quand le forage est impossible, la fiche dit pourquoi à l'endroit du clic et propose la sortie en un bouton : matériel trop court (le texte donne la profondeur estimée et la limite, un bouton choisit le matériel le moins cher qui suffit), budget insuffisant (le manque est chiffré, un bouton propose le matériel moins cher qui atteint encore la profondeur, rappel de l'emprunt en mode Finance). Les autres cas de la maquette (forer sans aucune donnée, sismique sans profil, bloc déjà foré, toast à 5 s) ne sont pas repris dans ce lot : le jeu y réagit déjà par un refus dans le journal ou un message, à reprendre un par un. Test : `blocages.js`. Le prix du matériel moins cher est proportionnel au coût actuel : exact pour un vertical, approché pour un frac (complétion non proportionnelle).
+
+## V5.207 : lot 1, tutoriel (L1.12)
+
+La fenêtre du tutoriel suit la maquette : compteur « Tutoriel · 2 sur 15 », barre de progression en segments d'encre, lien « Passer le tutoriel » en haut à droite, titre en serif, bas de fenêtre « Suivant : <titre de la diapositive suivante> » avec bouton en encre. Les identifiants et le format du titre (`2/15 · Titre`) sont conservés pour les tests existants. L'illustration propre à chaque diapositive reste celle d'avant (figures SVG existantes) : la maquette montre un schéma neuf des quatre facteurs avec symboles de trame, non repris ici.
