@@ -30,7 +30,7 @@ const { chromium } = require('playwright'); const path = require('path');
       const dw=wellEconomicsRaw(b.well).fixedOp; o[tag+'_discFixed']=dw;
       o[tag+'_liab']=rigAbandon(); o[tag+'_interf']=rigInterf(nb2 || nb1);
       o[tag+'_payload']= Array.isArray(buildPayload().G.pads) && buildPayload().G.pads.length===1;
-      o[tag+'_marker']=!!b.el.querySelector('.rig-mk');
+      o[tag+'_marker']=!!b.el.querySelector('.slot-bl .rig');
       o[tag+'_oneRigPerBlock']=!rigCanBuild(b);
     }
     // portée longue : Junior limité à 1 bloc

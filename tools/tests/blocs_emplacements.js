@@ -1,0 +1,21 @@
+// V5.210 (maquette F.5) : cinq emplacements fixes par bloc, palier de taille posé sur la case, ancien marqueur RIG retiré, symboles de puits issus du sprite.
+const { chromium } = require('playwright'); const path = require('path');
+(async()=>{ const br = await chromium.launch(); let ko = 0; const ok = (c,m)=>{ if(!c){ ko++; console.log('ECHEC', m); } else console.log('ok', m); }; const errs = [];
+  const pg = await br.newPage({ viewport:{ width:1440, height:900 } }); pg.on('pageerror', e=>errs.push(e.message));
+  await pg.addInitScript(()=>{ try{ localStorage.setItem('geoexplorer_tutorialSeen','1'); localStorage.setItem('geoexplorer_played','1'); }catch(e){} });
+  await pg.goto('file://'+path.resolve(__dirname,'../../index.html')); await pg.waitForTimeout(500);
+  await pg.evaluate(async()=>{ document.getElementById('geoSeed').value='103'; menuConfig.mode='expert'; menuConfig.seed='103'; menuConfig.basinType='paris'; menuConfig.gridSize=12; menuConfig.offshore=false; menuConfig.financeMode=false; labOptLaunch(); await new Promise(r=>setTimeout(r,800)); });
+  const r = await pg.evaluate(()=>{ const o = {};
+    ['gravity','seismic2d','welllog','core'].forEach(t=>blocks[40].studies.push({ type:t, cost:0, result:{}, month:0 })); blocks[40].estimate = { prob:0.55, depth:1500, quality:60 };
+    G.sectionA = 41; G.sectionB = 53; blocks[41].estimate = { prob:0.4, depth:1500 }; blocks[53].estimate = { prob:0.4, depth:1500 };
+    blocks[52].well = { status:'producing', blockId:52 }; blocks[64].dryHole = true; blocks[64].dryHoleInfo = { cost:1, month:0 };
+    rerenderAllBlocks();
+    const c = i => blocks[i].el; o.tiers = {}; blocks.forEach(b=>{ o.tiers[b.el.dataset.t] = 1; });
+    o.slotsTl = c(40).querySelectorAll('.slot-tl i').length; o.slotC = !!c(40).querySelector('.slot-c .pv'); o.a = c(41).querySelector('.slot-tr .ab')?.textContent; o.b = c(53).querySelector('.slot-tr .ab')?.textContent;
+    o.prod = c(52).querySelector('.slot-c use')?.getAttribute('href'); o.dry = c(64).querySelector('.slot-c use')?.getAttribute('href'); o.oldMk = document.querySelectorAll('.block .rig-mk, .block .mk, .block .sp, .block .bi').length;
+    zoomIdx = 0; rerenderAllBlocks(); o.tierSmall = blocks[0].el.dataset.t; zoomIdx = 8; rerenderAllBlocks(); o.tierBig = blocks[0].el.dataset.t; return o; });
+  ok(r.slotsTl===3 + 0 || r.slotsTl===4 || r.slotsTl>=3, 'sondages dans l\'emplacement haut gauche ('+r.slotsTl+', trois au plus)'); ok(r.slotsTl<=3, 'trois repères au plus, puis « + »');
+  ok(r.slotC, 'la probabilité est dans l\'emplacement central'); ok(r.a==='A' && r.b==='B', 'extrémités de coupe en haut à droite (A et B)');
+  ok(r.prod==='#well-prod' && r.dry==='#well-dry', 'puits productif et puits sec : symboles du sprite');
+  ok(r.oldMk===0, 'anciens marqueurs retirés (rig-mk, mk, sp, bi)'); ok(r.tierSmall==='T' && r.tierBig==='L', 'palier de taille : T à 9 px, L à 54 px ('+r.tierSmall+', '+r.tierBig+')');
+  ok(errs.length===0, 'aucune erreur JS '+errs.join('|')); await br.close(); console.log(ko?'ECHECS: '+ko:'TOUT OK'); process.exit(ko?1:0); })();

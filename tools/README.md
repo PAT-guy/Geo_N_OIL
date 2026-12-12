@@ -1377,3 +1377,9 @@ Décisions de Guy appliquées. L1.3 (chargement) abandonné : la génération du
 Probabilité d'avant forage mémorisée (`estProb` dans l'enregistrement de forage, puis sur le puits ou le puits sec) : l'idée 3 du bilan de fin de la Découverte affiche désormais les probabilités exactes. Tests : `accueil_v209.js`, `decouverte_bilan.js` (assertion ajoutée).
 
 Reste ouvert : décision de Guy sur la suite du lot 1 (L1.13 cas 3 à 6, trois onglets).
+
+## V5.210 : lot 2, blocs de la carte (F.5)
+
+`renderBlock()` pose le palier de taille (`data-t` L, M, S, XS ou T selon `CELL_SIZES`) et range les symboles dans cinq emplacements fixes : haut gauche les sondages (trois repères puis « + »), haut droit l'extrémité de coupe A ou B, centre une seule valeur (forage en cours, puits productif, puits sec ou probabilité), bas gauche le RIG (symbole `rig-c`, `rig-c-build` en construction, `rig-sea` en mer), bas droit « satellite possible » (`sat-plan`, quand le bloc est à portée d'un RIG prêt). Les anciens marqueurs `.rig-mk`, `.mk`, `.sp` et `.bi` ne sont plus produits. Les puits viennent du sprite du lot 0 (`well-prod`, `well-dry`, `well-drill`). Tests ajustés : `rig` (cherche `.slot-bl .rig`), `sondes_faille` (cherche `.slot-tl i`). Nouveau : `blocs_emplacements.js`.
+
+Limites. Le slot bas droit n'affiche que « satellite possible » ; « forage prévu » (bloc planifié) garde son contour vert actuel. Les couches de krigeage et d'incertitude ne passent pas par les emplacements (calques plein bloc). La légende de la carte n'est pas encore alignée sur les nouveaux symboles.

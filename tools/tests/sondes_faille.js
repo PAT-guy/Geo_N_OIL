@@ -9,7 +9,7 @@ const { chromium } = require('playwright'); const path = require('path');
     const a=blocks[20], b=blocks[21], c=blocks[60]; a.studies.push({type:'seismic2d',cost:0,result:{},month:0}); b.studies.push({type:'core',cost:0,result:{},month:0},{type:'welllog',cost:0,result:{},month:0}); c.dryHole=true;
     blocks.forEach(renderBlock);
     const cell=x=>document.querySelector(`.block[data-id="${x.id}"]`)||document.querySelectorAll('#grid .block')[x.id];
-    o.pipA = cell(a) && cell(a).querySelectorAll('.sp i').length; o.pipB = cell(b) && cell(b).querySelectorAll('.sp i').length; o.pipNone = cell(blocks[100]) && cell(blocks[100]).querySelectorAll('.sp i').length;
+    o.pipA = cell(a) && cell(a).querySelectorAll('.slot-tl i').length; o.pipB = cell(b) && cell(b).querySelectorAll('.slot-tl i').length; o.pipNone = cell(blocks[100]) && cell(blocks[100]).querySelectorAll('.slot-tl i').length;
     document.getElementById('sondBtn').click();
     o.hit = document.querySelectorAll('.block.sond-hit').length; o.dim = document.querySelectorAll('.block.sond-dim').length; o.legend = document.getElementById('sondLegend').style.display;
     document.querySelector('#sondLegend input[data-sk="dry"]').click(); o.hitSansSec = document.querySelectorAll('.block.sond-hit').length;

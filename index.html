@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.209</title>
+<title>GeoExplorer V5.210</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -8080,11 +8080,14 @@ function renderBlock(b){
   }
   if(b.isOffshore) div.classList.add('offshore','sea');
 
+  // V5.210 (maquette F.5) : cinq emplacements fixes, un symbole par emplacement ; palier de taille posé sur la case
+  { const cs = CELL_SIZES[zoomIdx]; div.dataset.t = cs>=44 ? 'L' : cs>=28 ? 'M' : cs>=22 ? 'S' : cs>=14 ? 'XS' : 'T'; }
   const drilling = G.drilling.some(d=>d.blockId===b.id);
-  if(drilling)        { div.classList.add('drilling'); div.insertAdjacentHTML('beforeend', icon('clock')); }
-  else if(b.well)     { div.insertAdjacentHTML('beforeend', icon('drop','fill:currentColor;color:var(--green);')); }
-  else if(b.dryHole)  { div.insertAdjacentHTML('beforeend', icon('x','color:var(--red);stroke-width:2.4;')); }
-  else if(!G.revealFieldsMode && est?.prob !== undefined) div.insertAdjacentHTML('beforeend', `<span class="pv">${Math.round(est.prob*100)}</span>`);
+  const sym = id => `<svg aria-hidden="true"><use href="#${id}"/></svg>`;
+  if(drilling)        { div.classList.add('drilling'); div.insertAdjacentHTML('beforeend', `<span class="slot slot-c">${sym('well-drill')}</span>`); }
+  else if(b.well)     { div.insertAdjacentHTML('beforeend', `<span class="slot slot-c">${sym('well-prod')}</span>`); }
+  else if(b.dryHole)  { div.insertAdjacentHTML('beforeend', `<span class="slot slot-c">${sym('well-dry')}</span>`); }
+  else if(!G.revealFieldsMode && est?.prob !== undefined) div.insertAdjacentHTML('beforeend', `<span class="slot slot-c"><span class="pv">${Math.round(est.prob*100)}</span></span>`);
 
   if(GS_UNC_ON && !G.revealFieldsMode && !G.simple){ const u=gsUncertainty()[b.id]; div.insertAdjacentHTML('beforeend', `<span class="unc" style="opacity:${(0.12+0.88*u).toFixed(2)}"></span>`); }
   if(GS_KRG && !G.revealFieldsMode && !G.simple){ const S=gsSurface(GS_KRG); if(S){ const i=b.id, u=clamp(S.sd[i]/S.sd0,0,1), t=clamp((S.m[i]-S.lo)/((S.hi-S.lo)||1),0,1);
@@ -8097,12 +8100,13 @@ function renderBlock(b){
     if(er) div.insertAdjacentHTML('beforeend', `<span class="fe fe-r ${er.level}" title="${gsFaultTitle(er).replace(/"/g,'&quot;')}"></span>`);
     if(eb) div.insertAdjacentHTML('beforeend', `<span class="fe fe-b ${eb.level}" title="${gsFaultTitle(eb).replace(/"/g,'&quot;')}"></span>`); }
   { const st = sondTypes(b), pip = [...st].filter(t=>t!=='well'&&t!=='dry');
-    if(pip.length && !G.simple) div.insertAdjacentHTML('beforeend', `<span class="sp">${pip.map(t=>`<i class="t-${t}"></i>`).join('')}</span>`);
+    if(pip.length && !G.simple) div.insertAdjacentHTML('beforeend', `<span class="slot slot-tl">${pip.slice(0,3).map(t=>`<i class="t-${t}"></i>`).join('')}${pip.length>3?'<b>+</b>':''}</span>`);
     if(SOND_ON && !G.simple){ div.classList.add([...st].some(t=>!SOND_OFF.has(t)) ? 'sond-hit' : 'sond-dim'); } }
-  if(rigOf(b) && !G.simple){ const r = rigOf(b); div.classList.add('has-rig'); div.insertAdjacentHTML('beforeend', `<span class="rig-mk${r.ready>G.month?' building':''}" title="${TR('RIG','RIG')}"></span>`); }
+  if(rigOf(b) && !G.simple){ const r = rigOf(b), bld = r.ready>G.month; div.classList.add('has-rig','has-bl'); div.insertAdjacentHTML('beforeend', `<span class="slot slot-bl${bld?' building':''}" title="${TR('RIG','RIG')}${bld?TR(' (en construction)',' (under construction)'):''}"><svg class="rig" aria-hidden="true"><use href="#${bld?'rig-c-build':(b.isOffshore?'rig-sea':'rig-c')}"/></svg></span>`); }
+  else if(!G.simple && !drilling && rigSat(b,'horizontal')){ div.classList.add('has-br'); div.insertAdjacentHTML('beforeend', `<span class="slot slot-br" title="${TR('Satellite possible depuis un RIG','Satellite possible from a RIG')}"><span class="pastille">${sym('sat-plan')}</span></span>`); }
   if(selectedBlock===b.id) div.classList.add('selected');
-  if(G.sectionA===b.id){ div.classList.add('section-a'); div.insertAdjacentHTML('beforeend','<span class="mk">A</span>'); }
-  if(G.sectionB===b.id){ div.classList.add('section-b'); div.insertAdjacentHTML('beforeend','<span class="mk">B</span>'); }
+  if(G.sectionA===b.id){ div.classList.add('section-a'); div.insertAdjacentHTML('beforeend','<span class="slot slot-tr"><span class="ab">A</span></span>'); }
+  if(G.sectionB===b.id){ div.classList.add('section-b'); div.insertAdjacentHTML('beforeend','<span class="slot slot-tr"><span class="ab">B</span></span>'); }
 }
 
 function structColor(t, est, offshore, inSalt){
