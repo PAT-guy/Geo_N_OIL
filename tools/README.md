@@ -1349,3 +1349,9 @@ Le contour ambre clignotant du coach est remplacé par le halo `gx-halo` (jaune,
 Corrections de la section « Points à vérifier » du handoff. Le texte du RIG ne promet plus « coût et temps réduits » (rabais sur le coût, mais production réduite par les puits voisins). Les questions de lame mince n'affichent plus la clé interne `[ciment:{…}]` (le rendu utilise `ask`, `q` ne sert plus qu'à l'identifiant). `rigInterf()` ne s'applique qu'aux satellites (`d.rig`), pas à un horizontal hors RIG : aucun changement de code.
 
 Reste à faire pour le lot 1 : trois onglets visibles avec ouverture automatique du panneau en Découverte, étape « Idée à retenir », écrans de fin L1.9 et L1.10, chargement, tutoriel, messages bloquants.
+
+## V5.205 : lot 1, fin de la Découverte (L1.9 et L1.10)
+
+L'écran de fin d'une partie en Découverte reçoit en tête le bilan de la maquette : chronique « Votre partie, étape par étape » construite sur les études et forages réellement faits (une seule ligne de gravimétrie, sismique 3D regroupée par zone, coûts en k$), trois « idées à retenir » dont les chiffres viennent de la partie, résumé copiable (graine, durée, études, forages, budget final ; rien n'est envoyé) et, repliable, le comparatif « De Découverte à Junior ». Le titre VICTOIRE et le reste de l'écran existants sont conservés : la maquette L1.9 est une refonte complète de la page, ce lot n'ajoute que le contenu.
+
+Limites. L'idée 3 affiche les probabilités estimées au moment de l'affichage (dernière estimation du bloc), pas celles d'avant le forage, car le jeu ne mémorise pas l'estimation d'avant forage ; à ajouter si l'on veut l'exactitude. Les lignes du tableau Senior et Expert ne couvrent que trois aides vérifiées dans le code, pas les huit de la maquette. Test : `decouverte_bilan.js`.

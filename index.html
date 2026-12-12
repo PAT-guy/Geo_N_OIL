@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.204</title>
+<title>GeoExplorer V5.205</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -7430,7 +7430,43 @@ function campaignStory(reason){
     + P.map(x=>`<p style="margin:0 0 6px;">${x}</p>`).join('')
     + `<p style="margin:6px 0 0;"><b style="color:${t.c}">${t.n}</b> <span style="color:var(--muted)">${t.r}</span> ${TR('«\u00a0'+close[1]+'\u00a0»','“'+close[2]+'”')}</p></div>`;
 }
+// V5.205 (maquette L1.9 et L1.10) : bilan de fin de la Découverte, tiré de la partie réellement jouée
+function discoveryRecapHtml(){
+  const MO = TR('janv.,févr.,mars,avr.,mai,juin,juil.,août,sept.,oct.,nov.,déc.','Jan,Feb,Mar,Apr,May,Jun,Jul,Aug,Sep,Oct,Nov,Dec').split(',');
+  const ml = m => { const d = new Date(2026,0,1); d.setMonth(d.getMonth()+m); return MO[d.getMonth()]+' '+String(d.getFullYear()).slice(2); };
+  const SN = { gravity:TR('Gravimétrie','Gravity survey'), seismic2d:TR('Sismique 2D','2D seismic'), seismic3d:TR('Sismique 3D','3D seismic') };
+  const ev = []; let gravDone = false;
+  blocks.forEach(b=>{
+    (b.studies||[]).forEach(st=>{ if(!SN[st.type]) return;
+      if(st.type==='gravity'){ if(gravDone) return; gravDone = true; ev.push({ m:st.month||0, k:'s', t:`${SN.gravity} ${TR('sur toute la carte','across the map')}`, c:(STUDIES.gravity && STUDIES.gravity.cost) || 0 }); return; }
+      const zk = st.zone ? st.type+':'+st.zone : null;
+      if(zk){ const prev = ev.find(e=>e.zk===zk); if(prev){ prev.c += st.cost||0; return; } }
+      ev.push({ m:st.month||0, k:'s', zk, t:`${SN[st.type]} ${TR(`bloc (${b.x}, ${b.y})`,`block (${b.x}, ${b.y})`)}`, c:st.cost||0 }); });
+    if(b.dryHole && b.dryHoleInfo) ev.push({ m:b.dryHoleInfo.month||0, k:'d', t:TR(`Forage (${b.x}, ${b.y}) : sec`,`Well (${b.x}, ${b.y}): dry`), c:b.dryHoleInfo.cost||0, b });
+  });
+  G.wells.forEach(w=>{ const b = blocks[w.blockId]; if(b) ev.push({ m:w.month||0, k:'w', t:TR(`Forage (${b.x}, ${b.y}) : gisement`,`Well (${b.x}, ${b.y}): discovery`), c:w.cost||0, b }); });
+  ev.sort((a,z)=>a.m-z.m);
+  const k$ = v => Math.round(v/1000).toLocaleString(document.documentElement.lang==='en'?'en-US':'fr-FR').replace(/ | /g,' ')+' k$';
+  const ic = k => k==='d' ? '<span class="dr-n bad"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></span>' : '<span class="dr-n ok"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></span>';
+  let n = 0; const rows = ev.map(e=>`<div class="dr-row"><span class="dr-m">${ml(e.m)}</span>${e.k==='s' ? `<span class="dr-n">${++n}</span>` : ic(e.k)}<span class="dr-t">${e.t}</span><span class="dr-c">${k$(e.c)}</span></div>`).join('');
+  const studyCost = ev.filter(e=>e.k==='s').reduce((a,e)=>a+e.c,0), drills = ev.filter(e=>e.k!=='s'), drillCost = drills.reduce((a,e)=>a+e.c,0), avgDrill = drills.length ? drillCost/drills.length : 0;
+  const dry = ev.find(e=>e.k==='d'), win = ev.find(e=>e.k==='w');
+  const pr = b => b && b.estimate && typeof b.estimate.prob==='number' ? Math.round(b.estimate.prob*100) : null;
+  const card = (i,t,body) => `<div class="dr-card"><div class="dr-ck"><span class="dr-n ok"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></span>${TR('IDÉE','IDEA')} ${i}</div><b>${t}</b><p>${body}</p></div>`;
+  const f1 = v => v.toFixed(1).replace('.', document.documentElement.lang==='en'?'.':','), f2 = v => v.toFixed(2).replace('.', document.documentElement.lang==='en'?'.':',');
+  const c1 = card(1, TR('Étudier avant de forer','Study before drilling'), avgDrill>0 ? TR(`Vos études ont coûté ${f2(studyCost/1e6)} M$, soit ${f1(studyCost/avgDrill)} forage${studyCost/avgDrill>=2?'s':''}.`,`Your studies cost ${f2(studyCost/1e6)} M$, or ${f1(studyCost/avgDrill)} well${studyCost/avgDrill>=2?'s':''}.`) : TR(`Vos études ont coûté ${f2(studyCost/1e6)} M$.`,`Your studies cost ${f2(studyCost/1e6)} M$.`));
+  const c2 = card(2, TR('Il faut les quatre','All four are needed'), TR('Roche mère, réservoir, piège, couverture : un seul facteur manquant et le puits est sec.','Source rock, reservoir, trap, seal: a single missing factor and the well is dry.'));
+  const pd = dry && dry.b ? pr(dry.b) : null, pw = win && win.b ? pr(win.b) : null;
+  const c3 = card(3, TR('Une chance n\'est pas une certitude','A chance is not a certainty'), (pd!=null && pw!=null) ? TR(`À ${pd} % estimés, un puits a échoué ; à ${pw} %, un autre a réussi.`,`At ${pd} % estimated, one well failed; at ${pw} %, another one succeeded.`) : TR('Même une forte probabilité estimée peut finir par un puits sec, et l\'inverse.','Even a high estimated probability can end in a dry hole, and the reverse.'));
+  const lines = [`GeoExplorer ${(document.title.match(/V[\d.]+/)||[''])[0]} · ${TR('Découverte','Discovery')} · ${TR('graine','seed')} ${G.seedShown||'-'}`, `${TR('Durée de jeu','Game time')} : ${G.month} ${TR('mois','months')}`, `${TR('Études','Studies')} : ${ev.filter(e=>e.k==='s').length} · ${TR('forages','wells')} : ${drills.length} (${G.wells.length} ${TR('productif','productive')}, ${drills.length-G.wells.length} ${TR('sec','dry')})`, `${TR('Budget final','Final budget')} : ${f2(G.budget/1e6)} M$`];
+  const sum = lines.join('\n').replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  const rowsT = [[TR('Halo sur l\'action','Action halo'),TR('oui, tant que le guide attend','yes, while the guide waits'),TR('non','no'),TR('non','no'),TR('non','no')],[TR('Temps arrêté','Time stopped'),TR('oui','yes'),TR('non, pause libre','no, free pause'),TR('non','no'),TR('non','no')],[TR('Guide des étapes','Step guide'),TR('oui, ouvert','yes, open'),TR('oui, replié','yes, folded'),TR('non','no'),TR('non','no')]];
+  const tbl = `<table class="dr-tbl"><thead><tr><th>${TR('Aide','Help')}</th><th>${TR('Découverte','Discovery')}</th><th>Junior</th><th>Senior</th><th>Expert</th></tr></thead><tbody>${rowsT.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  const dj = `<details class="dr-jr"><summary>${TR('De Découverte à Junior : ce qui change','From Discovery to Junior: what changes')}</summary><p class="dr-lead">${TR('On retire l\'aide, jamais l\'information.','Help is removed, never information.')}</p><div class="dr-3"><div><b>${TR('Reste','Stays')}</b><p>${TR('Étiquettes de facteur sur la coupe, curseur d\'estimation, légende progressive.','Factor labels on the section, estimation slider, progressive legend.')}</p></div><div><b>${TR('Disparaît','Goes away')}</b><p>${TR('Halo de guidage, temps arrêté, coupe tracée par le jeu.','Guiding halo, stopped time, section drawn by the game.')}</p></div><div><b>${TR('Arrive','Comes in')}</b><p>${TR('Carte 12×12 avec terre et mer, onglets Études et Gisements, finance en option.','12×12 map with land and sea, Studies and Fields tabs, optional finance.')}</p></div></div>${tbl}</details>`;
+  return `<div class="dr" style="grid-column:1/-1;"><div class="dr-h">${TR('Votre partie, étape par étape','Your game, step by step')}</div><div class="dr-list">${rows}</div><div class="dr-cards">${c1}${c2}${c3}</div><div class="dr-sum"><div class="dr-h">${TR('Votre résumé','Your summary')} <span>${TR('rien n\'est envoyé automatiquement','nothing is sent automatically')}</span></div><pre id="drSum">${sum}</pre><button type="button" class="adv-reset" id="drCopy">${TR('Copier le résumé','Copy summary')}</button></div>${dj}</div>`;
+}
 function showEnd(reason){
+  try { coachTagPlace(null); document.querySelectorAll('.coach-hl').forEach(e=>e.classList.remove('coach-hl','gx-halo')); G.guideWaiting = false; } catch(e){}
   setSpeed(0);
   try { deleteAutoSave(); } catch(e){}  // une partie terminée ne se reprend pas
   // Une fenêtre de forage ou d'alerte encore ouverte ne doit pas rester par-dessus l'écran de fin.
@@ -7461,6 +7497,7 @@ function showEnd(reason){
   { const extra = recapMarketCalibHtml(); if(extra) document.getElementById('endStats').insertAdjacentHTML('beforeend', extra); }
   try{ if(!G.simple && !modeCfg().tpMode) document.getElementById('endStats').insertAdjacentHTML('afterbegin', campaignStory(reason)); }catch(e){}
   if(G.simple){
+    try { document.getElementById('endStats').insertAdjacentHTML('afterbegin', discoveryRecapHtml()); document.getElementById('drCopy')?.addEventListener('click', e=>{ const t = document.getElementById('drSum').textContent; try { navigator.clipboard.writeText(t); e.target.textContent = TR('Copié','Copied'); } catch(err){ e.target.textContent = TR('Copie impossible','Copy failed'); } }); } catch(err){ console.error(err); }
     document.getElementById('endStats').insertAdjacentHTML('beforeend', `<div style="grid-column:1/-1;font-size:12.5px;line-height:1.55;"><b>${TR(`🌱 Découverte terminée.`,`🌱 Discovery completed.`)}</b>${TR(` Vous avez fait la boucle complète : étudier, estimer, forer, apprendre du résultat. Le niveau `,` You have gone through the full loop: study, estimate, drill, learn from the result. The `)}<b>Junior</b>${TR(` ajoute une carte plus grande, la finance (emprunts, couverture, accidents), un marché qui bouge et un informateur.`,` level adds a bigger map, finance (loans, hedging, accidents), a moving market and an informant.`)}<br><button class="adv-reset" id="endJuniorBtn" style="margin-top:6px;">${TR(`Passer à Junior`,`Move up to Junior`)}</button></div>`);
     document.getElementById('endJuniorBtn')?.addEventListener('click', ()=>{ document.getElementById('endScreen').style.display='none'; document.getElementById('menu').classList.remove('hidden'); document.querySelector('.mode-card[data-mode="junior"]')?.click(); if(typeof quickRefresh==='function') quickRefresh(); });
   }
@@ -11429,6 +11466,7 @@ function coachTagPlace(el){
   let t = document.getElementById('coachTag');
   if(!el){ if(t) t.style.display = 'none'; return; }
   if(!t){ t = document.createElement('div'); t.id = 'coachTag'; t.setAttribute('aria-hidden','true'); document.body.appendChild(t); }
+  const es = document.getElementById('endScreen'); if(es && es.style.display==='flex'){ t.style.display = 'none'; return; }
   const r = el.getBoundingClientRect(); if(!r.width || !r.height){ t.style.display = 'none'; return; }
   t.textContent = TR('Commencez ici','Start here'); t.style.display = 'block';
   t.style.left = Math.max(60, Math.min(innerWidth-60, r.left + r.width/2)) + 'px'; t.style.top = Math.max(26, r.top - 12) + 'px';
@@ -11436,7 +11474,7 @@ function coachTagPlace(el){
 function guideCoachApply(g){
   if(_coachEl){ _coachEl.classList.remove('coach-hl','gx-halo'); _coachEl = null; coachTagPlace(null); }
   const cap = document.getElementById('guideCoach'); if(!cap) return;
-  const info = (G.simple && !guideHidden) ? guideCoachInfo(g) : null;
+  const endOn = document.getElementById('endScreen')?.style.display==='flex', info = (G.simple && !guideHidden && !endOn) ? guideCoachInfo(g) : null;
   cap.textContent = info ? info.text : ''; G.guideWaiting = !!(info && info.el);
   if(info && info.el){ info.el.classList.add('coach-hl','gx-halo'); _coachEl = info.el; coachTagPlace(info.el); const sig = info.text; if(sig!==_coachSig){ _coachSig = sig; try { info.el.scrollIntoView({block:'nearest', inline:'nearest', behavior:'smooth'}); } catch(e){} } }
 }
@@ -17121,6 +17159,29 @@ details.fold > summary::-webkit-details-marker{ display:none; }
 .lab-opt-row.dis{opacity:.45;cursor:default;}
 .lab-opt-row input{margin-top:3px;flex:none;}
 .lab-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px;}
+/* V5.205 (L1.9, L1.10) : bilan de fin de la Découverte */
+.dr{display:block;text-align:left;margin-bottom:10px;}
+.dr-h{font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;}
+.dr-h span{text-transform:none;letter-spacing:0;float:right;font-size:12px;}
+.dr-list{border:1px solid var(--line);border-radius:12px;padding:6px 16px;}
+.dr-row{display:grid;grid-template-columns:70px 28px 1fr auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px;}
+.dr-row:last-child{border-bottom:0;}
+.dr-m,.dr-c{font-family:var(--mono);font-size:12.5px;color:var(--muted);}
+.dr-n{display:inline-flex;width:24px;height:24px;border-radius:50%;background:var(--ink);color:var(--on-ink);align-items:center;justify-content:center;font-size:12px;font-weight:700;}
+.dr-n.ok{background:#2c6a3d;color:#fff;}.dr-n.bad{background:#9a2a1c;color:#fff;}
+.dr-n .ico{width:13px;height:13px;}
+.dr-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0;}
+.dr-card{border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:13px;}
+.dr-card p{margin:4px 0 0;color:var(--muted);}
+.dr-ck{display:flex;gap:8px;align-items:center;font-size:11.5px;letter-spacing:.12em;color:var(--muted);margin-bottom:6px;}
+.dr-sum{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px;}
+.dr-sum pre{background:var(--panel2);border-radius:8px;padding:10px 12px;font:12.5px/1.6 var(--mono);white-space:pre-wrap;margin:6px 0 10px;}
+.dr-jr{border:1px solid var(--line);border-radius:12px;padding:10px 14px;}
+.dr-jr summary{cursor:pointer;font-weight:700;}
+.dr-lead{font-family:var(--serif,Georgia,serif);font-size:17px;margin:8px 0;}
+.dr-3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;font-size:13px;}.dr-3 p{margin:3px 0 0;color:var(--muted);}
+.dr-tbl{width:100%;border-collapse:collapse;margin-top:12px;font-size:12.5px;}.dr-tbl th,.dr-tbl td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);}
+@media (max-width:720px){.dr-cards,.dr-3{grid-template-columns:1fr;}.dr-row{grid-template-columns:56px 28px 1fr;}.dr-c{grid-column:3;}}
 /* V5.203 (maquette L1.2) : options de la partie, groupes, interrupteurs en encre (action), étiquettes, résumé à droite */
 #labOptModal .lo-box{max-width:1260px;width:100%;padding:28px 28px 24px;border-radius:16px;}
 .lo-top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;}
