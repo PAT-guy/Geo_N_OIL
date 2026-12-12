@@ -1,0 +1,741 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fiche enseignant GeoExplorer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Fiche pour l'enseignant sur GeoExplorer, un jeu de navigateur d'exploration pétrolière. Elle résume le jeu, les niveaux, les séances de classe, puis détaille chaque calcul (probabilité de succès, volumes, débit, coûts, score de calibration) avec des simulateurs interactifs. Aussi appelée guide pédagogique ou documentation technique.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Plan : colonne stratigraphique comme fil conducteur. Teal = actions et structure, rouille = probabilités uniquement (comme dans le jeu). Titres Space Grotesk, texte Inter, chiffres JetBrains Mono. Mise en page : hero pleine largeur, puis navigation latérale fixe et colonne de lecture. */
+:root{
+  --bg:#EFF2F1; --surface:#FFFFFF; --surface2:#F6F8F7; --ink:#10212A; --muted:#566870; --line:#D6DEDF;
+  --accent:#0B6E75; --accent-ink:#FFFFFF; --accent-soft:#DDEFF0;
+  --prob:#B4521A; --prob-soft:#F7E4D6;
+  --good:#2E7D50; --warn:#9A6A0C; --crit:#A23A33;
+  --s-cover:#8FA0A4; --s-res:#D8B866; --s-src:#3E4A50;
+  --head:'Space Grotesk','Inter',system-ui,sans-serif; --body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif; --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
+  --r:12px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0D171B; --surface:#142228; --surface2:#1A2B32; --ink:#E5EEF0; --muted:#95A6AC; --line:#27383F;
+  --accent:#52B8BF; --accent-ink:#06191C; --accent-soft:#16363C;
+  --prob:#E98B52; --prob-soft:#3B2517;
+  --good:#58B67B; --warn:#D9A744; --crit:#E1746C;
+  --s-cover:#6B7C81; --s-res:#C9A653; --s-src:#9BAAB0; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0D171B; --surface:#142228; --surface2:#1A2B32; --ink:#E5EEF0; --muted:#95A6AC; --line:#27383F;
+  --accent:#52B8BF; --accent-ink:#06191C; --accent-soft:#16363C;
+  --prob:#E98B52; --prob-soft:#3B2517;
+  --good:#58B67B; --warn:#D9A744; --crit:#E1746C;
+  --s-cover:#6B7C81; --s-res:#C9A653; --s-src:#9BAAB0; color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.6;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0}
+h1,h2,h3{font-family:var(--head);line-height:1.15;text-wrap:balance;margin:0}
+h2{font-size:clamp(26px,3.4vw,34px);letter-spacing:-.01em}
+h3{font-size:19px;margin-bottom:8px}
+p{margin:0 0 12px;max-width:68ch}
+a{color:var(--accent)}
+code,.mono{font-family:var(--mono);font-size:.88em}
+code{background:var(--surface2);border:1px solid var(--line);border-radius:5px;padding:1px 5px}
+.wrap{max-width:1180px;margin:0 auto}
+.num{font-variant-numeric:tabular-nums}
+/* hero */
+.hero{margin:0 calc(-1*max(16px,env(safe-area-inset-left,0px)));padding:40px max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));background:var(--surface);border-bottom:1px solid var(--line)}
+.hero-in{display:grid;grid-template-columns:1.15fr .85fr;gap:32px;align-items:end;max-width:1180px;margin:0 auto}
+.eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:600;margin-bottom:14px}
+.hero h1{font-size:clamp(38px,6vw,64px);letter-spacing:-.025em}
+.hero .lead{font-size:18px;color:var(--muted);margin-top:16px}
+.stats{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 32px}
+.stat{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--surface2);min-width:112px}
+.stat b{display:block;font-family:var(--mono);font-size:22px;font-weight:500}
+.stat span{font-size:12.5px;color:var(--muted)}
+.strata{width:100%;height:auto;display:block;align-self:end}
+/* layout */
+.layout{display:grid;grid-template-columns:210px minmax(0,1fr);gap:48px;max-width:1180px;margin:0 auto;padding-top:28px}
+nav.side{position:sticky;top:20px;align-self:start;max-height:calc(100vh - 40px);overflow:auto;font-size:14px}
+nav.side a{display:block;padding:6px 10px;border-left:2px solid var(--line);color:var(--muted);text-decoration:none}
+nav.side a:hover{color:var(--ink)}
+nav.side a.on{border-left-color:var(--accent);color:var(--ink);font-weight:600}
+nav.side .grp{font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:16px 0 4px 10px}
+main{min-width:0;padding-bottom:80px}
+section{padding:44px 0 8px;border-top:1px solid var(--line)}
+section:first-of-type{border-top:0;padding-top:12px}
+.kick{font-family:var(--mono);font-size:12px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px}
+.sub{color:var(--muted);margin:10px 0 22px;max-width:64ch}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);margin:14px 0}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);background:var(--surface2);font-weight:600}
+tr:last-child td{border-bottom:0}
+td.m{font-family:var(--mono);white-space:nowrap}
+.pill{display:inline-block;font-size:12px;font-weight:600;border-radius:99px;padding:2px 10px;background:var(--accent-soft);color:var(--accent)}
+.pill.p{background:var(--prob-soft);color:var(--prob)}
+.formula{font-family:var(--mono);font-size:14px;background:var(--surface2);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;padding:12px 16px;margin:12px 0;overflow-x:auto;white-space:pre}
+.formula.p{border-left-color:var(--prob)}
+.note{border:1px solid var(--line);border-left:3px solid var(--warn);background:var(--surface);border-radius:8px;padding:12px 16px;margin:14px 0;font-size:14.5px}
+.note b{color:var(--warn)}
+/* resume */
+.sumgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.sum{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px}
+.sum .k{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);font-weight:600;margin-bottom:4px}
+.sum.warn .k{color:var(--warn)}
+.sum p{margin:0;font-size:15px}
+/* finder */
+.finder input{width:100%;font:inherit;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
+.finder input:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.finder ul{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.finder li a{display:flex;justify-content:space-between;gap:14px;align-items:center;padding:12px 16px;background:var(--surface);border:1px solid var(--line);border-radius:10px;text-decoration:none;color:var(--ink)}
+.finder li a:hover{border-color:var(--accent)}
+.finder li small{font-family:var(--mono);color:var(--accent);white-space:nowrap}
+.finder .none{padding:14px;color:var(--muted)}
+/* modes */
+.mode{display:flex;flex-direction:column;gap:6px}
+.mode h3{margin:0}
+.mode .big{font-family:var(--mono);font-size:13px;color:var(--muted)}
+.bar{height:8px;border-radius:4px;background:var(--surface2);border:1px solid var(--line);overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--accent)}
+.mode.start{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+/* sim */
+.sim{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:22px;align-items:start}
+.ctl{display:grid;gap:12px}
+.ctl label{font-size:13px;color:var(--muted);display:grid;gap:4px;position:relative}
+.ctl label b{color:var(--ink);font-family:var(--mono);font-weight:500;position:absolute;right:0;top:0;font-size:13.5px}
+.ctl input[type=range]{width:100%;accent-color:var(--accent);height:28px}
+.ctl select{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{flex:1;font:inherit;font-size:13.5px;padding:8px 6px;border:0;background:var(--surface);color:var(--muted);cursor:pointer;min-height:40px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.out{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}
+.out div{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--surface2)}
+.out small{display:block;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.out b{font-family:var(--mono);font-size:17px;font-weight:500}
+.out .p b{color:var(--prob)}
+.chart{width:100%;height:auto;display:block}
+.chart text{font-family:var(--mono);font-size:11px;fill:var(--muted)}
+.cap{font-size:13px;color:var(--muted);margin-top:6px}
+.warnline{font-size:13.5px;color:var(--crit);min-height:20px;margin:6px 0 0}
+/* flow */
+.flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;counter-reset:s}
+.flow .st{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;position:relative}
+.flow .st b{font-family:var(--head);font-size:17px;display:block;margin-bottom:4px}
+.flow .st span{font-size:14px;color:var(--muted)}
+.flow .st.key{border-color:var(--accent);background:var(--accent-soft)}
+.flow .st::after{content:'';position:absolute;right:-13px;top:50%;width:14px;height:2px;background:var(--line)}
+.flow .st:last-child::after{display:none}
+.loopnote{font-size:13px;color:var(--muted);margin-top:8px;display:flex;align-items:center;gap:8px}
+/* ladder */
+.ladder{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;align-items:stretch}
+.rung{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:3px}
+.rung b{font-family:var(--head);font-size:16px}
+.rung span{font-size:13px;color:var(--muted)}
+.rung .noise{margin-top:auto;padding-top:10px}
+.rung .noise i{display:block;height:6px;border-radius:3px;background:var(--prob);opacity:.85}
+.rung .noise em{font-style:normal;font-family:var(--mono);font-size:12px;color:var(--muted)}
+.rung.key{border-color:var(--accent);background:var(--accent-soft)}
+/* anx nav */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 6px}
+.chips a{font-size:13px;text-decoration:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:5px 12px;border-radius:99px}
+.chips a:hover{border-color:var(--accent);color:var(--accent)}
+.topbar{display:none}
+@media (max-width:1000px){
+  .layout{grid-template-columns:minmax(0,1fr);gap:0}
+  nav.side{display:none}
+  .topbar{display:block;position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);margin:0 calc(-1*max(16px,env(safe-area-inset-left,0px)));padding:8px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--line);overflow-x:auto;white-space:nowrap}
+  .topbar a{display:inline-block;font-size:13.5px;text-decoration:none;color:var(--muted);padding:6px 12px;border:1px solid var(--line);border-radius:99px;margin-right:6px;background:var(--surface)}
+  .topbar a.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  .hero-in{grid-template-columns:minmax(0,1fr)}
+  .strata{max-width:520px}
+  .sim{grid-template-columns:minmax(0,1fr)}
+  .g3,.g4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .flow{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .flow .st::after{display:none}
+  .ladder{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:560px){
+  .g2,.g3,.g4,.sumgrid,.flow,.ladder{grid-template-columns:minmax(0,1fr)}
+  th,td{padding:8px 10px}
+}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-in">
+    <div>
+      <div class="eyebrow">Fiche pour l'enseignant · V5.213</div>
+      <h1>GeoExplorer</h1>
+      <p class="lead">Un jeu de navigateur où l'élève dirige une compagnie d'exploration pétrolière, avec un budget limité et une carte géologique qu'il ne voit presque pas. Il doit décider quoi étudier, où forer, et quand renoncer.</p>
+      <div class="stats">
+        <div class="stat"><b>10 min</b><span>niveau Découverte</span></div>
+        <div class="stat"><b>8 × 8</b><span>blocs de 1 km²</span></div>
+        <div class="stat"><b>0</b><span>compte ou installation</span></div>
+        <div class="stat"><b>FR · EN</b><span>deux langues</span></div>
+      </div>
+    </div>
+    <svg class="strata" viewBox="0 -16 440 316" role="img" aria-label="Coupe géologique simplifiée : un anticlinal avec un puits qui atteint le réservoir sous la couverture, au-dessus de la roche-mère">
+      <defs><clipPath id="cl"><rect x="0" y="0" width="440" height="300" rx="14"/></clipPath></defs>
+      <g clip-path="url(#cl)">
+        <rect width="440" height="300" fill="var(--surface2)"/>
+        <path d="M0 80 C110 70 150 36 220 36 C290 36 330 70 440 80 L440 300 L0 300Z" fill="var(--s-cover)" opacity=".55"/>
+        <path d="M0 130 C110 120 150 86 220 86 C290 86 330 120 440 130 L440 300 L0 300Z" fill="var(--s-cover)" opacity=".8"/>
+        <path d="M0 170 C110 160 150 124 220 124 C290 124 330 160 440 170 L440 300 L0 300Z" fill="var(--s-res)"/>
+        <path d="M0 200 C110 190 150 154 220 154 C290 154 330 190 440 200 L440 300 L0 300Z" fill="var(--s-cover)"/>
+        <path d="M0 240 C110 230 150 196 220 196 C290 196 330 230 440 240 L440 300 L0 300Z" fill="var(--s-src)"/>
+        <path d="M168 126 C190 112 250 112 272 126 C250 120 190 120 168 126Z" fill="var(--prob)" opacity=".9"/>
+        <line x1="220" y1="6" x2="220" y2="132" stroke="var(--ink)" stroke-width="2.5"/>
+        <path d="M208 6 L220 -6 L232 6" fill="none" stroke="var(--ink)" stroke-width="2.5"/>
+        <circle cx="220" cy="132" r="5" fill="var(--prob)" stroke="var(--ink)" stroke-width="2"/>
+      </g>
+      <g font-family="JetBrains Mono, monospace" font-size="12" fill="var(--ink)">
+        <text x="14" y="70" fill="var(--ink)">couverture</text>
+        <text x="14" y="164">réservoir</text>
+        <text x="14" y="272" fill="var(--bg)">roche-mère</text>
+        <text x="290" y="108" fill="var(--prob)" font-weight="500">piège rempli</text>
+      </g>
+    </svg>
+  </div>
+</header>
+
+<div class="topbar" id="topbar">
+  <a href="#resume">Résumé</a><a href="#trouver">Trouver</a><a href="#partie">Partie</a><a href="#outils">Outils</a><a href="#parcours">Parcours</a><a href="#seances">Séances</a><a href="#limites">Limites</a><a href="#annexe">Annexe</a>
+</div>
+
+<div class="layout">
+<nav class="side" id="side" aria-label="Sommaire">
+  <div class="grp">Pour l'enseignant</div>
+  <a href="#resume">Résumé</a>
+  <a href="#trouver">Je cherche…</a>
+  <a href="#partie">Déroulement</a>
+  <a href="#outils">Outils de l'élève</a>
+  <a href="#parcours">Parcours et durées</a>
+  <a href="#seances">Séances de classe</a>
+  <a href="#limites">Limites</a>
+  <a href="#demarrage">Prise en main</a>
+  <div class="grp">Annexe technique</div>
+  <a href="#annexe">Vue d'ensemble</a>
+  <a href="#a-geo">1. Génération</a>
+  <a href="#a-fact">2. Quatre facteurs</a>
+  <a href="#a-rose">3. Produit de Rose</a>
+  <a href="#a-charge">4. Maturation et charge</a>
+  <a href="#a-vol">5. Volumes</a>
+  <a href="#a-prod">6. Débit et déclin</a>
+  <a href="#a-eco">7. Coûts et prix</a>
+  <a href="#a-etudes">8. Études</a>
+  <a href="#a-brier">9. Calibration</a>
+  <a href="#a-res">10. Shale, H₂, He</a>
+  <a href="#a-param">11. Paramètres</a>
+</nav>
+
+<main>
+
+<section id="resume">
+  <div class="kick">Résumé</div>
+  <h2>L'essentiel en une page</h2>
+  <p class="sub">Si vous ne lisez que cette partie, vous savez quoi proposer à vos élèves et ce qu'ils en retireront.</p>
+  <div class="sumgrid">
+    <div class="sum"><div class="k">Quoi</div><p>Une compagnie d'exploration (pétrole, hydrogène ou hélium) sur une carte géologique cachée, avec un budget limité.</p></div>
+    <div class="sum"><div class="k">Objectif de l'élève</div><p>Atteindre une valeur nette cible avant la fin du temps imparti, en choisissant quoi étudier et où forer.</p></div>
+    <div class="sum"><div class="k">Ce qu'il travaille</div><p>Décider sous incertitude, lire des données de géophysique et de géochimie, estimer une probabilité de succès.</p></div>
+    <div class="sum"><div class="k">Par où commencer</div><p>Niveau <b>Découverte</b> : 10 minutes, carte 8 × 8, guide intégré, sans faillite.</p></div>
+    <div class="sum"><div class="k">Matériel</div><p>Un navigateur récent, sans compte. Écran d'au moins 1 280 × 800 conseillé. Sauvegarde automatique sur l'appareil.</p></div>
+    <div class="sum warn"><div class="k">Limite principale</div><p>Jamais testé avec de vrais élèves, pas de tableau de bord enseignant, modèle simplifié.</p></div>
+  </div>
+</section>
+
+<section id="trouver">
+  <div class="kick">Navigation</div>
+  <h2>Je cherche…</h2>
+  <p class="sub">Tapez un mot (probabilité, coût, déclin, séance) ou choisissez une question.</p>
+  <div class="finder">
+    <input id="q" type="search" placeholder="Rechercher : probabilité, forage, prix, durée…" aria-label="Rechercher dans la fiche" autocomplete="off">
+    <ul id="qlist"></ul>
+  </div>
+</section>
+
+<section id="partie">
+  <div class="kick">Déroulement</div>
+  <h2>Quatre gestes, répétés jusqu'à l'objectif</h2>
+  <p class="sub">Le temps s'écoule mois par mois et l'élève peut mettre en pause ou accélérer. Le prix du baril varie, un puits productif rapporte chaque mois puis sa production baisse.</p>
+  <div class="flow">
+    <div class="st"><b>1. Observer</b><span>la carte, les failles, la mer ou la terre, les blocs déjà étudiés</span></div>
+    <div class="st"><b>2. Étudier</b><span>acheter une étude, la lire, réviser son idée du bloc</span></div>
+    <div class="st key"><b>3. Décider</b><span>forer, étudier encore ou laisser le bloc. Au moins une étude est nécessaire pour forer.</span></div>
+    <div class="st"><b>4. Constater</b><span>sec ou producteur, puis le journal et le bilan expliquent pourquoi</span></div>
+  </div>
+  <div class="loopnote">↺ On recommence tant que l'objectif n'est pas atteint et que le temps court.</div>
+  <p style="margin-top:18px">La partie s'arrête quand l'objectif est atteint (victoire), quand le temps est écoulé, ou quand la trésorerie tombe à zéro dans les niveaux avec faillite. Un bilan final compare ce que l'élève croyait de chaque bloc et la réalité.</p>
+</section>
+
+<section id="outils">
+  <div class="kick">Outils de l'élève</div>
+  <h2>Cinq sources de données, du moins précis au plus précis</h2>
+  <p class="sub">La barre rouille sous chaque outil représente le bruit de mesure : plus elle est courte, plus l'estimation se rapproche de la vérité.</p>
+  <div class="ladder">
+    <div class="rung"><b>Gravimétrie</b><span>84 k$, une seule fois</span><span>toute la carte</span><span>structure seule</span><div class="noise"><i style="width:100%;opacity:.35"></i><em>rang seulement</em></div></div>
+    <div class="rung"><b>Sismique 2D</b><span>66 k$ par bloc</span><span>erreur ± 220 m</span><span>profondeur, failles</span><div class="noise"><i style="width:60%"></i><em>bruit 0,6</em></div></div>
+    <div class="rung"><b>Sismique 3D</b><span>144 k$ par bloc</span><span>exige la 2D</span><span>probabilité affinée</span><div class="noise"><i style="width:35%"></i><em>bruit 0,35</em></div></div>
+    <div class="rung key"><b>Forage</b><span>le seul verdict</span><span>irréversible</span><span>coût élevé</span><div class="noise"><i style="width:4%"></i><em>bruit 0,04</em></div></div>
+    <div class="rung"><b>Carotte, Rock-Eval</b><span>72 k$ et 57 k$</span><span>après un forage</span><span>porosité, TOC</span><div class="noise"><i style="width:12%"></i><em>bruit 0,12</em></div></div>
+  </div>
+  <h3 style="margin-top:28px">Méthode et matériel de forage</h3>
+  <div class="grid g4" id="equip"></div>
+  <p class="cap">La longueur de chaque barre représente la profondeur maximale du matériel. La méthode multiplie le coût et la production : vertical ×1 et ×1, horizontal ×1,8 et ×1,7, horizontal avec fracturation ×1,8 et ×1.</p>
+  <p>Trois aides sont intégrées : un glossaire, un quiz généré à partir de la géologie de la partie, et un guide qui met en évidence le geste suivant dans le niveau Découverte.</p>
+</section>
+
+<section id="parcours">
+  <div class="kick">Parcours</div>
+  <h2>Sept niveaux, un point d'entrée</h2>
+  <p class="sub">Les années sont du temps de jeu, pas du temps de classe. Seul Découverte a été mesuré en temps réel (environ dix minutes). Sur une carte avec de la mer, budget et objectif sont majorés jusqu'à 1 + 1,5 × la part de mer.</p>
+  <div class="grid g3" id="modes"></div>
+  <p class="cap">Le jeu propose aussi un défi du jour et une dizaine de mini-jeux de deux à cinq minutes : lire un log, une lame mince, une coupe sismique, assembler un prospect, une faille scelle-t-elle, quiz Rock-Eval et maturation.</p>
+</section>
+
+<section id="seances">
+  <div class="kick">En classe</div>
+  <h2>Cinq séances possibles</h2>
+  <p class="sub">Ce sont des propositions, pas des protocoles validés en classe.</p>
+  <div class="grid g3">
+    <div class="card"><span class="pill">15 à 20 min</span><h3 style="margin-top:10px">Découverte</h3><p>Chaque élève joue le niveau Découverte seul, puis on compare les choix en groupe.</p><p class="cap">Système pétrolier, valeur d'une étude, risque.</p></div>
+    <div class="card"><span class="pill">20 min</span><h3 style="margin-top:10px">Bilan commenté</h3><p>L'écran de fin liste études, puits secs et ce que l'élève pensait de chaque bloc. Les élèves expliquent un puits sec.</p><p class="cap">Interprétation, biais d'optimisme, incertitude.</p></div>
+    <div class="card"><span class="pill">10 min</span><h3 style="margin-top:10px">Mini-jeux</h3><p>Lire un log, une lame mince ou une coupe sismique en autonomie, avant ou après le cours correspondant.</p><p class="cap">Diagraphies, pétrographie, sismique.</p></div>
+    <div class="card"><span class="pill">1 h</span><h3 style="margin-top:10px">Mode TP</h3><p>Chaque élève choisit ses blocs cibles et rédige une justification que l'enseignant corrige.</p><p class="cap">Argumenter un prospect avec des données.</p></div>
+    <div class="card"><span class="pill">variable</span><h3 style="margin-top:10px">Défi du jour</h3><p>Une même carte pour toute la classe le même jour, pour comparer les stratégies sur le même terrain.</p><p class="cap">À vérifier avant usage : carte identique pour tous.</p></div>
+    <div class="card" style="background:var(--prob-soft);border-color:var(--prob)"><h3 style="color:var(--prob)">Questions pour le bilan</h3><p style="font-size:14.5px">Pourquoi un haut structural peut-il être sec ? Pourquoi une étude chère peut-elle être rentable ? Un puits réussi prouve-t-il que la décision était bonne ?</p></div>
+  </div>
+</section>
+
+<section id="limites">
+  <div class="kick">Honnêteté</div>
+  <h2>Limites à connaître avant de l'utiliser</h2>
+  <div class="grid g2" style="margin-top:18px">
+    <div class="note"><b>Simplification.</b> La géologie et les coûts sont plausibles mais simulés. Ils ne servent pas à évaluer un vrai prospect.</div>
+    <div class="note"><b>Aucun test en classe.</b> Un essai avec cinq joueurs est prévu. Les durées viennent de parties automatisées.</div>
+    <div class="note"><b>Pas de suivi enseignant.</b> Pas de compte ni de tableau de bord : il faut demander les scores aux élèves. Le bilan se copie en un clic.</div>
+    <div class="note"><b>Niveaux denses.</b> Junior, Senior, Expédition et ressources non pétrolières perdent un élève qui n'a pas fait Découverte.</div>
+    <div class="note"><b>Sauvegarde locale.</b> La partie est dans le navigateur de l'appareil : changer de poste fait perdre la partie.</div>
+    <div class="note"><b>Refonte en cours.</b> Certains écrans changent d'une semaine à l'autre.</div>
+  </div>
+</section>
+
+<section id="demarrage">
+  <div class="kick">Prise en main</div>
+  <h2>Premier lancement</h2>
+  <div class="card" style="margin-top:16px">
+    <p>Lien du jeu : <a href="https://pat-guy.github.io/Geo_N_OIL/" target="_blank" rel="noopener">pat-guy.github.io/Geo_N_OIL</a>. Chrome, Firefox, Safari ou Edge.</p>
+    <p>Au premier lancement, répondre « Non, je commence », puis DÉMARRER. Le niveau Découverte s'ouvre avec un guide qui indique le geste suivant. Le téléphone fonctionne mais la grande carte y est plus petite.</p>
+    <p style="margin:0">Jouez vous-même une partie Découverte (dix minutes) avant la séance pour connaître les écrans que vos élèves verront.</p>
+  </div>
+</section>
+
+<section id="annexe">
+  <div class="kick">Annexe technique</div>
+  <h2>Comment le jeu calcule</h2>
+  <p class="sub">Les calculs du moteur tels qu'ils sont écrits dans le code (V5.213). Les noms en police à chasse fixe sont les variables du code. Quand un coefficient est un choix de jeu et non une mesure, c'est écrit. Les simulateurs reprennent exactement les formules.</p>
+  <div class="chips">
+    <a href="#a-geo">Génération</a><a href="#a-fact">Facteurs</a><a href="#a-rose">Rose</a><a href="#a-charge">Charge</a><a href="#a-vol">Volumes</a><a href="#a-prod">Débit</a><a href="#a-eco">Coûts</a><a href="#a-etudes">Études</a><a href="#a-brier">Calibration</a><a href="#a-res">Shale, H₂, He</a><a href="#a-param">Paramètres</a>
+  </div>
+  <div class="note"><b>Périmètre.</b> Non détaillés ici : mode Finance, plateformes partagées, infrastructure de traitement, gestion de l'eau, récupération assistée, programmes de forage avec incidents, géologue de sonde, partenaires de forage, mini-jeux.</div>
+</section>
+
+<section id="a-geo">
+  <div class="kick">Annexe 1</div>
+  <h2>Génération d'une carte</h2>
+  <p class="sub">Une graine (seed) et un type de bassin pilotent un générateur déterministe : la même graine redonne la même carte, ce qui permet le défi du jour.</p>
+  <div class="tbl"><table>
+    <tr><th>Élément</th><th>Valeur</th><th>Rôle</th></tr>
+    <tr><td>Grille</td><td>8 × 8 (Découverte), 12 × 12, 30 × 30 (Expédition)</td><td>Un bloc vaut environ 1 km² (<code>VIP_BLOCK_KM2</code>)</td></tr>
+    <tr><td>Bassin</td><td>Paris, Aquitaine, Mer du Nord, rift, marge passive, avant-pays, Gulf Coast, Permien, gaz profond, récif, fluviatile, hydrogène, hélium</td><td>Roches possibles, plis, exhumation, gradient</td></tr>
+    <tr><td>Terre ou mer</td><td><code>isOffshore</code></td><td>Coût ×6, production ×10</td></tr>
+    <tr><td>Colonne</td><td><code>horizons</code> : couverture, réservoir, roche-mère, socle</td><td>Épaisseur, lithologie, porosité, perméabilité, TOC, <code>vshale</code></td></tr>
+    <tr><td>Plis</td><td>Paris 600 m, Permien 750 m, Aquitaine 850 m, Mer du Nord 1 000 m, rift 1 200 m, avant-pays 1 400 m</td><td>Pièges structuraux et profondeur du toit</td></tr>
+    <tr><td>Failles</td><td>Rejet, ouverture, argile dans le plan</td><td>Piègent ou fuient (annexe 2)</td></tr>
+    <tr><td>Sel</td><td><code>inSalt</code>, <code>saltRing</code></td><td>Piège de flanc, bloc sans réservoir au cœur du dôme</td></tr>
+    <tr><td>Système inférieur</td><td>Paris 35 %, Permien 60 %, Mer du Nord 70 %, Gulf Coast 75 %</td><td>Second système couverture, réservoir, roche-mère</td></tr>
+  </table></div>
+  <div class="formula">T(°C) = 14 + z / 1000 × gradient          P(MPa) = z × 9,8 / 1000</div>
+  <p>Les qualités du réservoir, de la roche-mère et de la couverture sont des champs spatiaux lissés (<code>smoothField</code>) : deux blocs voisins se ressemblent. C'est ce qui permet de déduire quelque chose d'un bloc à partir de ses voisins.</p>
+</section>
+
+<section id="a-fact">
+  <div class="kick">Annexe 2</div>
+  <h2>Les quatre facteurs de chaque bloc</h2>
+  <p class="sub">Chaque bloc reçoit quatre nombres entre 0 et 1. Ce sont les seuls paramètres qui fixent sa probabilité réelle de succès.</p>
+  <div class="grid g2">
+    <div class="card"><h3>Piège <code>trapFactor</code></h3><p style="font-size:14.5px">Maximum de plusieurs mécanismes, borné entre 0,03 et 0,97.</p>
+      <div class="formula" style="font-size:12.5px">anticlinal  force × (1 − 0,35·e) dans la fermeture
+            force × 0,65 · exp(−(e−1)·2,5) au-delà
+biseau      0,7 · exp(−((pinch − 0,3)/0,14)²)
+faille      0,05 + 0,10 · s · min(1 ; rejet/80 m)
+roll-over   jusqu'à 0,78 (rejet &gt; 60 m, s ≥ 0,5)
+récif       0,6 × sable</div></div>
+    <div class="card"><h3>Réservoir <code>resFactor</code></h3><div class="formula" style="font-size:13px">clamp(0,2 + faciès × 0,75 ; 0,05 ; 0,95)</div><p style="font-size:14.5px">Vaut 0,01 dans un dôme de sel.</p>
+      <h3 style="margin-top:14px">Couverture <code>sealFactor</code></h3><div class="formula" style="font-size:13px">clamp((0,15 + faciès × 0,8) × litho × fuite ; 0,08 ; 0,95)</div>
+      <p style="font-size:14.5px;margin:0"><code>litho</code> : 1,18 pour sel et anhydrite ; argile : 1 + (vshale − 77)/35 × 0,35, borné de 0,78 à 1,15.</p></div>
+  </div>
+  <h3 style="margin-top:22px">Étanchéité d'une faille</h3>
+  <p>On calcule la part d'argile qui glisse en face du réservoir (Shale Gouge Ratio). Une faille avec <code>s ≥ 0,6</code> piège. Avec <code>s &lt; 0,3</code> et traversant la couverture, elle fait fuir le bloc voisin.</p>
+  <div class="formula">SGR = Σ(épaisseur × vshale) / Σ(épaisseur) × gouge
+s   = (1 − ouverture) × clamp(max(1 − fuite ; min(1 ; SGR/0,25)) ; 0 ; 1) + ouverture × 0,05
+fuite de couverture : × (0,55 + 0,45 × s / 0,3)</div>
+</section>
+
+<section id="a-rose">
+  <div class="kick">Annexe 3</div>
+  <h2>Du bloc à la probabilité : le produit de Rose</h2>
+  <p class="sub">Chaque facteur de réservoir, de couverture et de charge passe par une sigmoïde avant d'être multiplié. Un système pétrolier est un tout ou rien sur chaque élément : un excellent réservoir ne compense pas l'absence de couverture.</p>
+  <div class="formula p">P = min(0,95 ; 1,75 × T) × σ(R) × σ(S) × σ(C)      σ(x) = 1 / (1 + e^(−10·(x − 0,27)))      P borné de 0,01 à 0,95</div>
+  <div class="card">
+    <div class="sim">
+      <div class="ctl" id="roseCtl">
+        <label>Piège T<input type="range" min="0" max="100" value="60" data-k="t"><b>0,60</b></label>
+        <label>Réservoir R<input type="range" min="0" max="100" value="70" data-k="r"><b>0,70</b></label>
+        <label>Couverture S<input type="range" min="0" max="100" value="60" data-k="s"><b>0,60</b></label>
+        <label>Charge C<input type="range" min="0" max="100" value="50" data-k="c"><b>0,50</b></label>
+      </div>
+      <div>
+        <div class="out"><div class="p"><small>Probabilité P</small><b id="roseP">82 %</b></div><div><small>σ(R)</small><b id="roseR">0,99</b></div><div><small>σ(S)</small><b id="roseS">0,96</b></div><div><small>σ(C)</small><b id="roseC">0,91</b></div></div>
+        <svg class="chart" id="sigChart" viewBox="0 0 520 230" role="img" aria-label="Courbe de la fonction sigmoïde du produit de Rose, avec les trois facteurs du bloc placés dessus"></svg>
+        <p class="cap">Sous 0,1 un facteur est quasi éliminatoire (σ = 0,15). À 0,27 il prélève la moitié. À 0,5 il est presque acquis (0,91). Essayez T = 0,8, R = 0,8, S = 0,8 et C = 0,1 : un bloc excellent partout sauf la charge n'a que 15 % de chances.</p>
+      </div>
+    </div>
+  </div>
+  <p style="margin-top:14px">Pour l'hydrogène, S est d'abord élevé à la puissance 1,6 : la molécule fuit, la couverture compte davantage. Échelle de Rose en vigueur : pente 10, seuil 0,27, multiplicateur de piège 1,75 (<code>ROSE_V = 3</code>). L'élève ne voit jamais ces quatre nombres. Il voit une estimation qui s'affine avec les études (annexe 8).</p>
+</section>
+
+<section id="a-charge">
+  <div class="kick">Annexe 4</div>
+  <h2>Maturation et charge en hydrocarbures</h2>
+  <p class="sub">La charge d'un piège est un bilan de masse entre les cuisines, zones où la roche-mère génère, et les pièges à leur portée.</p>
+  <div class="card">
+    <svg class="chart" id="matChart" viewBox="0 0 560 220" role="img" aria-label="Maturité de la roche-mère en fonction de la paléo-température : immature sous 60 degrés, fenêtre à huile avec maximum à 105 degrés, surmature de gaz sec au-dessus de 150 degrés"></svg>
+    <p class="cap">Maturité en fonction de la paléo-température. La paléo-température se calcule avec la profondeur d'enfouissement maximale passée : <code>T = 14 + z × exhumation / 1000 × gradient</code>. Le Bassin parisien a un facteur d'exhumation de 2,8.</p>
+  </div>
+  <div class="grid g2" style="margin-top:14px">
+    <div>
+      <h3>Force de génération</h3>
+      <div class="formula" style="font-size:13px">genStrength = clamp(0,1 + richesse × 0,85 ; 0,02 ; 0,9) × maturité
+G_k = genStrength × clamp(épaisseur / 60 ; 0,3 ; 2)</div>
+      <p style="font-size:14.5px">Hydrogène et hélium : maturité fixée à 0,85, charge continue du socle.</p>
+    </div>
+    <div>
+      <h3>Remplissage</h3>
+      <div class="formula" style="font-size:13px">η = 0,16 × max(1 ; N/12)^0,8
+pull = exp(−distance / portée) × (1 ou 0,3 si aval-pendage)
+perte verticale : exp(−(écart − 150) / 400)
+srcFactor = clamp(0,02 + 0,88 × (1 − e^(−remplissage)) ; 0,02 ; 0,9)</div>
+    </div>
+  </div>
+  <p>Un remplissage de 1 donne une charge de 0,58, un remplissage de 2 donne 0,78. Le terme <code>η</code> croît avec la taille N de la grille pour compenser l'effet de bord : sur une petite carte, une cuisine partage son huile entre peu de pièges.</p>
+</section>
+
+<section id="a-vol">
+  <div class="kick">Annexe 5</div>
+  <h2>Volumes en place et réserves</h2>
+  <div class="formula">V (barils) = A × 10⁶ × H × φ × Sₕ / B_o × 6,29        B_o = 1,2 (huile)      B_g = 0,0045 (gaz)
+Réserves = V × RF</div>
+  <div class="grid g4" style="margin:14px 0">
+    <div class="card"><div class="kick">A</div><b>Surface</b><p class="cap" style="margin:6px 0 0">log-normale, médiane 15 % d'un bloc (bornée de 2 à 60 %), écart d'un facteur 17</p></div>
+    <div class="card"><div class="kick">H</div><b>Épaisseur utile</b><p class="cap" style="margin:6px 0 0">épaisseur locale × net-to-gross = 1 − vshale/100 (de 0,3 à 0,95)</p></div>
+    <div class="card"><div class="kick">φ</div><b>Porosité</b><p class="cap" style="margin:6px 0 0">celle de la couche réservoir, la même que sur carotte et diagraphies</p></div>
+    <div class="card"><div class="kick">Sₕ</div><b>Saturation</b><p class="cap" style="margin:6px 0 0">fonction de la qualité, environ 52 % pour un réservoir moyen</p></div>
+  </div>
+  <p>Taux de récupération <code>RF</code> tiré en log-normale : huile médiane 0,27 (de 0,08 à 0,55), gaz médiane 0,65 (de 0,08 à 0,9). Les réserves plafonnent la production cumulée de tous les puits du bloc, sauf en Découverte, pour l'hydrogène et l'hélium, et pour la fracturation en roche-mère. La récupération assistée peut les relever jusqu'à ×2,4 : environ ×1,38 pour un gaz dissous, ×1,20 pour un chapeau de gaz, ×1,08 pour un aquifère actif.</p>
+</section>
+
+<section id="a-prod">
+  <div class="kick">Annexe 6</div>
+  <h2>Débit initial et déclin d'un puits</h2>
+  <div class="formula p">q_brut = 14,5 × (k · h) × f_P        q = q_brut / (1 + q_brut / 8000)        q(t) = q₀ × (1 + b·Dᵢ·t)^(−1/b)
+f_P = max(1 ; (P_réservoir − 3) / 13,7)       b = 0,5       Dᵢ = 0,011 par mois</div>
+  <p><code>k</code> en millidarcys, <code>h</code> en mètres. Le plafond de 8 000 barils par mois (<code>PROD_CAP</code>) modélise le tubage. En Découverte, la loi est adoucie : <code>q = 222,6 × (k·h)^0,4 × f_P</code>, ce qui resserre l'écart entre bons et mauvais puits.</p>
+  <div class="tbl"><table>
+    <tr><th>Coefficient</th><th>Valeur</th><th>Origine</th></tr>
+    <tr><td>Méthode</td><td class="m">vertical 1 · horizontal 1,7 · frac 1</td><td>Un drain horizontal expose plus de réservoir</td></tr>
+    <tr><td>Site</td><td class="m">terre 1,2 · mer 10 · Découverte ×1,3</td><td>Choix de jeu : le facteur 10 mêle une géologie plus favorable (<code>OFFSHORE_THICK = 2,5</code>) et une complétion plus lourde. Il est calibré pour que le gain sur coût en mer (coût ×6) soit voisin de celui à terre.</td></tr>
+    <tr><td>Ressource</td><td class="m">8 (H₂, He) · 1 sinon</td><td>Remet le gaz brut à l'échelle monétaire du pétrole</td></tr>
+  </table></div>
+  <h3>Simulateur de puits</h3>
+  <p class="cap" style="margin-top:0">Reprend les formules des annexes 6 et 7, avec un prix des services égal au prix du brut (simplification : en jeu, il suit le brut avec 9 mois de retard). Hors niveau Découverte, un seul puits, prix constant, sans panne ni infrastructure.</p>
+  <div class="card">
+    <div class="sim">
+      <div class="ctl">
+        <label>Profondeur du réservoir<input type="range" id="sz" min="500" max="6500" step="100" value="1700"><b id="szv"></b></label>
+        <label>Perméabilité k<input type="range" id="sk" min="-1" max="3" step="0.05" value="1"><b id="skv"></b></label>
+        <label>Épaisseur utile h<input type="range" id="sh" min="2" max="60" step="1" value="10"><b id="shv"></b></label>
+        <label>Prix du baril<input type="range" id="sp" min="20" max="140" step="1" value="80"><b id="spv"></b></label>
+        <div><div style="font-size:13px;color:var(--muted);margin-bottom:4px">Matériel</div>
+          <select id="se" style="width:100%"><option value="leger">Léger · 600 $/m · max 2 500 m</option><option value="standard" selected>Standard · 900 $/m · max 4 200 m</option><option value="renforce">Renforcé · 1 350 $/m · max 5 800 m</option><option value="ultra">Ultra-profond · 1 900 $/m · max 7 500 m</option></select></div>
+        <div><div style="font-size:13px;color:var(--muted);margin-bottom:4px">Méthode</div>
+          <div class="seg" id="sm"><button type="button" data-v="v" aria-pressed="true">Vertical</button><button type="button" data-v="h" aria-pressed="false">Horizontal</button></div></div>
+        <div><div style="font-size:13px;color:var(--muted);margin-bottom:4px">Site</div>
+          <div class="seg" id="ss"><button type="button" data-v="t" aria-pressed="true">Terre</button><button type="button" data-v="m" aria-pressed="false">Mer</button></div></div>
+      </div>
+      <div>
+        <div class="out" id="simOut"></div>
+        <svg class="chart" id="cumChart" viewBox="0 0 520 240" role="img" aria-label="Trésorerie cumulée d'un puits sur dix ans, comparée au coût du forage"></svg>
+        <p class="warnline" id="simWarn"></p>
+        <p class="cap">Courbe : cumul des revenus nets mensuels (q × (prix − charge variable) − charge fixe) sur 120 mois. Le point de croisement avec le coût est le retour sur investissement.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="a-eco">
+  <div class="kick">Annexe 7</div>
+  <h2>Coûts, prix et condition de victoire</h2>
+  <div class="formula">Coût = z × c_m × m_méthode × m_site × f_services
+f_services = 1,4 × clamp((prix des services / 80)^0,6 ; 0,7 ; 1,5)          c_m : 600 · 900 · 1 350 · 1 900 $/m
+m_site = 1 (terre) ou 6 (mer)        frac : + 1 étage tous les 70 m × 85 000 $</div>
+  <p>Le coût est payé au lancement sur la profondeur estimée. Une fois le trou fini, l'écart avec la profondeur réelle est réglé : <code>(z_réel − z_estimé) × c_m × m_méthode × m_site</code>. Le prix des services suit le brut avec 9 mois de retard.</p>
+  <div class="grid g2" style="margin:14px 0">
+    <div class="card"><h3>Échec technique</h3>
+      <div class="formula" style="font-size:13px">fiabilité = base × clamp(1 + 0,15 × (0,5 − z/z_max) ; 0,8 ; 1,1)
+bornée de 0,5 à 0,99</div>
+      <p style="font-size:14.5px;margin:0">Bases : léger 0,89, standard 0,95, renforcé 0,985, ultra 0,975. Un puits réussit si un tirage géologique est sous <code>P × boost</code> et un tirage technique sous la fiabilité. Réservoir plus profond que la limite du matériel : échec automatique.</p></div>
+    <div class="card"><h3>Boost de découverte</h3>
+      <div class="formula" style="font-size:13px">productif voisin : × (1 + 0,6 · exp(−(d − 1)/1,5))
+sec utile voisin : × (1 − 0,2 · exp(−(d − 1)/1,5))
+facteur borné de 0,5 à 2,2</div>
+      <p style="font-size:14.5px;margin:0">d est la distance en blocs. Une découverte rend les voisins plus prometteurs.</p></div>
+  </div>
+  <h3>Prix du brut</h3>
+  <div class="formula">pₜ₊₁ = clamp(pₜ + tendance + bruit + choc + 0,003 × (80 − pₜ) ; 20 ; 140)</div>
+  <p>La tendance converge vers une cible (× 0,9 + cible × 0,1 par mois). Hors Découverte, des événements sont planifiés 2 à 8 mois à l'avance : changement de tendance (5 % par mois), choc de prix (1,2 %), embargo (0,4 %), récession (0,4 %). En mode Finance s'ajoutent tempêtes (plateformes en mer arrêtées 2 à 4 mois) et taxe exceptionnelle (−15 % de revenus pendant 12 mois).</p>
+  <div class="grid g2">
+    <div class="card"><h3>Revenu d'un puits</h3><div class="formula" style="font-size:13px">net = q × (p − c_var) − c_fixe
+c_fixe : 8 000 $ (terre) · 80 000 $ (mer)
+c_var : 10 $ (terre) · 20 $ (mer)
+gaz vendu à 18 % du prix du pétrole</div></div>
+    <div class="card"><h3>Victoire et faillite</h3><div class="formula" style="font-size:13px">victoire : valeur nette ≥ objectif
+valeur nette = trésorerie − dette (Finance)
+faillite : trésorerie &lt; 0, aucun puits
+producteur, aucun forage en cours</div><p class="cap" style="margin:0">Pas de faillite en Découverte, TP et bac à sable.</p></div>
+  </div>
+</section>
+
+<section id="a-etudes">
+  <div class="kick">Annexe 8</div>
+  <h2>Les études : ce qu'elles mesurent et avec quelle erreur</h2>
+  <p class="sub">Le joueur ne voit jamais la probabilité réelle. Il voit une estimation construite à partir de ses mesures.</p>
+  <div class="tbl"><table>
+    <tr><th>Étude</th><th>Coût</th><th>Mer</th><th>Prérequis</th><th>Erreur</th></tr>
+    <tr><td>Gravimétrie</td><td class="m">84 000 $ (carte)</td><td class="m">×1,8</td><td>aucun</td><td>bruit de rang 0,14 × incertitude</td></tr>
+    <tr><td>Sismique 2D</td><td class="m">66 000 $ / bloc</td><td class="m">×3,2</td><td>aucun</td><td>220 m × incertitude, corrélée le long du profil (AR(1), ρ = 0,85)</td></tr>
+    <tr><td>Sismique 3D</td><td class="m">144 000 $</td><td class="m">×2,2</td><td>une 2D sur le bloc</td><td>35 m, qualité 8, cotes 0,35, faux signal 5 à 20 %</td></tr>
+    <tr><td>Carotte</td><td class="m">72 000 $</td><td class="m">×1,8</td><td>un forage sur le bloc</td><td>faible</td></tr>
+    <tr><td>Rock-Eval</td><td class="m">57 000 $</td><td class="m">×1,6</td><td>un forage sur le bloc</td><td>faible</td></tr>
+  </table></div>
+  <p>Le niveau d'incertitude du jeu multiplie toutes ces erreurs : 0,5 (basse), 1 (moyenne), 1,8 (haute).</p>
+  <h3>Sismique 3D : la probabilité affichée</h3>
+  <p>L'erreur se fait en cotes (log-odds), sinon une erreur de 8 points écrase une probabilité de 12 % et ne change rien à une de 70 %. Un faux signal d'amplitude décale la cote de 1,0 à 1,8, vers le haut dans 60 % des cas. Probabilité de faux signal : Découverte 5 %, Junior 12 %, Senior 18 %, Expédition 20 %, H₂ et He 18 %, TP 10 %, bac à sable 0 %, multipliée par l'incertitude.</p>
+  <div class="formula">logit = ln(p / (1 − p)) + N(0,1) × 0,35 × incertitude
+logit affiché = μ + k × (logit − μ)      k = τ² / (τ² + σ²)      σ² = (0,35 × incertitude)² + pFalse × 2,013</div>
+  <p>Pourquoi l'estimation est rétrécie : choisir le meilleur bloc parmi des mesures bruitées sélectionne celles gonflées par le hasard (malédiction du gagnant : le meilleur décile était annoncé à 78 % pour 66 % réel). Plus la mesure est bruitée, plus l'estimation est ramenée vers la moyenne régionale μ. C'est un point pédagogique fort.</p>
+  <h3>Krigeage</h3>
+  <p>Les blocs non mesurés sont remplis par krigeage de la qualité du réservoir et de la profondeur du toit. Le bruit de mesure suit ce qui a été fait sur le bloc : <b class="mono">0,04</b> puits ou log, <b class="mono">0,12</b> carotte, <b class="mono">0,35</b> sismique 3D, <b class="mono">0,6</b> sismique 2D. Qualité du réservoir par bassin (moyenne ± écart-type) : Paris 40 ± 14, Mer du Nord 22 ± 7,7, Gulf Coast 15,6 ± 5,4, Permien 30 ± 10.</p>
+</section>
+
+<section id="a-brier">
+  <div class="kick">Annexe 9</div>
+  <h2>Score de calibration : la règle de Brier</h2>
+  <p class="sub">Avant chaque forage, l'élève peut annoncer une probabilité de succès. Au résultat, le jeu applique une règle de score quadratique, relative à une référence de 25 %, le taux de succès moyen d'une carte.</p>
+  <div class="formula p">gain = K × [(r − o)² − (p − o)²]        K = 160 000 $        r = 0,25        o = 1 si succès, 0 si puits sec</div>
+  <div class="card">
+    <div class="sim" style="grid-template-columns:minmax(0,230px) minmax(0,1fr)">
+      <div class="ctl">
+        <label>Probabilité annoncée p<input type="range" id="bp" min="0" max="100" value="60"><b id="bpv"></b></label>
+        <div class="out" style="grid-template-columns:1fr"><div class="p"><small>Si succès (o = 1)</small><b id="b1"></b></div><div class="p"><small>Si puits sec (o = 0)</small><b id="b0"></b></div></div>
+      </div>
+      <div><svg class="chart" id="brChart" viewBox="0 0 520 240" role="img" aria-label="Gain de calibration en fonction de la probabilité annoncée, pour un succès et pour un puits sec"></svg></div>
+    </div>
+  </div>
+  <p style="margin-top:14px">La règle est propre : annoncer sa vraie croyance maximise le gain espéré, et on ne gagne rien à annoncer toujours 5 % ou 95 %. Maximum +90 000 $, minimum −150 000 $. L'élève peut aussi annoncer une classe de production initiale (moins de 500, 500 à 1 500, 1 500 à 3 000, 3 000 à 6 000, plus de 6 000 barils par mois) : une classe correcte donne un bonus fixe de 40 000 $. Sans estimation, ni bonus ni malus.</p>
+</section>
+
+<section id="a-res">
+  <div class="kick">Annexe 10</div>
+  <h2>Shale, hydrogène, hélium</h2>
+  <div class="grid g3">
+    <div class="card"><h3>Fracturation (Permien)</h3><p style="font-size:14.5px">Le réservoir est la roche-mère elle-même. Conditions : roche mûre, TOC ≥ 1,5 %, épaisseur ≥ 15 m, roche cassante.</p>
+      <div class="formula" style="font-size:12px">qualité = 0,40·√(TOC/8) + 0,30·maturité + 0,30·fragilité
+prod = qualité × épaisseur (≤ 60 m) × 190 × (drain/2000)^0,8
+× 1,45 dans le Permien      déclin b = 1,1, Dᵢ = 0,17</div>
+      <p class="cap" style="margin:0">Drain de 1 000, 2 000 ou 3 000 m. Un étage tous les 70 m à 85 000 $. En Senior et Expédition, direction du drain : facteur 0,72 + 0,34 · sin(δ).</p></div>
+    <div class="card"><h3>Hydrogène naturel</h3><p style="font-size:14.5px">Socle ultramafique ou riche en fer. Charge continue, couverture élevée à la puissance 1,6.</p>
+      <div class="formula" style="font-size:12px">pureté = clamp(0,35 + 0,62 ·
+  (0,65·tirage + 0,35·couverture)^0,8 ; 0,35 ; 0,97)</div>
+      <p class="cap" style="margin:0">Référence 1,7 $/kg à l'indice 80. Déclin lent (Dᵢ = 0,007) avec plancher à 20 % du débit initial. Recharge discutée dans le code, non sourcée.</p></div>
+    <div class="card"><h3>Hélium</h3><p style="font-size:14.5px">Craton archéen riche en uranium et thorium. L'hélium radiogénique se piège sous le sel ou l'anhydrite.</p>
+      <div class="formula" style="font-size:12px">pureté = 0,003 + 0,085 ·
+  (0,6·tirage + 0,4·force/0,9)^2,2     (0,3 à 9 %)</div>
+      <p class="cap" style="margin:0">Référence 400 $/Mcf à l'indice 80. Le champ s'épuise comme un gaz (Dᵢ = 0,013).</p></div>
+  </div>
+  <p class="cap" style="margin-top:12px">Pour ces deux ressources, prix et rendements sont des ordres de grandeur de jeu, pas des mesures de marché.</p>
+</section>
+
+<section id="a-param">
+  <div class="kick">Annexe 11</div>
+  <h2>Table des paramètres</h2>
+  <p class="sub">Pour chaque grandeur vue à l'écran, la variable du code qui la porte et la formule qui la produit.</p>
+  <div class="tbl"><table>
+    <tr><th>L'élève voit</th><th>Variable</th><th>Calcul</th><th>Annexe</th></tr>
+    <tr><td>Probabilité de succès</td><td><code>trueProbability</code> (cachée)</td><td>Produit de Rose à sigmoïdes ; l'affichée est l'estimation des études</td><td class="m">3, 8</td></tr>
+    <tr><td>Haut structural</td><td><code>structPos</code></td><td>Rang du résidu de profondeur après retrait du pendage régional</td><td class="m">8</td></tr>
+    <tr><td>Profondeur du réservoir</td><td><code>topOfReservoir</code></td><td>Colonne stratigraphique et plis</td><td class="m">1</td></tr>
+    <tr><td>Température</td><td><code>tempAtRes</code></td><td>14 + z/1000 × gradient</td><td class="m">1</td></tr>
+    <tr><td>Maturité</td><td><code>maturity</code></td><td>Fonction de la paléo-température</td><td class="m">4</td></tr>
+    <tr><td>TOC</td><td><code>toc</code></td><td>Richesse de la roche-mère, 0,2 à 8,7 % (charbon 45 à 85 %)</td><td class="m">4</td></tr>
+    <tr><td>Volume en place</td><td><code>vipTruth</code></td><td>A × H × φ × Sₕ / B</td><td class="m">5</td></tr>
+    <tr><td>Réserves récupérables</td><td><code>vipReservesGame</code></td><td>Volume × RF</td><td class="m">5</td></tr>
+    <tr><td>Débit initial</td><td><code>initProd</code></td><td>Darcy plafonné × méthode × site × ressource</td><td class="m">6</td></tr>
+    <tr><td>Déclin</td><td><code>declineFactor</code></td><td>Arps b = 0,5, Dᵢ = 0,011</td><td class="m">6</td></tr>
+    <tr><td>Coût du forage</td><td><code>cost</code></td><td>z × c_m × méthode × site × services</td><td class="m">7</td></tr>
+    <tr><td>Fiabilité du matériel</td><td><code>eqReliability</code></td><td>Base × charge</td><td class="m">7</td></tr>
+    <tr><td>Prix du baril</td><td><code>G.price</code></td><td>Tendance, chocs, rappel vers 80 $</td><td class="m">7</td></tr>
+    <tr><td>Valeur nette</td><td><code>netWorth</code></td><td>Trésorerie moins dette</td><td class="m">7</td></tr>
+    <tr><td>Bonus de calibration</td><td><code>applyCalibration</code></td><td>Brier, K = 160 000 $, r = 25 %</td><td class="m">9</td></tr>
+    <tr><td>Pureté H₂ ou He</td><td><code>blockPurity</code></td><td>Tirage pondéré par couverture ou force de génération</td><td class="m">10</td></tr>
+  </table></div>
+  <div class="note"><b>À vérifier.</b> Les simulateurs reprennent les formules du code, mais l'exemple de puits n'a pas été rejoué dans le jeu. Plusieurs coefficients (production ×10 en mer, coût ×6) sont calibrés pour l'équilibre du jeu, pas pour restituer des chiffres industriels.</div>
+</section>
+
+</main>
+</div>
+
+<script>
+(function(){
+const $=s=>document.querySelector(s), clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const fr=(n,d=0)=>n.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const money=v=>{const a=Math.abs(v),s=v<0?'−':'';return a>=1e6?s+fr(a/1e6,2)+' M$':a>=1e3?s+fr(a/1e3,0)+' k$':s+fr(a,0)+' $'};
+
+/* trouver */
+const Q=[
+ ['Que fait l\'élève pendant dix minutes ?','#partie','Déroulement','partie jeu boucle geste observer étudier décider'],
+ ['Quel niveau choisir, combien de temps ?','#parcours','Parcours','niveau durée mode découverte junior senior'],
+ ['Comment organiser une séance en classe ?','#seances','Séances','classe séance tp cours bilan'],
+ ['Quels outils a l\'élève ?','#outils','Outils','étude sismique gravimétrie carotte forage matériel'],
+ ['Comment une probabilité de succès est-elle calculée ?','#a-rose','Annexe 3','probabilité rose piège réservoir couverture charge sigmoïde'],
+ ['Pourquoi un bloc est-il sec ?','#a-fact','Annexe 2','sec échec faille étanchéité piège couverture'],
+ ['D\'où vient la charge en hydrocarbures ?','#a-charge','Annexe 4','maturité roche-mère migration cuisine charge toc'],
+ ['D\'où vient le volume d\'un gisement ?','#a-vol','Annexe 5','volume réserves surface porosité saturation récupération'],
+ ['Combien produit un puits, comment baisse-t-il ?','#a-prod','Annexe 6','débit production déclin arps darcy perméabilité simulateur'],
+ ['Combien coûte un forage, comment bouge le prix ?','#a-eco','Annexe 7','coût prix baril fiabilité victoire faillite'],
+ ['Que mesure chaque étude, avec quelle erreur ?','#a-etudes','Annexe 8','étude erreur bruit krigeage sismique incertitude'],
+ ['Comment fonctionne le score de calibration ?','#a-brier','Annexe 9','calibration brier score estimation'],
+ ['Et pour l\'hydrogène, l\'hélium, le shale ?','#a-res','Annexe 10','hydrogène hélium shale fracturation pureté'],
+ ['Quelle variable du code porte ce que je vois ?','#a-param','Annexe 11','variable code paramètre table'],
+ ['Quelles limites a le jeu ?','#limites','Limites','limite test avis honnêteté sauvegarde']
+];
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+function renderQ(v){const t=norm(v||'').split(/\s+/).filter(Boolean);const L=Q.filter(q=>t.every(w=>norm(q[0]+' '+q[3]).includes(w)));
+  $('#qlist').innerHTML=L.length?L.map(q=>`<li><a href="${q[1]}"><span>${q[0]}</span><small>${q[2]}</small></a></li>`).join(''):'<li class="none">Aucun résultat. Essayez un mot plus court.</li>'}
+$('#q').addEventListener('input',e=>renderQ(e.target.value)); renderQ('');
+
+/* équipement */
+const EQ=[['Léger',600,2500,.89],['Standard',900,4200,.95],['Renforcé',1350,5800,.985],['Ultra-profond',1900,7500,.975]];
+$('#equip').innerHTML=EQ.map(e=>`<div class="card"><b>${e[0]}</b><div class="bar" aria-hidden="true"><i style="width:${e[2]/75}%"></i></div><p class="cap" style="margin:6px 0 0"><span class="mono">${fr(e[2])} m</span> max<br><span class="mono">${fr(e[1])} $/m</span> · fiabilité <span class="mono">${fr(e[3]*100,1)} %</span></p></div>`).join('');
+
+/* modes */
+const MO=[['Découverte','12 M$','25 M$','10 ans','8 × 8','Première partie, classe entière. Bassin parisien, à terre, pas de faillite.',12,25,1],
+['Junior','15 M$','40 M$','25 ans','12 × 12','Élèves à l\'aise après Découverte.',15,40],
+['Senior','8 M$','30 M$','20 ans','12 × 12','Compétition entre élèves, budget serré.',8,30],
+['Mode TP','20 M$','pas d\'objectif','libre','au choix','Travail noté : choisir et justifier ses cibles.',20,0],
+['Hydrogène et hélium','10 M$','30 M$','20 ans','12 × 12','Ressources non pétrolières, deux géologies.',10,30],
+['Expédition','45 M$','120 M$','35 ans','30 × 30','Projet long sur grande carte.',45,120]];
+$('#modes').innerHTML=MO.map(m=>`<div class="card mode${m[8]?' start':''}">${m[8]?'<span class="pill">Point d\'entrée</span>':''}<h3>${m[0]}</h3><div class="big num">budget ${m[1]} · objectif ${m[2]}</div><div class="big num">${m[3]} de jeu · carte ${m[4]}</div>${m[7]?`<div class="bar" aria-hidden="true" title="objectif relatif au budget"><i style="width:${Math.min(100,m[6]/m[7]*100)}%"></i></div>`:''}<p style="font-size:14px;margin:6px 0 0;color:var(--muted)">${m[5]}</p></div>`).join('')+'<div class="card mode"><h3>Bac à sable</h3><div class="big num">budget 1 000 M$ · tout est révélé</div><p style="font-size:14px;margin:6px 0 0;color:var(--muted)">Démonstration par l\'enseignant, sans contrainte.</p></div>';
+
+/* charts */
+function axes(w,h,m,xl,yl){return `<g stroke="${css('--line')}" stroke-width="1"><line x1="${m.l}" y1="${h-m.b}" x2="${w-m.r}" y2="${h-m.b}"/><line x1="${m.l}" y1="${m.t}" x2="${m.l}" y2="${h-m.b}"/></g>`}
+const sig=x=>1/(1+Math.exp(-10*(x-.27)));
+const rose=(t,r,s,c)=>clamp(Math.min(.95,1.75*t)*sig(r)*sig(s)*sig(c),.01,.95);
+function drawRose(){
+  const v={};document.querySelectorAll('#roseCtl input').forEach(i=>{v[i.dataset.k]=i.value/100;i.nextElementSibling.textContent=fr(i.value/100,2)});
+  $('#roseP').textContent=fr(rose(v.t,v.r,v.s,v.c)*100,0)+' %';
+  $('#roseR').textContent=fr(sig(v.r),2);$('#roseS').textContent=fr(sig(v.s),2);$('#roseC').textContent=fr(sig(v.c),2);
+  const W=520,H=230,m={l:44,r:16,t:14,b:34},X=x=>m.l+x*(W-m.l-m.r),Y=y=>H-m.b-y*(H-m.t-m.b);
+  let p='';for(let i=0;i<=100;i++){p+=(i?'L':'M')+X(i/100).toFixed(1)+' '+Y(sig(i/100)).toFixed(1)}
+  const dots=[['R',v.r],['S',v.s],['C',v.c]].map(([n,x])=>`<line x1="${X(x)}" x2="${X(x)}" y1="${Y(sig(x))}" y2="${H-m.b}" stroke="${css('--prob')}" stroke-dasharray="3 3"/><circle cx="${X(x)}" cy="${Y(sig(x))}" r="5.5" fill="${css('--prob')}"/><text x="${X(x)}" y="${Y(sig(x))-10}" text-anchor="middle" style="fill:${css('--prob')};font-weight:500">${n}</text>`).join('');
+  let g='';[0,.25,.5,.75,1].forEach(t=>{g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="${css('--line')}" opacity=".6"/><text x="${m.l-6}" y="${Y(t)+4}" text-anchor="end">${fr(t,2)}</text>`;g+=`<text x="${X(t)}" y="${H-m.b+16}" text-anchor="middle">${fr(t,2)}</text>`});
+  $('#sigChart').innerHTML=g+axes(W,H,m)+`<line x1="${X(.27)}" x2="${X(.27)}" y1="${m.t}" y2="${H-m.b}" stroke="${css('--muted')}" stroke-dasharray="2 4"/><text x="${X(.27)+4}" y="${m.t+10}">seuil 0,27</text><path d="${p}" fill="none" stroke="${css('--accent')}" stroke-width="2.5"/>`+dots+`<text x="${W-m.r}" y="${H-4}" text-anchor="end">valeur du facteur</text><text x="${m.l+6}" y="${m.t+10}" style="display:none">σ</text>`;
+}
+document.querySelectorAll('#roseCtl input').forEach(i=>i.addEventListener('input',drawRose));drawRose();
+
+function drawMat(){
+  const W=560,H=220,m={l:44,r:16,t:14,b:36},X=t=>m.l+t/220*(W-m.l-m.r),Y=y=>H-m.b-y*(H-m.t-m.b);
+  const mat=T=>T<60?.05:T<=150?clamp(1-Math.abs(T-105)/45,.15,1):clamp(.8-(T-150)/180,.3,.8);
+  let p='',pts=[];for(let T=0;T<=220;T++){pts.push([T,mat(T)])}
+  p=pts.map((a,i)=>(i?'L':'M')+X(a[0]).toFixed(1)+' '+Y(a[1]).toFixed(1)).join('');
+  const band=(a,b,c,l)=>`<rect x="${X(a)}" y="${m.t}" width="${X(b)-X(a)}" height="${H-m.t-m.b}" fill="${c}" opacity=".13"/><text x="${(X(a)+X(b))/2}" y="${m.t+14}" text-anchor="middle">${l}</text>`;
+  let g='';[0,.25,.5,.75,1].forEach(t=>g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="${css('--line')}" opacity=".6"/><text x="${m.l-6}" y="${Y(t)+4}" text-anchor="end">${fr(t,2)}</text>`);
+  [0,50,100,150,200].forEach(t=>g+=`<text x="${X(t)}" y="${H-m.b+16}" text-anchor="middle">${t}</text>`);
+  $('#matChart').innerHTML=g+band(0,60,css('--muted'),'immature')+band(60,150,css('--accent'),'fenêtre à huile')+band(150,220,css('--prob'),'gaz sec')+axes(W,H,m)+`<path d="${p}" fill="none" stroke="${css('--ink')}" stroke-width="2.5"/><circle cx="${X(105)}" cy="${Y(1)}" r="5" fill="${css('--accent')}"/><text x="${X(105)+8}" y="${Y(1)+14}">max à 105 °C</text><text x="${W-m.r}" y="${H-4}" text-anchor="end">paléo-température (°C)</text>`;
+}
+drawMat();
+
+/* simulateur de puits */
+const SE={leger:[600,2500,.89],standard:[900,4200,.95],renforce:[1350,5800,.985],ultra:[1900,7500,.975]};
+const st={m:'v',s:'t'};
+document.querySelectorAll('#sm button,#ss button').forEach(b=>b.addEventListener('click',()=>{const g=b.parentElement.id==='sm'?'m':'s';st[g]=b.dataset.v;b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));sim()}));
+['sz','sk','sh','sp','se'].forEach(id=>$('#'+id).addEventListener('input',sim));
+function sim(){
+  const z=+$('#sz').value,k=Math.pow(10,+$('#sk').value),h=+$('#sh').value,p=+$('#sp').value,eq=SE[$('#se').value],sea=st.s==='m',hor=st.m==='h';
+  $('#szv').textContent=fr(z)+' m';$('#skv').textContent=fr(k,k<10?1:0)+' mD';$('#shv').textContent=h+' m';$('#spv').textContent=p+' $';
+  const fs=1.4*clamp(Math.pow(p/80,.6),.7,1.5),cost=z*eq[0]*(hor?1.8:1)*(sea?6:1)*fs;
+  const P=z*9.8/1000,fP=Math.max(1,(P-3)/13.7),raw=14.5*k*h*fP,q=raw/(1+raw/8000),q0=q*(hor?1.7:1)*(sea?10:1.2);
+  const fixed=sea?80000:8000,varOp=sea?20:10;
+  const rel=clamp(eq[2]*clamp(1+.15*(.5-z/eq[1]),.8,1.1),.5,.99);
+  let cum=0,pay=null,pts=[[0,-cost]];
+  for(let t=0;t<120;t++){const qq=q0*Math.pow(1+.5*.011*t,-2),net=qq*(p-varOp)-fixed;if(net<=0){pts.push([t+1,cum-cost]);for(let u=t+2;u<=120;u++)pts.push([u,cum-cost]);break}cum+=net;pts.push([t+1,cum-cost]);if(pay===null&&cum>=cost)pay=t+1}
+  const net0=q0*(p-varOp)-fixed;
+  $('#simOut').innerHTML=`<div><small>Coût du forage</small><b>${money(cost)}</b></div><div><small>Débit initial</small><b>${fr(q0,0)} bbl/mois</b></div><div><small>Net, 1er mois</small><b>${money(net0)}</b></div><div><small>Retour</small><b>${pay?pay+' mois':'jamais'}</b></div><div><small>Fiabilité matériel</small><b>${z>eq[1]?'échec':fr(rel*100,0)+' %'}</b></div>`;
+  $('#simWarn').textContent=z>eq[1]?'Le réservoir est plus profond que la limite du matériel : le forage échoue automatiquement.':(net0<=0?'Les charges dépassent les revenus dès le premier mois.':'');
+  const W=520,H=240,m={l:58,r:16,t:14,b:34},ys=pts.map(a=>a[1]),y0=Math.min(...ys,-cost),y1=Math.max(...ys,1);
+  const X=t=>m.l+t/120*(W-m.l-m.r),Y=v=>H-m.b-(v-y0)/(y1-y0||1)*(H-m.t-m.b);
+  const pth=pts.map((a,i)=>(i?'L':'M')+X(a[0]).toFixed(1)+' '+Y(a[1]).toFixed(1)).join('');
+  let g='';[y0,(y0+y1)/2,y1].forEach(v=>g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${css('--line')}" opacity=".6"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end">${money(v)}</text>`);
+  [0,24,48,72,96,120].forEach(t=>g+=`<text x="${X(t)}" y="${H-m.b+16}" text-anchor="middle">${t}</text>`);
+  const zero=Y(0);
+  $('#cumChart').innerHTML=g+axes(W,H,m)+`<line x1="${m.l}" x2="${W-m.r}" y1="${zero}" y2="${zero}" stroke="${css('--ink')}" stroke-width="1.2"/><text x="${W-m.r}" y="${zero-5}" text-anchor="end">équilibre</text><path d="${pth}" fill="none" stroke="${css('--accent')}" stroke-width="2.5"/>${pay?`<circle cx="${X(pay)}" cy="${zero}" r="5.5" fill="${css('--prob')}"/><text x="${X(pay)}" y="${zero+18}" text-anchor="middle" style="fill:${css('--prob')};font-weight:500">${pay} mois</text>`:''}<text x="${W-m.r}" y="${H-4}" text-anchor="end">mois depuis la mise en production</text>`;
+}
+sim();
+
+/* brier */
+const K=160000,r0=.25,gain=(p,o)=>K*((r0-o)**2-(p-o)**2);
+function brier(){
+  const p=+$('#bp').value/100;$('#bpv').textContent=fr(p*100,0)+' %';
+  $('#b1').textContent=(gain(p,1)>=0?'+':'')+money(gain(p,1));$('#b0').textContent=(gain(p,0)>=0?'+':'')+money(gain(p,0));
+  const W=520,H=240,m={l:62,r:16,t:14,b:34},X=x=>m.l+x*(W-m.l-m.r),Y=v=>H-m.b-(v+150000)/240000*(H-m.t-m.b);
+  const path=o=>{let s='';for(let i=0;i<=100;i++){s+=(i?'L':'M')+X(i/100).toFixed(1)+' '+Y(gain(i/100,o)).toFixed(1)}return s};
+  let g='';[-150000,-75000,0,90000].forEach(v=>g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="${css('--line')}" opacity="${v===0?1:.55}"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end">${(v>0?'+':'')+money(v)}</text>`);
+  [0,.25,.5,.75,1].forEach(t=>g+=`<text x="${X(t)}" y="${H-m.b+16}" text-anchor="middle">${fr(t*100,0)} %</text>`);
+  $('#brChart').innerHTML=g+axes(W,H,m)+`<path d="${path(1)}" fill="none" stroke="${css('--accent')}" stroke-width="2.5"/><path d="${path(0)}" fill="none" stroke="${css('--prob')}" stroke-width="2.5"/><text x="${X(.62)}" y="${Y(gain(.9,1))-8}" style="fill:${css('--accent')}">succès</text><text x="${X(.1)}" y="${Y(gain(.05,0))-8}" style="fill:${css('--prob')}">puits sec</text><line x1="${X(p)}" x2="${X(p)}" y1="${m.t}" y2="${H-m.b}" stroke="${css('--muted')}" stroke-dasharray="3 3"/><circle cx="${X(p)}" cy="${Y(gain(p,1))}" r="5" fill="${css('--accent')}"/><circle cx="${X(p)}" cy="${Y(gain(p,0))}" r="5" fill="${css('--prob')}"/><text x="${W-m.r}" y="${H-4}" text-anchor="end">probabilité annoncée</text>`;
+}
+$('#bp').addEventListener('input',brier);brier();
+
+/* navigation active */
+const links=[...document.querySelectorAll('#side a,#topbar a')];
+const secs=[...document.querySelectorAll('main section')];
+const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){const id='#'+e.target.id;links.forEach(a=>a.classList.toggle('on',a.getAttribute('href')===id||(id.startsWith('#a-')&&a.getAttribute('href')===id)))}})},{rootMargin:'-20% 0px -70% 0px'});
+secs.forEach(s=>io.observe(s));
+/* redessiner si le thème change */
+const redraw=()=>{drawRose();drawMat();sim();brier()};
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',redraw)}catch(e){}
+new MutationObserver(redraw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+})();
+</script>
+
+</body>
+</html>
