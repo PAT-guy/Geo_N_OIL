@@ -10,7 +10,7 @@ const { chromium } = require('playwright'); const path = require('path'); const 
   await A.ctx.close();
   const B=await mk();   // autre appareil : profil vierge
   ok(await B.pg.evaluate(()=>!localStorage.getItem('geoexplorer_save') && !localStorage.getItem('geoexplorer_autosave')),'profil vierge, aucune sauvegarde locale');
-  const [fc]=await Promise.all([B.pg.waitForEvent('filechooser'), B.pg.click('#menuImportBtn')]); await fc.setFiles(f);
+  const [fc]=await Promise.all([B.pg.waitForEvent('filechooser'), (async()=>{ await B.pg.click('#homeBurgerBtn'); await B.pg.click('#menuImportBtn'); })()]); await fc.setFiles(f);
   await B.pg.waitForFunction(()=>document.getElementById('menu').classList.contains('hidden'),null,{timeout:8000});
   const b=await B.pg.evaluate(()=>({budget:G.budget, mode:G.mode, studies:blocks.reduce((n,b)=>n+b.studies.length,0), hz:JSON.stringify(blocks.map(b=>b.horizons),(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(x=>[x,v[x]])):v), seed:G.seedNum}));
   ok(b.budget===a.budget && b.mode===a.mode && b.studies===a.studies && b.seed===a.seed,'budget, mode, études et graine retrouvés');
