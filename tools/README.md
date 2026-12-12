@@ -1363,3 +1363,9 @@ Quand le forage est impossible, la fiche dit pourquoi à l'endroit du clic et pr
 ## V5.207 : lot 1, tutoriel (L1.12)
 
 La fenêtre du tutoriel suit la maquette : compteur « Tutoriel · 2 sur 15 », barre de progression en segments d'encre, lien « Passer le tutoriel » en haut à droite, titre en serif, bas de fenêtre « Suivant : <titre de la diapositive suivante> » avec bouton en encre. Les identifiants et le format du titre (`2/15 · Titre`) sont conservés pour les tests existants. L'illustration propre à chaque diapositive reste celle d'avant (figures SVG existantes) : la maquette montre un schéma neuf des quatre facteurs avec symboles de trame, non repris ici.
+
+## V5.208 : lot 1, clôture (L1.11, L1.3, onglets)
+
+L1.11 : la Découverte tient dans 1280 × 800 sans défilement de page ni débordement horizontal sur dix étapes du guide (test `decouverte_portable.js`). Aucun changement de code.
+
+Non faits, avec la raison. L1.3 (écran de chargement) : la génération dure 80 à 190 ms (mesuré : Découverte 8×8 78 ms, Junior 12×12 86 ms, Grande exploration 30×30 186 ms), un écran avec étapes et barre de progression ne serait qu'un clignotement et un faux avancement. Trois onglets en Découverte avec ouverture automatique du panneau (L1.4 à L1.8) : la maquette range les études dans l'onglet Bloc, ce qui revient à refondre le panneau de droite ; la Découverte garde quatre onglets (Bloc, Coupe, Études, Journal) et le halo ouvre déjà le bon onglet. L1.13, cas 3 à 6 (forer sans donnée, sismique sans profil, bloc déjà foré, toast de 5 s) : non repris.
