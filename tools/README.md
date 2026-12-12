@@ -1402,3 +1402,7 @@ Limite connue : la fiche n'existe qu'en français.
 ## V5.215 : interrupteurs des options sur iPhone
 
 `.lo-sw input` (interrupteur du panneau « Options de la partie ») n'avait pas de taille explicite : WebKit ne l'étire pas avec `inset:0` quand `appearance:none` est posé, d'où deux ronds au lieu d'un interrupteur sur iPhone. Largeur et hauteur à 100 % ajoutées. Test : `tools/tests/interrupteurs_options.js` (la taille de l'entrée doit égaler celle de son interrupteur ; WebKit n'est pas disponible ici, le test tourne sous Chromium émulant l'iPhone).
+
+## V5.216 : menu burger de l'accueil
+
+Le bloc d'outils du bas de l'accueil (qui n'apparaissait qu'après « Plus ») est remplacé par un bouton ☰ fixe en haut à droite (`#homeBurgerBtn`) qui ouvre `#homeBurgerPanel` : Infos et glossaire, Tutoriel, Importer une partie, Faire un retour. Les ids des boutons sont inchangés ; ils ne sont visibles qu'après ouverture du burger, d'où les `click('#homeBurgerBtn')` ajoutés dans `accueil_v209`, `export_import`, `quiz_tuto`, `retours`. Le menu pause en partie est inchangé.

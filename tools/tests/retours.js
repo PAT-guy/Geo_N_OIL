@@ -6,7 +6,7 @@ const { chromium } = require('playwright'); const path = require('path');
     const ctx=await br.newContext({viewport:vp, permissions:['clipboard-read','clipboard-write']}); const pg=await ctx.newPage(); pg.on('pageerror',e=>errs.push(e.message));
     await pg.addInitScript(()=>{try{ if(!sessionStorage.getItem('x')){ sessionStorage.setItem('x','1'); localStorage.setItem('geoexplorer_tutorialSeen','1');localStorage.setItem('geoexplorer_played','1'); } }catch(e){}});
     await pg.goto('file://'+path.resolve(__dirname,'../../index.html')); await pg.waitForTimeout(500); const tag=`[${vp.width}px] `;
-    await pg.click('#menuFeedbackBtn'); ok(await pg.isVisible('#fbModal .fb-card'),tag+'ouvert depuis l\'accueil'); await pg.click('#fbClose');
+    await pg.click('#homeBurgerBtn'); await pg.click('#menuFeedbackBtn'); ok(await pg.isVisible('#fbModal .fb-card'),tag+'ouvert depuis l\'accueil'); await pg.click('#fbClose');
     await pg.evaluate(async()=>{ menuConfig.mode='expert'; menuConfig.seed='4242'; labOptLaunch(); await new Promise(r=>setTimeout(r,600)); setSpeed(0); selectedBlock=blocks[40].id; });
     await pg.evaluate(()=>fbOpen()); ok(await pg.isVisible('#fbModal .fb-card'),tag+'ouvert en partie');
     const overflow = await pg.evaluate(()=>{ const c=document.querySelector('#fbModal .fb-card').getBoundingClientRect(); return c.right<=innerWidth+1 && c.left>=-1; }); ok(overflow,tag+'la fenêtre tient dans l\'écran');

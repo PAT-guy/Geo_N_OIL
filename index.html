@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.215</title>
+<title>GeoExplorer V5.216</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -664,6 +664,14 @@ html.phone-mode .study-btn-compact{padding:8px 10px !important; min-height:36px 
 .ld-msg{font-size:13.5px;line-height:1.6;color:var(--text);}
 
 /* ── MENU ── */
+.hb-btn{position:fixed;top:12px;right:12px;z-index:3;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);cursor:pointer;padding:0;}
+.hb-btn:hover,.hb-btn[aria-expanded="true"]{border-color:var(--ink);}
+.hb-btn .ico{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;}
+.hb-panel{position:fixed;top:62px;right:12px;z-index:3;width:min(330px,calc(100vw - 24px));background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:6px;}
+.hb-panel[hidden]{display:none;}
+#menu .hb-panel .hb-item{display:flex;align-items:center;gap:12px;width:100%;margin:0;padding:12px 12px;min-height:44px;border:0;border-radius:8px;background:none;color:var(--text);font:inherit;font-size:14px;text-align:left;text-decoration:none;cursor:pointer;justify-content:flex-start;}
+#menu .hb-panel .hb-item:hover{background:var(--panel2);}
+.hb-item .ico{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
 #menu{position:fixed;inset:0;z-index:999;background:var(--bg);display:flex;flex-direction:column;align-items:center;padding:20px;overflow-y:auto;}
 /* Centrage vertical « sûr » : si le contenu dépasse la fenêtre, il part du haut et défile, au lieu de
    rogner le haut (le logo) sans possibilité d'y remonter. */
@@ -1318,6 +1326,7 @@ div[style*="line-height:1.75"]:not([style*="text-align"]):not([style*="display:f
 </div>
 
 <div id="menu">
+  <button type="button" class="hb-btn" id="homeBurgerBtn" aria-label="Menu" aria-expanded="false" aria-haspopup="true"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></button>
   <svg class="logo-mark menu-logo" width="96" height="96" role="img" aria-label="GeoExplorer"><use href="#logo-mark"/></svg>
   <div class="menu-title">GeoExplorer</div>
   <div class="menu-sub"><span class="i18n" data-fr="LIRE LE SOUS-SOL AVANT DE FORER" data-en="READ THE GROUND BEFORE YOU DRILL">LIRE LE SOUS-SOL AVANT DE FORER</span></div>
@@ -1356,7 +1365,7 @@ div[style*="line-height:1.75"]:not([style*="text-align"]):not([style*="display:f
       <button type="button" id="quickMiniBtn" class="q-card"><span class="mini-ico" aria-hidden="true">🎮</span><span class="mini-txt"><b><span class="i18n" data-fr="Mini-jeux" data-en="Mini-games">Mini-jeux</span></b><span class="i18n" data-fr="S'entraîner entre deux parties : quiz, lecture de logs, sismique, console de forage" data-en="Practice between games: quizzes, log reading, seismic, drilling console">S'entraîner entre deux parties : quiz, lecture de logs, sismique, console de forage</span></span><span class="mini-chip" id="quickMiniCount"></span></button>
         </div>
       </div>
-      <button type="button" id="homeMoreBtn" class="home-more-btn" aria-expanded="false"><span class="i18n" data-fr="Plus : bassin, mode Expert, importer une partie, tutoriel, bibliothèque, avis" data-en="More: basin, Expert mode, import a game, tutorial, library, feedback">Plus : bassin, mode Expert, importer une partie, tutoriel, bibliothèque, avis</span> <svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <button type="button" id="homeMoreBtn" class="home-more-btn" aria-expanded="false"><span class="i18n" data-fr="Plus : bassin, mode Expert" data-en="More: basin, Expert mode">Plus : bassin, mode Expert</span> <svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></button>
       <div class="q-basin-row home-more"><div class="q-lbl"><span class="i18n" data-fr="Bassin" data-en="Basin">Bassin</span></div>
       <select id="quickBasin" class="drill-select" aria-label="Bassin géologique"></select></div>
       <div class="q-brief home-more" id="quickBrief"></div>
@@ -1602,11 +1611,11 @@ div[style*="line-height:1.75"]:not([style*="text-align"]):not([style*="display:f
       </div>
     </div>
 
-    <div class="home-tools home-more">
-    <button class="adv-reset" id="menuImportBtn" onclick="importGamePick()" style="width:100%;text-align:center;margin-bottom:8px;"><span class="i18n" data-fr="Importer une partie (fichier)" data-en="Import a game (file)">Importer une partie (fichier)</span></button>
-    <button class="adv-reset" id="menuFeedbackBtn" onclick="fbOpen()" style="width:100%;text-align:center;margin-bottom:8px;"><span class="i18n" data-fr="Faire un retour sur le jeu" data-en="Send feedback about the game">Faire un retour sur le jeu</span></button>
-    <button class="adv-reset" id="openInfosHomeBtn" style="width:100%;text-align:center;margin-bottom:8px;"><span class="i18n" data-fr="Infos : glossaire, lithologies, diagraphies, fiche" data-en="Info: glossary, lithologies, well logs, teacher sheet">Infos : glossaire, lithologies, diagraphies, fiche</span></button>
-    <button class="adv-reset" id="openTutorialBtn" style="width:100%;text-align:center;margin-bottom:8px;"><span class="i18n" data-fr="Tutoriel (2 min)" data-en="Tutorial (2 min)">Tutoriel (2 min)</span></button>
+    <div class="hb-panel" id="homeBurgerPanel" role="menu" hidden>
+      <button type="button" class="hb-item" id="openInfosHomeBtn"><svg class="ico" aria-hidden="true"><use href="#i-book"/></svg><span class="i18n" data-fr="Infos et glossaire" data-en="Info and glossary">Infos et glossaire</span></button>
+      <button type="button" class="hb-item" id="openTutorialBtn"><svg class="ico" aria-hidden="true"><use href="#i-tuto"/></svg><span class="i18n" data-fr="Tutoriel (2 min)" data-en="Tutorial (2 min)">Tutoriel (2 min)</span></button>
+      <button type="button" class="hb-item" id="menuImportBtn" onclick="importGamePick()"><svg class="ico" aria-hidden="true"><use href="#i-import"/></svg><span class="i18n" data-fr="Importer une partie (fichier)" data-en="Import a game (file)">Importer une partie (fichier)</span></button>
+      <button type="button" class="hb-item" id="menuFeedbackBtn" onclick="fbOpen()"><svg class="ico" aria-hidden="true"><use href="#i-feedback"/></svg><span class="i18n" data-fr="Faire un retour sur le jeu" data-en="Send feedback about the game">Faire un retour sur le jeu</span></button>
     </div>
     <div class="start-bar"><div class="start-sum" id="startSum"></div><button class="start-btn" id="startBtn">▶ <span class="i18n" data-fr="DÉMARRER" data-en="START">DÉMARRER</span></button></div>
   </div>
@@ -17240,7 +17249,7 @@ details.fold > summary::-webkit-details-marker{ display:none; }
   window.__lithoLib = { ENTRIES, harvest };
 })();
 
-// Menu Infos : glossaire, lithologies, diagraphies, fiche enseignant, dans une seule fenêtre à onglets.
+// Menu Infos et glossaire enseignant, dans une seule fenêtre à onglets.
 (function(){
   const hub = document.getElementById('infoHub'), body = document.getElementById('ihBody'), tabs = document.getElementById('ihTabs');
   let cur = 'glossary';
@@ -17290,6 +17299,16 @@ details.fold > summary::-webkit-details-marker{ display:none; }
   document.addEventListener('keydown', e=>{ if(e.key==='Escape' && hub.classList.contains('open') && !document.getElementById('lithoLib').classList.contains('open')) window.closeInfoHub(); });
   document.getElementById('pauseInfosBtn')?.addEventListener('click', ()=>window.openInfoHub());
   document.getElementById('openInfosHomeBtn')?.addEventListener('click', ()=>window.openInfoHub());
+})();
+
+// Menu burger de l'accueil : Infos, tutoriel, import, retour.
+(function(){
+  const btn = document.getElementById('homeBurgerBtn'), pan = document.getElementById('homeBurgerPanel'); if(!btn || !pan) return;
+  const set = o => { pan.hidden = !o; btn.setAttribute('aria-expanded', String(o)); };
+  btn.addEventListener('click', e=>{ e.stopPropagation(); set(pan.hidden); });
+  pan.addEventListener('click', ()=>set(false));
+  document.addEventListener('click', e=>{ if(!pan.hidden && !pan.contains(e.target)) set(false); });
+  document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !pan.hidden) set(false); });
 })();
 </script>
 
