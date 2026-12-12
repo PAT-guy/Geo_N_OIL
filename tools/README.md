@@ -1398,3 +1398,7 @@ Carte d'estimation : question « À votre avis, quelle chance de trouver des hyd
 
 Une seule fenêtre `#infoHub` à quatre onglets (glossaire, lithologies, diagraphies, fiche enseignant), ouverte par `openInfoHub()` depuis l'accueil (`#openInfosHomeBtn`) et la pause (`#pauseInfosBtn`). Le glossaire reste rendu par `renderGlossary()` : `#glossaryContent` est déplacé dans l'onglet à l'ouverture et rendu à `#pauseGlossaryView` à la fermeture (la vue de pause existe toujours pour les tests). Les lithologies ouvrent `#lithoLib` (z-index supérieur). La page diagraphies est statique (échelles du jeu). La fiche est le fichier `fiche.html` du dépôt, intégré en iframe et ajouté au cache de `sw.js`. Test : `tools/tests/menu_infos.js`. `anglais_reste.js` passe désormais par le hub pour ouvrir les lithologies.
 Limite connue : la fiche n'existe qu'en français.
+
+## V5.215 : interrupteurs des options sur iPhone
+
+`.lo-sw input` (interrupteur du panneau « Options de la partie ») n'avait pas de taille explicite : WebKit ne l'étire pas avec `inset:0` quand `appearance:none` est posé, d'où deux ronds au lieu d'un interrupteur sur iPhone. Largeur et hauteur à 100 % ajoutées. Test : `tools/tests/interrupteurs_options.js` (la taille de l'entrée doit égaler celle de son interrupteur ; WebKit n'est pas disponible ici, le test tourne sous Chromium émulant l'iPhone).
