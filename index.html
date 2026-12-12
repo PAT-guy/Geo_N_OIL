@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.216</title>
+<title>GeoExplorer V5.221</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -267,6 +267,10 @@ html[data-theme="dark"]{
 /* Sondages */
 .block .slot-tl i{ display: block; width: max(5px, 11cqw); height: max(5px, 11cqw); background: var(--ink); box-shadow: 0 0 0 .9px var(--panel2); }
 .block .slot-tl i:nth-child(n+4){ display: none; }
+.block .slot-tl i.t-seismic2d{height:max(2px,4cqw);align-self:center;} .block .slot-tl i.t-welllog{width:max(2px,4cqw);} .block .slot-tl i.t-core{border-radius:50%;}
+.block .slot-tl i.t-rockeval{transform:rotate(45deg) scale(.8);} .block .slot-tl i.t-gravity{clip-path:polygon(50% 0,100% 100%,0 100%);box-shadow:none;opacity:.6;}
+.block .slot-tl i.t-strati{border-radius:50%;background:transparent;box-shadow:inset 0 0 0 max(1.5px,3cqw) var(--ink),0 0 0 .9px var(--panel2);}
+.sond-chip i.t-strati,.block .sp i.t-strati{border-radius:50%;background:transparent;box-shadow:inset 0 0 0 2px #1d2b3a;} html[data-theme="dark"] .sond-chip i.t-strati{box-shadow:inset 0 0 0 2px #f2e6c9;}
 .block .slot-tl b{ font: 600 11px var(--sans); line-height: 1; }
 .block[data-t="M"] .slot-tl i:nth-child(n+2), .block[data-t="M"] .slot-tl b{ display: none; }
 .block[data-t="S"] .slot-tl, .block[data-t="XS"] .slot-tl, .block[data-t="T"] .slot-tl{ display: none; }
@@ -561,7 +565,9 @@ body.mobile-layout #mapPanel.has-sheet #mapWrap{padding-bottom:150px;}
 .kcard{background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:10px 12px; display:flex; flex-direction:column; gap:5px;}
 .kcard .k-top{display:flex; justify-content:space-between; align-items:center; gap:6px;}
 .kcard .k-name{font-weight:600; font-size:13.5px;}
-.kcard .k-txt{font-size:12.5px; color:var(--muted); line-height:1.4;}
+.kcard .k-txt{font-size:12.5px; color:var(--muted); line-height:1.4; text-align:justify; hyphens:auto; -webkit-hyphens:auto; overflow-wrap:break-word;}
+.k-legend{font-size:12.5px; color:var(--muted); line-height:1.5; margin-top:8px;}
+.k-legend b{color:var(--text); font-weight:600;}
 .kst{font-size:12.5px; font-weight:600; padding:2px 8px; border-radius:999px; white-space:nowrap;}
 .kst.conf{background:var(--c-well); color:var(--green);}
 .kst.ind{background:var(--c-p1); color:var(--text);}
@@ -760,7 +766,7 @@ html.phone-mode .study-btn-compact{padding:8px 10px !important; min-height:36px 
 #firstVisit > div{display:flex;gap:8px;}
 #firstVisit .adv-reset{text-decoration:none !important;margin:0 !important;padding:10px 12px !important;border:1px solid var(--line-strong);border-radius:10px;background:var(--panel2);color:var(--text);font-size:13px;}
 #firstVisit #firstVisitGo{background:var(--ink);border-color:var(--ink);color:var(--on-ink);font-weight:600;}
-.home-resume{display:flex;flex-direction:column;gap:0;margin-bottom:14px;}
+.home-resume{display:flex;flex-direction:column;gap:0;margin:16px 0 14px;}
 .home-resume #continueSavedBtn,.home-resume #continueManualBtn{margin:0 0 6px;border-color:var(--ink);font-weight:600;}
 .home-tools{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:16px;}
 .home-tools .adv-reset{margin:0 !important;width:100% !important;padding:11px 10px !important;font-size:13px !important;text-decoration:none !important;}
@@ -858,6 +864,8 @@ html[data-theme="dark"] #menu::before{opacity:.28;filter:brightness(.55);}
 #menu.simple .start-bar .start-sum{flex:1;min-width:0;margin:0;text-align:left;}
 #menu.simple .start-bar #startBtn{width:auto;min-width:200px;margin-top:0;padding:14px 28px;}
 @media (max-width:560px){#menu.simple .start-bar{flex-direction:column;align-items:stretch;gap:10px;}#menu.simple .start-bar #startBtn{width:100%;}}
+.menu-derrick{display:none;}
+@media (min-width:721px){#menu.simple .menu-derrick{display:block;position:absolute;left:var(--dx,50%);top:calc(var(--dt,0px) - 38px);margin-left:-15px;z-index:2;pointer-events:none;color:var(--amber);}#menu.simple .menu-derrick[hidden]{display:none;}}
 #menu.simple::after{content:"";position:absolute;left:var(--dx,50%);top:var(--dt,0);height:var(--dh,0);width:12px;margin-left:-6px;z-index:2;pointer-events:none;background-image:radial-gradient(circle at 50% calc(100% - 5px),var(--amber) 5px,transparent 5.5px),repeating-linear-gradient(to bottom,var(--amber) 0 7px,transparent 7px 12px);background-size:100% 100%,2px 100%;background-position:0 0,50% 0;background-repeat:no-repeat;transition:height .25s ease-out;}
 @media (prefers-reduced-motion:reduce){#menu.simple::after{transition:none;}}
 @media (min-width:721px){
@@ -1327,14 +1335,11 @@ div[style*="line-height:1.75"]:not([style*="text-align"]):not([style*="display:f
 
 <div id="menu">
   <button type="button" class="hb-btn" id="homeBurgerBtn" aria-label="Menu" aria-expanded="false" aria-haspopup="true"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></button>
+  <svg class="menu-derrick" id="menuDerrick" width="30" height="38" viewBox="0 0 30 38" aria-hidden="true" hidden><path d="M8 36L13 7h4l5 29M10.2 25h9.6M11.6 16.5h6.8M8 36l11.6-11M22 36L10.2 25M10.2 25l9.4-8.5M19.8 25l-9.4-8.5M13 7l6.4 9.5M17 7l-6.4 9.5M11 7h8M12.2 4.2h5.6v2.8h-5.6zM15 4.2V1.5M4 36.5h22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
   <svg class="logo-mark menu-logo" width="96" height="96" role="img" aria-label="GeoExplorer"><use href="#logo-mark"/></svg>
   <div class="menu-title">GeoExplorer</div>
   <div class="menu-sub"><span class="i18n" data-fr="LIRE LE SOUS-SOL AVANT DE FORER" data-en="READ THE GROUND BEFORE YOU DRILL">LIRE LE SOUS-SOL AVANT DE FORER</span></div>
   <div class="menu-card">
-    <div class="home-resume">
-    <button class="adv-reset" id="continueSavedBtn" style="width:100%;text-align:center;margin-bottom:8px;display:none;"><span class="i18n" data-fr="Reprendre la partie sauvegardée" data-en="Resume saved game">Reprendre la partie sauvegardée</span></button>
-    <button class="adv-reset" id="continueManualBtn" style="width:100%;text-align:center;margin-bottom:8px;display:none;"><span class="i18n" data-fr="Charger ma sauvegarde manuelle" data-en="Load my manual save">Charger ma sauvegarde manuelle</span></button>
-    </div>
     <div class="menu-tabs">
       <button class="menu-tab active" data-tab="mode"><span class="i18n" data-fr="Mode" data-en="Mode">Mode</span></button>
       <button class="menu-tab" data-tab="world"><span class="i18n" data-fr="Monde" data-en="World">Monde</span></button>
@@ -1616,6 +1621,10 @@ div[style*="line-height:1.75"]:not([style*="text-align"]):not([style*="display:f
       <button type="button" class="hb-item" id="openTutorialBtn"><svg class="ico" aria-hidden="true"><use href="#i-tuto"/></svg><span class="i18n" data-fr="Tutoriel (2 min)" data-en="Tutorial (2 min)">Tutoriel (2 min)</span></button>
       <button type="button" class="hb-item" id="menuImportBtn" onclick="importGamePick()"><svg class="ico" aria-hidden="true"><use href="#i-import"/></svg><span class="i18n" data-fr="Importer une partie (fichier)" data-en="Import a game (file)">Importer une partie (fichier)</span></button>
       <button type="button" class="hb-item" id="menuFeedbackBtn" onclick="fbOpen()"><svg class="ico" aria-hidden="true"><use href="#i-feedback"/></svg><span class="i18n" data-fr="Faire un retour sur le jeu" data-en="Send feedback about the game">Faire un retour sur le jeu</span></button>
+    </div>
+    <div class="home-resume">
+    <button class="adv-reset" id="continueSavedBtn" style="width:100%;text-align:center;margin-bottom:8px;display:none;"><span class="i18n" data-fr="Reprendre la partie sauvegardée" data-en="Resume saved game">Reprendre la partie sauvegardée</span></button>
+    <button class="adv-reset" id="continueManualBtn" style="width:100%;text-align:center;margin-bottom:8px;display:none;"><span class="i18n" data-fr="Charger ma sauvegarde manuelle" data-en="Load my manual save">Charger ma sauvegarde manuelle</span></button>
     </div>
     <div class="start-bar"><div class="start-sum" id="startSum"></div><button class="start-btn" id="startBtn">▶ <span class="i18n" data-fr="DÉMARRER" data-en="START">DÉMARRER</span></button></div>
   </div>
@@ -4523,9 +4532,11 @@ function gsNextBest(kind){
 function krgPick(id){ const b=blocks[id]; if(!b) return; selectedBlock=id; rerenderAllBlocks(); renderGeoPanel(b); renderStudiesPanel(b); renderGuide(); if(isMobileLayout()) renderMobileSheet(); else showMobileScreen('geo'); }
 // V5.184 : SYMBOLOGIE DES BLOCS SONDÉS. Chaque étude laisse un repère dans le coin de la case (forme seule, sans couleur : barre = sismique 2D, carré = sismique 3D, disque = carotte, barre verticale = log,
 // triangle = gravimétrie, losange = Rock-Eval). Le bouton Sondés encadre les blocs étudiés ou forés selon les types cochés dans la légende et estompe les autres.
-const SOND_TYPES = [['gravity','Gravimétrie','Gravity'],['seismic2d','Sismique 2D','2D seismic'],['seismic3d','Sismique 3D','3D seismic'],['core','Carotte','Core'],['rockeval','Rock-Eval','Rock-Eval'],['welllog','Log de puits','Well log'],['well','Puits producteur','Producing well'],['dry','Puits sec','Dry hole']];
+const SOND_TYPES = [['gravity','Gravimétrie','Gravity'],['seismic2d','Sismique 2D','2D seismic'],['seismic3d','Sismique 3D','3D seismic'],['core','Carotte','Core'],['rockeval','Rock-Eval','Rock-Eval'],['welllog','Log de puits','Well log'],['strati','Sondage stratigraphique','Stratigraphic survey hole'],['well','Puits producteur','Producing well'],['dry','Puits sec','Dry hole']];
 let SOND_ON = false; const SOND_OFF = new Set();
-function sondTypes(b){ const t = new Set(); (b.studies||[]).forEach(q=>{ if(SOND_TYPES.some(x=>x[0]===q.type)) t.add(q.type); }); if(b.well) t.add('well'); if(b.dryHole) t.add('dry'); return t; }
+function sondTypes(b){ const t = new Set(); (b.studies||[]).forEach(q=>{ if(SOND_TYPES.some(x=>x[0]===q.type)) t.add(q.type); }); if(b.strati) t.add('strati'); if(b.well) t.add('well'); if(b.dryHole) t.add('dry'); return t; }
+// V5.218 : sur la carte, les pastilles les plus rares d'abord (la gravimétrie couvre souvent toute la carte et ne doit pas chasser le reste)
+const SOND_PRIO = ['strati','welllog','core','rockeval','seismic3d','seismic2d','gravity'];
 function sondRender(){
   const lg = document.getElementById('sondLegend'), bt = document.getElementById('sondBtn'); if(!lg || !bt) return;
   bt.classList.toggle('on', SOND_ON); bt.setAttribute('aria-pressed', SOND_ON?'true':'false');
@@ -4704,7 +4715,7 @@ function lmParams(b){
   const res = (c.ri!=null && b.horizons[c.ri]) || b.horizons.find(h=>h.role==='reservoir'), nm = res ? `${FRN(res.name)||''} ${FRN(res.lith)||''}`.toLowerCase() : '';
   const carb = /calcaire|dolomi|carbonat|oolit|limestone/.test(nm), g = String(c.grain), so = String(c.sorting), ce = String(c.cement);
   const hc = c.hcSaturation ? clamp(+c.hcSaturation/100, 0, 0.95) : 0;
-  let api = 35; try{ const fp = fluidCfg(b, true); if(fp && fp.api) api = fp.api; }catch(e){}
+  let api = 35; try{ const fp = (b.well && b.well.fp) || (G.advOn ? fluidParams(b, false) : null); if(fp && fp.kind==='oil' && fp.api) api = fp.api; }catch(e){}   // V5.220 : fluidCfg ne renvoie pas le °API, la couleur UV était toujours celle de 35 °API
   return { carb, dmm: /^(Fin|Fine)/.test(g) ? 0.18 : /^(Moyen|Medium)/.test(g) ? 0.35 : 1.0, sort: /^(Bien|Well)/.test(so) ? 0.12 : /^(Mod)/.test(so) ? 0.3 : 0.5,
     cem: /Calcit/.test(ce) ? { k:'calcite', f:0.08 } : /Silic/.test(ce) ? { k:'silice', f:0.06 } : { k:'argile', f:0.07 },
     phi: clamp(c.porosity/100, 0.02, 0.40), clay: clamp((c.vshale||0)/100*0.25, 0, 0.10), hc, gas: c.sys ? /^Gaz|^Gas/.test(String(c.rti||'')) : !!(b.isGas || /^Gaz|^Gas/.test(String(c.rti||''))), api, perm: c.permeability,
@@ -4892,13 +4903,16 @@ function lmPaint(cv, L, P, mode, anim){
     px[q*4]=clamp(c[0],0,255); px[q*4+1]=clamp(c[1],0,255); px[q*4+2]=clamp(c[2],0,255); px[q*4+3]=255; }
   ctx0.putImageData(img, 0, 0);
   if(lmPaint._cap) lmPaint._cap = img;   // V5.76 : lecture de l'image de base par le chemin rapide des animations
-  lmDrawOut(cv, off, L, P);
+  lmDrawOut(cv, off, L, P, mode==='uv' && P.hc>0 && !P.gas);
 }
 // V5.76 : sortie de la lame (deux fois la définition, lissée, barre d'échelle), commune à l'image complète et aux images d'animation.
-function lmDrawOut(cv, off, L, P){
+function lmDrawOut(cv, off, L, P, bloom){
   const N = L.N;
   // sortie à deux fois la définition, lissée : les bords des pores et des grains n'ont plus l'escalier des pixels (le calcul reste à N × N)
   const S2 = 2, ctx = cv.getContext('2d'); cv.width = N*S2; cv.height = N*S2; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(off, 0, 0, N*S2, N*S2);
+  // V5.221 : halo de fluorescence. L'huile des pores éclaire aussi les grains voisins (films d'huile, lumière diffusée) : on ajoute une copie floue de l'image par-dessus (réduction puis agrandissement lissé, valable sans ctx.filter donc sur Safari aussi).
+  if(bloom){ const k = 6, sm = document.createElement('canvas'); sm.width = sm.height = Math.round(N/k); const c2 = sm.getContext('2d'); c2.imageSmoothingEnabled = true; c2.imageSmoothingQuality = 'high'; c2.drawImage(off, 0, 0, sm.width, sm.height);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.45; ctx.drawImage(sm, 0, 0, N*S2, N*S2); ctx.restore(); }
   // barre d'échelle
   const W = L.stats.viewMm, nice = [0.1,0.2,0.5,1,2,5].filter(v=>v<=W*0.35).pop() || 0.1, bw = nice/W*N*S2; ctx.fillStyle='rgba(255,255,255,.92)'; ctx.fillRect(8*S2, (N-14)*S2, bw, 4*S2); ctx.font=(9*S2)+'px sans-serif'; ctx.fillStyle='rgba(255,255,255,.95)'; ctx.fillText(nice+' mm', 8*S2, (N-17)*S2);
 }
@@ -8110,7 +8124,7 @@ function renderBlock(b){
   { const FE=gsFaultEdges(), er=FE.right[b.id], eb=FE.bottom[b.id];
     if(er) div.insertAdjacentHTML('beforeend', `<span class="fe fe-r ${er.level}" title="${gsFaultTitle(er).replace(/"/g,'&quot;')}"></span>`);
     if(eb) div.insertAdjacentHTML('beforeend', `<span class="fe fe-b ${eb.level}" title="${gsFaultTitle(eb).replace(/"/g,'&quot;')}"></span>`); }
-  { const st = sondTypes(b), pip = [...st].filter(t=>t!=='well'&&t!=='dry');
+  { const st = sondTypes(b), pip = [...st].filter(t=>t!=='well'&&t!=='dry').sort((x,y)=>SOND_PRIO.indexOf(x)-SOND_PRIO.indexOf(y));
     if(pip.length && !G.simple) div.insertAdjacentHTML('beforeend', `<span class="slot slot-tl">${pip.slice(0,3).map(t=>`<i class="t-${t}"></i>`).join('')}${pip.length>3?'<b>+</b>':''}</span>`);
     if(SOND_ON && !G.simple){ div.classList.add([...st].some(t=>!SOND_OFF.has(t)) ? 'sond-hit' : 'sond-dim'); } }
   if(rigOf(b) && !G.simple){ const r = rigOf(b), bld = r.ready>G.month; div.classList.add('has-rig','has-bl'); div.insertAdjacentHTML('beforeend', `<span class="slot slot-bl${bld?' building':''}" title="${TR('RIG','RIG')}${bld?TR(' (en construction)',' (under construction)'):''}"><svg class="rig" aria-hidden="true"><use href="#${bld?'rig-c-build':(b.isOffshore?'rig-sea':'rig-c')}"/></svg></span>`); }
@@ -8375,7 +8389,7 @@ function renderGeoPanel(b){
 
   // Système pétrolier : ce que vous savez
   html += `<div class="ps-section">${isRes() ? TR(`Système ${resKind()==='h2'?'hydrogène':'hélium'} · ce que vous savez`,`${resKind()==='h2'?'Hydrogen':'Helium'} system · what you know`) : TR(`Système pétrolier · ce que vous savez`,`Petroleum system · what you know`)}</div><div class="kgrid">` +
-    blockKnowledge(b).map(k=>`<div class="kcard"><div class="k-top"><span class="k-name">${k.n}</span><span class="kst ${k.st}">${{conf:TR('Confirmé','Confirmed'),ind:TR('Indice','Index'),inc:'Inconnu'}[k.st]}</span></div><div class="k-txt">${k.t}</div></div>`).join('') + `</div>`;
+    blockKnowledge(b).map(k=>`<div class="kcard"><div class="k-top"><span class="k-name">${k.n}</span><span class="kst ${k.st}">${{conf:TR('Confirmé','Confirmed'),ind:TR('Indice','Clue'),inc:TR('Inconnu','Unknown')}[k.st]}</span></div><div class="k-txt">${k.t}</div></div>`).join('') + `</div><div class="k-legend"><b>${TR('Confirmé','Confirmed')}</b> : ${TR('mesuré par un forage. ','measured by drilling. ')}<b>${TR('Indice','Clue')}</b> : ${TR('estimé par vos études, avec une marge d\'erreur. ','estimated from your studies, with a margin of error. ')}<b>${TR('Inconnu','Unknown')}</b> : ${TR('aucune étude ne le renseigne encore.','no study covers it yet.')}</div>`;
 
   html += faultSealHtml(b) + faultRoleHtml(b);
 
@@ -8439,6 +8453,9 @@ function renderGeoPanel(b){
     }
   }
 
+  // V5.218 : un sondage sans diagraphie n'affichait rien ici ; on dit pourquoi et on propose l'étude
+  if(b.strati && !stratiHasLog(b)){ const free = G.mode==='sandbox', c = stratiLogCost(b);
+    html+=`<div class="ps-section">${TR('Diagraphie du sondage','Survey hole log')}</div><div class="est-card" id="stratiNoLog" style="margin-top:0;"><div style="font-size:12.5px;color:var(--muted);line-height:1.5;margin-bottom:8px;">${TR('Pas encore de log : la carotte donne la lithologie, mais les courbes (GR, résistivité, densité, neutron, sonique) sont une étude à part.','No log yet: the core gives the lithology, but the curves (GR, resistivity, density, neutron, sonic) are a separate study.')}</div><button type="button" class="study-btn study-btn-compact" id="stratiNoLogBtn" ${(G.budget>=c||free)?'':'disabled'} onclick="stratiLog(${b.id})"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg> ${TR('Faire la diagraphie : ','Run the log: ')}${free?TR('Gratuit','Free'):formatM(c)}</button></div>`; }
   // Diagraphies (courbes) puis log stratigraphique complet
   if(e?.horizons) html+=wellLogHtml(b, { ui:true }) + systemsHtml(b);
   if(e?.horizons){
@@ -12515,10 +12532,11 @@ function homeDrillUpdate(){
     const menu = document.getElementById('menu'); if(!menu || !menu.classList.contains('simple') || menu.classList.contains('hidden')) return;
     const sub = menu.querySelector('.menu-sub'), logo = menu.querySelector('.menu-logo');
     let band = document.querySelector('#quickModes .q-mode.sel'); if(!band || !band.getClientRects().length) band = document.querySelector('#quickModes .q-mode[data-mode="decouverte"]');
-    if(!sub || !logo || !band || band.dataset.mode==='tp'){ menu.style.setProperty('--dh','0px'); return; }
+    const der = document.getElementById('menuDerrick');
+    if(!sub || !logo || !band || band.dataset.mode==='tp'){ menu.style.setProperty('--dh','0px'); if(der) der.setAttribute('hidden',''); return; }
     const mr = menu.getBoundingClientRect(), sr = sub.getBoundingClientRect(), lr = logo.getBoundingClientRect(), br = band.getBoundingClientRect();
-    const y0 = sr.bottom - mr.top + menu.scrollTop + 6, y1 = br.top - mr.top + menu.scrollTop;
-    menu.style.setProperty('--dx', (lr.left + lr.width/2 - mr.left)+'px'); menu.style.setProperty('--dt', y0+'px'); menu.style.setProperty('--dh', Math.max(0, y1 - y0)+'px');
+    const y0 = sr.bottom - mr.top + menu.scrollTop + 6 + 38, y1 = br.top - mr.top + menu.scrollTop;
+    menu.style.setProperty('--dx', (lr.left + lr.width/2 - mr.left)+'px'); menu.style.setProperty('--dt', y0+'px'); menu.style.setProperty('--dh', Math.max(0, y1 - y0)+'px'); if(der) der.removeAttribute('hidden');
   } catch(e){}
 }
 window.addEventListener('resize', homeDrillUpdate);
