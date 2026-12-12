@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.196</title>
+<title>GeoExplorer V5.197</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -1786,7 +1786,8 @@ const MODES = {
 // V5.196 : budget et objectif proportionnels à la surface offshore de la carte (Guy). Un puits en mer coûte environ 6 fois plus et un champ rapporte davantage : sur une carte à 50 % de mer le budget et l'objectif sont multipliés par 1 + OFF_BUDGET_K × 0,5.
 const OFF_BUDGET_K = 1.5;
 const modeCfg = () => { const m = MODES[G && G.mode]; if(!m) return m; const sc = G.budgetScale || 1; return sc===1 ? m : { ...m, budget:m.budget*sc, winGoal:m.winGoal*sc }; };
-const budgetScaleFor = (m, frac) => (m && !m.simple && !m.tpMode && !m.revealAll && !m.resourceMode && m.winGoal>0) ? 1 + OFF_BUDGET_K*frac : 1;
+const BASIN_BUDGET = { permian: 1.5 };   // V5.197 : le shale impose une complétion de fracturation d'environ 3,5 M$ par puits, hors de portée d'un budget Senior de 8 M$
+const budgetScaleFor = (m, frac, basin) => (m && !m.simple && !m.tpMode && !m.revealAll && !m.resourceMode && m.winGoal>0) ? (1 + OFF_BUDGET_K*frac) * (BASIN_BUDGET[basin] || 1) : 1;
 
 // Briefs géologiques par bassin (mode TP / affichage menu)
 const BASIN_BRIEFS = {
@@ -12690,7 +12691,7 @@ function _doStartGame(){
   G.seedNum = seedNum;
   ROSE_V = 3;   // nouvelle partie : échelle de Rose de la V5.19 (V5.5 : échelle 2)
   generateGeology(menuConfig.gridSize, menuConfig.basinType, menuConfig.offshore, seedNum);
-  { const nOff = blocks.filter(b=>b.isOffshore).length, fr = blocks.length ? nOff/blocks.length : 0, sc = Math.round(budgetScaleFor(MODES[G.mode], fr)*100)/100; G.offFrac = fr; G.budgetScale = sc; if(sc!==1) G.budget = MODES[G.mode].budget*sc; }
+  { const nOff = blocks.filter(b=>b.isOffshore).length, fr = blocks.length ? nOff/blocks.length : 0, sc = Math.round(budgetScaleFor(MODES[G.mode], fr, menuConfig.basinType)*100)/100; G.offFrac = fr; G.budgetScale = sc; if(sc!==1) G.budget = MODES[G.mode].budget*sc; }
   G.stressAz = LAST_STRESS; G.stressKnown = false;   // V5.39 : contrainte régionale, connue du joueur après le premier log de puits (ovalisation du trou)
   G.pcalW = PCAL_W; G.pmode = PCAL_MODE; G.roseV = ROSE_V;
   { const ri = mapRichness(); G.richness = ri; }
@@ -12737,7 +12738,8 @@ function _doStartGame(){
   updateHud();
   renderGeoPanel(null);
   renderStudiesPanel(null);
-  if(G.budgetScale && G.budgetScale!==1) addLog(TR(`🌊 Carte à ${Math.round(G.offFrac*100)} % de mer : budget et objectif multipliés par ${G.budgetScale.toFixed(2).replace('.',DEC)} (un forage en mer coûte environ 6 fois plus).`,`🌊 Map is ${Math.round(G.offFrac*100)}% sea: budget and goal multiplied by ${G.budgetScale.toFixed(2)} (an offshore well costs about 6 times more).`));
+  if(G.budgetScale && G.budgetScale!==1 && G.offFrac>0) addLog(TR(`🌊 Carte à ${Math.round(G.offFrac*100)} % de mer : budget et objectif multipliés par ${G.budgetScale.toFixed(2).replace('.',DEC)} (un forage en mer coûte environ 6 fois plus).`,`🌊 Map is ${Math.round(G.offFrac*100)}% sea: budget and goal multiplied by ${G.budgetScale.toFixed(2)} (an offshore well costs about 6 times more).`));
+  else if(G.budgetScale && G.budgetScale!==1) addLog(TR(`💰 Bassin du shale : budget et objectif multipliés par ${G.budgetScale.toFixed(2).replace('.',DEC)} (une complétion de fracturation coûte environ 3,5 M$ par puits).`,`💰 Shale basin: budget and goal multiplied by ${G.budgetScale.toFixed(2)} (a frac completion costs about $3.5M per well).`));
   addLog(TR(`Partie démarrée : ${modeCfg().budget/1e6}M$, bassin ${menuConfig.basinType}, ${menuConfig.gridSize}×${menuConfig.gridSize}.`,`Game started: ${modeCfg().budget/1e6}M$, basin ${menuConfig.basinType}, ${menuConfig.gridSize}×${menuConfig.gridSize}.`));
 
   setSpeed(1);
