@@ -13,9 +13,9 @@ const { chromium } = require('playwright'); const path = require('path');
     await start('decouverte','103','paris',8);
     o.btn0=document.querySelector('#guideBar .guide-act').textContent; o.big=document.querySelector('#guideBar .guide-act').classList.contains('big'); o.goal0=document.getElementById('hudGoalTxt').textContent; o.hud0=[...document.querySelectorAll('.hud .hud-item, .hud .hud-budget')].filter(e=>e.offsetParent!==null).length;
     o.jg=!!document.querySelector('#guideBar .guide-text abbr.jg[title]');
-    document.querySelector('#guideBar .guide-act').click(); await new Promise(r=>setTimeout(r,50)); o.btn1=document.querySelector('#guideBar .guide-act').textContent;
-    document.querySelector('#guideBar .guide-act').click(); /* coupe */ o.secDone=G.sectionA!==null && G.sectionB!==null;
-    let target=false, guard=0, jgAny=o.jg; while(guard++<90){ const bt=document.querySelector('#guideBar .guide-act'); if(!bt||bt.disabled){ monthTick(); continue; } if(document.querySelector('.block.guide-target')) target=true; if(document.querySelector('#guideBar .guide-text abbr.jg[title]')) jgAny=true; bt.click(); monthTick(); if(G.wells.length>0 && !G.drilling.length) break; }
+    new Function(document.querySelector('#guideBar .guide-act').dataset.call)(); await new Promise(r=>setTimeout(r,50)); o.btn1=document.querySelector('#guideBar .guide-act').textContent;
+    new Function(document.querySelector('#guideBar .guide-act').dataset.call)(); /* coupe */ o.secDone=G.sectionA!==null && G.sectionB!==null;
+    let target=false, guard=0, jgAny=o.jg; while(guard++<90){ const bt=document.querySelector('#guideBar .guide-act'); if(!bt||bt.disabled){ monthTick(); continue; } if(document.querySelector('.block.guide-target')) target=true; if(document.querySelector('#guideBar .guide-text abbr.jg[title]')) jgAny=true; new Function(bt.dataset.call)(); monthTick(); if(G.wells.length>0 && !G.drilling.length) break; }
     o.jg=jgAny; await new Promise(r=>setTimeout(r,2200)); o.reveal=document.getElementById('drillRevealDetail').innerHTML; flush();
     o.target=target; o.goal1=document.getElementById('hudGoalTxt').textContent; o.hasWell=G.wells.length>0;
     await start('junior','103','paris',12); o.jbtn=document.querySelector('#guideBar .guide-act')?.textContent||''; o.jbig=!!document.querySelector('#guideBar .guide-act.big'); o.jtarget=!!document.querySelector('.block.guide-target'); o.jgoal=document.getElementById('hudGoalTxt').textContent;

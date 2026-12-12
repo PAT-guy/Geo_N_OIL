@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.197</title>
+<title>GeoExplorer V5.198</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -11048,17 +11048,79 @@ function renderGuide(){
     const bars = GUIDE_STEPS.map((_,i)=>`<i class="${i<g.cur?'on':i===g.cur?'cur':''}" style="--f:${i===g.cur?Math.max(gd.f,0.15).toFixed(2):0}"></i>`).join('');
     let alabel = g.act ? g.act.label : '';
     if(g.act && G.simple){ if(/guideDo\('section'\)/.test(g.act.call)) alabel = TR('Tracer la coupe conseillée','Draw the suggested section'); alabel = TR('Prochaine étape · ','Next step · ') + alabel; }
-    const act = g.act ? `<button class="guide-act${G.simple?' big':''}" onclick="${g.act.call}" ${g.act.ok?'':'disabled'}>${alabel}</button>` : '';
+    const act = g.act ? (G.simple
+      ? `<button class="guide-act big" onclick="guideShowMe()" data-call="${g.act.call.replace(/"/g,'&quot;')}" ${g.act.ok?'':'disabled'}>${alabel}</button>`
+      : `<button class="guide-act" onclick="${g.act.call}" data-call="${g.act.call.replace(/"/g,'&quot;')}" ${g.act.ok?'':'disabled'}>${alabel}</button>`) : '';
+    const coach = G.simple ? '<div class="guide-coach" id="guideCoach" aria-live="polite"></div>' : '';
     const why = g.act && !g.act.ok && g.act.why ? `<div class="guide-why">${g.act.why}</div>` : '';
     html = `<ol class="guide-steps" aria-label="${TR(`Étapes`,`Steps`)}">${steps}</ol>
       <div class="guide-mini" onclick="document.getElementById('guideBar').classList.toggle('open'); if(typeof updateGuideHeight==='function') updateGuideHeight();"><span class="gm-bars">${bars}</span><span>${T('Étape','Step')} ${g.cur+1} ${T('sur','of')} 5 · ${stepName(g.cur)}${gd.n ? ' · '+gd.n : ''}</span></div>
       <div class="guide-text"><strong>${T('Étape','Step')} ${g.cur+1}${TR(' :',':')}</strong> ${jargon(g.text)}</div>${act}
+      ${coach}
       <button class="guide-hide" onclick="guideToggle()">${T('Masquer le guide','Hide guide')}</button>${why}`;
   }
   if(html !== _guideHtml){ bar.innerHTML = html; _guideHtml = html; }
   guideMarkTarget(g);
+  guideCoachApply(g);
   if(typeof updateGuideHeight==='function') updateGuideHeight();
 }
+// V5.198 : en Découverte, le guide ne fait plus le geste : il montre le chemin, bouton après bouton (onglet, bloc, bouton d'étude) en les mettant en surbrillance, avec à chaque fois à quoi il sert.
+let _coachEl = null, _coachSig = '';
+function guideCoachInfo(g){
+  if(!G.simple || !g) return null;
+  const mob = isMobileLayout();
+  const cur = mob ? (document.querySelector('#mobileScreenBar button.active')?.dataset.screen || 'map') : (document.querySelector('.rtab.active')?.dataset.tab || 'geo');
+  const tabEl = n => document.querySelector(mob ? `#mobileScreenBar [data-screen="${n}"]` : `.rtab[data-tab="${n}"]`);
+  const tabName = { studies:TR('Études','Studies'), section:TR('Coupe','Section'), map:TR('Carte','Map') };
+  const needTab = (n, fr, en) => cur===n ? null : { el:tabEl(n), text:TR(`Ouvrez l'onglet « ${tabName[n]} » : ${fr}`, `Open the “${tabName[n]}” tab: ${en}`) };
+  const blk = (b, fr, en) => (mob && cur!=='map') ? { el:tabEl('map'), text:TR(`Revenez sur l'onglet « Carte » : c'est là que l'on clique les blocs.`, `Go back to the “Map” tab: that is where you click blocks.`) } : { el:b.el, text:TR(fr,en) };
+  const btn = (sel, fr, en) => ({ el:[...document.querySelectorAll(sel)].find(e=>e.offsetWidth>0 && e.offsetHeight>0) || null, text:TR(fr,en) });   // premier exemplaire visible (certains boutons existent en double dans des volets masqués)
+  // coupe en cours : le bloc B reste à cliquer
+  if(!g.act){
+    if(G.tool==='section' && G.sectionA!==null && G.sectionB===null){ const sg = guideSuggestedSection(); if(sg && sg.B) return blk(sg.B, `Cliquez le bloc B qui clignote : la coupe se trace entre A et B et montre les couches vues de côté.`, `Click the flashing block B: the section is drawn between A and B and shows the layers from the side.`); }
+    return null;
+  }
+  const m = /guideDo\('(\w+)'(?:,\s*(\d+))?\)/.exec(g.act.call); if(!m) return null;
+  const kind = m[1], id = m[2]!==undefined ? +m[2] : null, b = id!==null ? blocks[id] : null;
+  if(kind==='gravity') return needTab('studies', `les mesures et le forage s'y trouvent.`, `the surveys and drilling are there.`)
+    || btn('.study-btn[onclick*="\'gravity\'"]', `Cliquez « Lancer la campagne » : la gravimétrie mesure la pesanteur sur toute la carte et révèle les hauts structuraux, là où le pétrole peut s'être piégé.`, `Click “Launch the campaign”: gravity measures the pull of the ground over the whole map and reveals structural highs, where oil may be trapped.`);
+  if(kind==='section'){
+    if(mob && cur!=='map') return { el:tabEl('map'), text:TR(`Revenez sur l'onglet « Carte » : la coupe se trace en cliquant deux blocs.`,`Go back to the “Map” tab: a section is drawn by clicking two blocks.`) };
+    const sg = guideSuggestedSection();
+    if(G.tool!=='section') return btn('#toolSection', `Choisissez l'outil « Coupe A→B » : il trace une vue de côté des couches entre deux blocs.`, `Pick the “Section A→B” tool: it draws a side view of the layers between two blocks.`);
+    if(sg && G.sectionA===null) return blk(sg.A, `Cliquez le bloc A qui clignote : c'est le point le plus haut de la carte, le début de la coupe.`, `Click the flashing block A: it is the highest point on the map, the start of the section.`);
+    if(sg && G.sectionB===null) return blk(sg.B, `Cliquez le bloc B qui clignote pour terminer la coupe.`, `Click the flashing block B to finish the section.`);
+    return null;
+  }
+  if(kind==='seismic2d') return needTab('section', `la sismique 2D se lance depuis la coupe.`, `2D seismic is launched from the section.`)
+    || btn('#btnSeismic2d', `Cliquez « Lancer sismique 2D » : des ondes sonores renvoyées par les couches précisent la profondeur du réservoir et les failles le long de la coupe.`, `Click “Run 2D seismic”: sound waves bounced back by the layers refine reservoir depth and faults along the section.`);
+  if(b && selectedBlock!==id){ const st = blk(b, `Cliquez le bloc (${b.x}, ${b.y}) qui clignote : le guide vous le conseille.`, `Click the flashing block (${b.x}, ${b.y}): the guide suggests it.`); if(st) return st; }
+  if(b){
+    const why = { seismic3d:[`Cliquez « Sismique 3D » : même principe que la 2D sur tout le bloc, elle donne une probabilité de succès.`,`Click “3D seismic”: same idea as 2D over the whole block, it gives a probability of success.`],
+      ext:[`Cliquez « Sismique 3D » : elle précise la profondeur et la probabilité de ce bloc voisin de votre découverte.`,`Click “3D seismic”: it refines depth and probability of this block next to your discovery.`],
+      core:[`Cliquez « Carotte » : un échantillon de roche analysé donne porosité et perméabilité.`,`Click “Core”: an analysed rock sample gives porosity and permeability.`],
+      rockeval:[`Cliquez « Rock-Eval » : il mesure ce que la roche-mère peut produire.`,`Click “Rock-Eval”: it measures what the source rock can generate.`] }[kind];
+    const tabs = needTab('studies', `les études du bloc s'y trouvent.`, `the block's studies are there.`);
+    if(tabs) return tabs;
+    if(why){ const k2 = kind==='ext' ? 'seismic3d' : kind; return btn(`.study-btn[onclick*="performStudy(${id},'${k2}')"]`, why[0], why[1]); }
+    if(kind==='strati') return btn('#stratiBtn', `Cliquez « Sondage stratigraphique » : un petit forage d'essai, bien moins cher qu'un forage, qui ramène la lithologie.`, `Click “Stratigraphic test hole”: a small test well, much cheaper than a real well, that brings back the lithology.`);
+    if(kind==='drill') return btn('#drillBtn', `Cliquez « Forer » : c'est le pari final. Choisissez le matériel adapté à la profondeur, la fiche affiche le coût avant de confirmer.`, `Click “Drill”: this is the final bet. Pick equipment suited to the depth, the sheet shows the cost before you confirm.`);
+    if(kind==='stratilog') return btn(`.study-btn[onclick*="stratiLog(${id})"]`, `Cliquez « Log du sondage » : les courbes de diagraphie donnent les roches traversées.`, `Click “Survey log”: the log curves show the rocks crossed.`);
+  }
+  return null;
+}
+function guideCoachApply(g){
+  if(_coachEl){ _coachEl.classList.remove('coach-hl'); _coachEl = null; }
+  const cap = document.getElementById('guideCoach'); if(!cap) return;
+  const info = (G.simple && !guideHidden) ? guideCoachInfo(g) : null;
+  cap.textContent = info ? '👉 ' + info.text : '';
+  if(info && info.el){ info.el.classList.add('coach-hl'); _coachEl = info.el; const sig = info.text; if(sig!==_coachSig){ _coachSig = sig; try { info.el.scrollIntoView({block:'nearest', inline:'nearest', behavior:'smooth'}); } catch(e){} } }
+}
+function guideShowMe(){
+  const g = guideCompute(), info = g ? guideCoachInfo(g) : null;
+  if(info){ toast(info.text); if(info.el){ info.el.classList.remove('coach-hl'); void info.el.offsetWidth; info.el.classList.add('coach-hl'); try { info.el.scrollIntoView({block:'center', behavior:'smooth'}); } catch(e){} } }
+}
+setInterval(()=>{ try { if(typeof G!=='undefined' && G && G.simple && typeof renderGuide==='function' && document.getElementById('guideBar')?.style.display!=='none') renderGuide(); } catch(e){} }, 500);
 // V5.63 : le bloc visé par l'étape en cours clignote sur la carte (Découverte seulement)
 function guideMarkTarget(g){
   document.querySelectorAll('.block.guide-target').forEach(e=>e.classList.remove('guide-target'));
@@ -11928,11 +11990,15 @@ const REALITY_ENTRIES = [
   {tag:'jeu', term:TR('Incidents du drain','Drain incidents'), def:TR('Les causes (argile, coude serré, outil usé, faille) sont réalistes ; les probabilités sont réglées pour le jeu.','The causes (clay, tight bend, worn tool, fault) are realistic; the probabilities are tuned for the game.')},
   {tag:'jeu', term:TR('Sondage, carotte et diagraphie payés à part','Survey hole, core and log paid separately'), def:TR('Sur un chantier réel, la diagraphie fait partie du budget du forage. Elle est séparée ici, comme la carotte, pour en faire un choix.','On a real site, the log is part of the drilling budget. It is separated here, like the core, to make it a choice.')},
 ];
+function glossaryFilter(q){
+  const k = String(q||'').trim().toLowerCase();
+  document.querySelectorAll('#glossaryContent .glossary-term').forEach(e=>{ e.style.display = (!k || e.textContent.toLowerCase().includes(k)) ? '' : 'none'; });
+}
 function renderGlossary(){
   const el = document.getElementById('glossaryContent');
   if(el.dataset.rendered) return; // contenu statique, pas besoin de le reconstruire à chaque ouverture
   el.dataset.rendered = '1';
-  let html = `<div style="font-size:12.5px;color:var(--muted);line-height:1.6;margin-bottom:14px;">${TR(`
+  let html = `<div style="font-size:13.5px;color:var(--muted);line-height:1.65;margin-bottom:16px;text-align:left;hyphens:manual;max-width:68ch;">${TR(`
     Boucle de jeu en résumé : lancez une gravimétrie régionale pour repérer les hauts structuraux, affinez avec une
     sismique ou un log sur les blocs prometteurs, puis forez une fois le piège, le réservoir, la couverture et la
     charge jugés suffisamment favorables. Aucune étude ne donne une certitude absolue, seulement une estimation.
@@ -11941,6 +12007,7 @@ function renderGlossary(){
     seismic survey or a log on the promising blocks, then drill once the trap, reservoir, seal and
     charge are judged favourable enough. No study gives absolute certainty, only an estimate.
   `)}</div>`;
+  html = `<input id="glSearch" type="search" placeholder="${TR('Chercher un terme (ex. RHOB, perméabilité, RIG)','Search a term (e.g. RHOB, permeability, RIG)')}" aria-label="${TR('Chercher dans le glossaire','Search the glossary')}" oninput="glossaryFilter(this.value)">` + html;
   html += GLOSSARY_ENTRIES.map(e=>`<div class="glossary-term"><b>${e.term}</b><br>${e.def}</div>`).join('');
   html += `<div id="realitySection" style="margin-top:18px;"><div style="font-weight:700;font-size:14px;margin-bottom:6px;">${TR(`Réel ou simplifié ?`,`Real or simplified?`)}</div>
     <div style="font-size:12.5px;color:var(--muted);line-height:1.6;margin-bottom:10px;">${TR(`Ce jeu enseigne des principes de géologie pétrolière, mais tous ses chiffres ne sont pas des mesures. Chaque mécanisme est marqué : `,`This game teaches principles of petroleum geology, but not all its numbers are measurements. Each mechanism is marked: `)}<span class="gl-tag gl-loi">${TR(`Loi physique`,`Physical law`)}</span>${TR(` appliquée telle quelle, `,` applied as is, `)}<span class="gl-tag gl-approx">Approximation</span>${TR(` d'un phénomène réel, ou `,` of a real phenomenon, or `)}<span class="gl-tag gl-jeu">${TR(`Réglage de jeu`,`Game setting`)}</span>${TR(` inventé pour l'équilibre. Les `,` invented for balance. The `)}<span class="gl-tag gl-repere">${TR(`Repères réels sourcés`,`Sourced real benchmarks`)}</span>${TR(` donnent la valeur publiée (étude, organisme, année) à côté de celle du jeu : l'écart est dit sans détour.`,` give the published value (study, organisation, year) next to the game's: the gap is stated plainly.`)}</div>`
@@ -15644,6 +15711,16 @@ html.no-anim .dra.ok .oil{transform:scaleY(1);} html.no-anim .dra.dry .dryx{opac
 .study-card:has(.sc-lock) .sc-name{margin-bottom:2px; color:var(--muted);}
 .study-card:has(.sc-lock) .sc-desc, .study-card:has(.sc-lock) .sc-meta, .study-card:has(.sc-lock) .tip, .study-card:has(.sc-lock) .tip-s{display:none;}
 @media (max-width:480px){ #tutoSlideBody, .glossary-term, #lmText, .lab-note, .q-brief, .mode-desc, .pc-note, .sc-desc, .k-txt, #basinBrief, .fb-sub{ text-align:left; } }
+/* V5.198 : glossaire lisible (alignement à gauche, pas de césure, terme en titre, lignes de 68 caractères au plus) et parcours en surbrillance de la Découverte */
+.glossary-term{ text-align:left !important; hyphens:manual !important; -webkit-hyphens:manual !important; font-size:14px; line-height:1.7; max-width:68ch; margin-bottom:16px; padding-bottom:16px; }
+.glossary-term b{ display:block; font-family:var(--serif); font-size:16px; line-height:1.35; margin-bottom:4px; }
+.glossary-term b + br{ display:none; }
+#glSearch{ width:100%; max-width:68ch; box-sizing:border-box; padding:9px 12px; margin:0 0 14px; border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--text); font-family:var(--sans); font-size:14px; }
+.coach-hl{ outline:3px solid var(--amber) !important; outline-offset:3px; border-radius:6px; animation:coachPulse 1.2s ease-in-out infinite; position:relative; z-index:6; }
+@keyframes coachPulse{ 0%,100%{ outline-color:var(--amber); } 50%{ outline-color:transparent; } }
+.guide-coach{ width:100%; font-size:14px; line-height:1.55; padding:9px 12px; border-left:4px solid var(--amber); background:color-mix(in srgb, var(--amber) 12%, var(--panel)); border-radius:0 8px 8px 0; }
+.guide-coach:empty{ display:none; }
+
 
 /* LISIBILITÉ ET ERGONOMIE (V5.70) : cibles de 34 px au moins sur ordinateur (30 px et 22 px avant sur la barre du haut, les outils de carte et le guide), liseré de focus visible, pliage des sections secondaires de la fiche du bloc (résumé = ce qui change le prochain geste). */
 @media (min-width:721px){   /* sur téléphone, les règles tactiles existantes (40 px) s'appliquent déjà */
