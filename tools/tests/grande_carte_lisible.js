@@ -1,0 +1,24 @@
+// Grandes cartes (V5.180) : au lancement d'une carte de 35 × 35, les cases ne descendent pas sous 16 px (ordinateur) ou 14 px (téléphone) ; les graduations sont clairsemées (jamais deux étiquettes voisines collées) ; les petites cases sont carrées, sans chiffre ; « Tout voir » garde la carte entière à l'écran ; une carte de 12 × 12 garde toutes ses graduations.
+const { chromium } = require('playwright'); const path = require('path');
+(async()=>{ let ko=0; const ok=(c,m)=>{ if(!c){ko++; console.log('ECHEC',m);} else console.log('ok',m); };
+  const br=await chromium.launch(); const errs=[];
+  const run = async (vp, mobile, gs) => { const ctx=await br.newContext({viewport:vp,isMobile:mobile,hasTouch:mobile,deviceScaleFactor:1}); const pg=await ctx.newPage(); pg.on('pageerror',e=>errs.push(e.message));
+    await pg.addInitScript(()=>{try{localStorage.setItem('geoexplorer_tutorialSeen','1');localStorage.setItem('geoexplorer_played','1')}catch(e){}});
+    await pg.goto('file://'+path.resolve(__dirname,'../../index.html')); await pg.waitForTimeout(500);
+    const r = await pg.evaluate(async(gs)=>{ menuConfig.mode='expert'; menuConfig.gridSize=gs; document.getElementById('geoSeed').value='11'; menuConfig.seed='11'; labOptLaunch(); await new Promise(r=>setTimeout(r,900)); setSpeed(0);
+      const g=document.getElementById('grid'), cell=CELL_SIZES[zoomIdx], lab=[...g.querySelectorAll('.axl[data-n]')].map(d=>({n:+d.dataset.n,t:d.textContent})), shown=lab.filter(x=>x.t!=='').map(x=>x.n);
+      const xs=shown.slice(0,40); const gaps=[]; for(let i=1;i<shown.length;i++) if(shown[i]>shown[i-1]) gaps.push((shown[i]-shown[i-1])*cell);
+      const b=blocks[40]; b.estimate={prob:0.5,depth:1000}; renderBlock(b); const pv=b.el.querySelector('.pv'); const pvShown = pv ? getComputedStyle(pv).display!=='none' : false;
+      const rad=parseFloat(getComputedStyle(blocks[0].el).borderTopLeftRadius);
+      const o={ cell, dense:g.classList.contains('dense'), allShown:lab.length>0 && lab.every(x=>x.t!==''), minGap:Math.min(...gaps), pvShown, rad };
+      document.getElementById('zoomFit').click(); o.fitCell=CELL_SIZES[zoomIdx]; return o; }, gs);
+    await ctx.close(); return r; };
+  const pc = await run({width:1300,height:900}, false, 35), ph = await run({width:390,height:844}, true, 35), sm = await run({width:1300,height:900}, false, 12);
+  ok(pc.cell>=16,'ordinateur 35x35 : cases d\'au moins 16 px ('+pc.cell+')');
+  ok(ph.cell>=14,'téléphone 35x35 : cases d\'au moins 14 px ('+ph.cell+')');
+  ok(pc.minGap>=26 && ph.minGap>=26,'étiquettes d\'axes espacées d\'au moins 26 px ('+pc.minGap+' / '+ph.minGap+')');
+  ok(pc.dense && ph.dense && pc.rad<=3 && !pc.pvShown,'petites cases : carrées et sans chiffre');
+  ok(ph.fitCell<=ph.cell && pc.fitCell<=pc.cell,'« Tout voir » ne grossit pas la carte (vue d\'ensemble)');
+  ok(!sm.dense && sm.allShown,'carte 12x12 : cases normales, toutes les graduations');
+  ok(errs.length===0,'aucune erreur JS '+errs.join('|'));
+  await br.close(); console.log(ko?'ECHECS: '+ko:'TOUT OK'); process.exit(ko?1:0); })();
