@@ -1320,3 +1320,6 @@ Demande de Guy. Après la génération de la carte, `G.budgetScale = 1 + OFF_BUD
 
 ## V5.197 : budget du Permien (shale)
 En Senior le robot ne forait jamais au Permien (0 % de victoires sur 30 parties) : une complétion de fracturation seule coûte environ 3,5 M$ pour un budget de 8 M$. Budget et objectif du bassin permien multipliés par 1,5 (`BASIN_BUDGET`, hors Découverte, TP, Bac à sable, H2/He). Robot, stratégie fracturation, 30 parties : Senior 0 → 50 %, Junior 50 → 67 %. Ce facteur est un choix d'équilibrage, pas de la physique. Le journal annonce le facteur au démarrage.
+
+## V5.199 : la gravimétrie régionale ne se paie qu'une fois
+Bug signalé par Guy : on pouvait relancer le levé gravimétrique régional et le payer plusieurs fois. Cause : `performStudy` ne vérifiait pas qu'il existait déjà (les études par bloc avaient ce garde-fou, pas le levé régional), et, sans bloc sélectionné, le panneau Études n'était pas redessiné, donc le bouton « Lancer » restait affiché après le levé. Reproduit : 3 appels = 3 × 84 k$. Corrigé : refus avec message et sans débit si le levé existe, et panneau redessiné même sans bloc sélectionné. Test `gravimetrie_unique.js` (Découverte et Junior). Les études par bloc (sismique 3D, carotte, Rock-Eval) étaient déjà protégées (« déjà réalisé sur ce bloc ») ; la sismique 2D ne facture que les blocs du profil non encore couverts.

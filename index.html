@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.198</title>
+<title>GeoExplorer V5.199</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -3904,6 +3904,8 @@ function performStudy(blockId, studyKey){
 
   // GRAVIMÉTRIE RÉGIONALE : couvre toute la carte en une opération
   if(st.regional){
+    // V5.199 : le levé régional couvre toute la carte une seule fois ; le relancer coûtait de nouveau le prix sans rien apporter
+    if(blocks.some(x=>x.studies.some(q=>q.type===studyKey))){ const m = TR('Le levé gravimétrique régional est déjà fait : il couvre toute la carte, inutile de le payer deux fois.','The regional gravity survey is already done: it covers the whole map, no need to pay for it twice.'); addLog(m,'bad'); toast(m); return; }
     const baseCost = st.cost * (G.offshore ? st.offMult : 1) * (G.mode==='sandbox'?0:1);
     if(G.budget < baseCost && G.mode!=='sandbox'){
       addLog(TR(`Budget insuffisant pour le levé gravimétrique régional (${formatM(baseCost)}).`,`Insufficient budget for the regional gravity survey (${formatM(baseCost)}).`), 'bad'); return;
@@ -3913,7 +3915,7 @@ function performStudy(blockId, studyKey){
     addLog(TR(`🛰 Levé gravimétrique régional : carte structurale de toute la concession. ${formatM(baseCost)}`,`🛰 Regional gravity survey: structural map of the whole licence. ${formatM(baseCost)}`), 'ev');
     teamVoice('study', { b:null, key:studyKey });
     updateHud();
-    if(selectedBlock!==null){ renderGeoPanel(blocks[selectedBlock]); renderStudiesPanel(blocks[selectedBlock]); }
+    if(selectedBlock!==null){ renderGeoPanel(blocks[selectedBlock]); renderStudiesPanel(blocks[selectedBlock]); } else { renderStudiesPanel(null); }   // V5.199 : sans bloc sélectionné, le panneau gardait le bouton « Lancer » et on repayait la gravimétrie
     return;
   }
 
