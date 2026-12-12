@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.219</title>
+<title>GeoExplorer V5.220</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -4715,7 +4715,7 @@ function lmParams(b){
   const res = (c.ri!=null && b.horizons[c.ri]) || b.horizons.find(h=>h.role==='reservoir'), nm = res ? `${FRN(res.name)||''} ${FRN(res.lith)||''}`.toLowerCase() : '';
   const carb = /calcaire|dolomi|carbonat|oolit|limestone/.test(nm), g = String(c.grain), so = String(c.sorting), ce = String(c.cement);
   const hc = c.hcSaturation ? clamp(+c.hcSaturation/100, 0, 0.95) : 0;
-  let api = 35; try{ const fp = fluidCfg(b, true); if(fp && fp.api) api = fp.api; }catch(e){}
+  let api = 35; try{ const fp = (b.well && b.well.fp) || (G.advOn ? fluidParams(b, false) : null); if(fp && fp.kind==='oil' && fp.api) api = fp.api; }catch(e){}   // V5.220 : fluidCfg ne renvoie pas le °API, la couleur UV était toujours celle de 35 °API
   return { carb, dmm: /^(Fin|Fine)/.test(g) ? 0.18 : /^(Moyen|Medium)/.test(g) ? 0.35 : 1.0, sort: /^(Bien|Well)/.test(so) ? 0.12 : /^(Mod)/.test(so) ? 0.3 : 0.5,
     cem: /Calcit/.test(ce) ? { k:'calcite', f:0.08 } : /Silic/.test(ce) ? { k:'silice', f:0.06 } : { k:'argile', f:0.07 },
     phi: clamp(c.porosity/100, 0.02, 0.40), clay: clamp((c.vshale||0)/100*0.25, 0, 0.10), hc, gas: c.sys ? /^Gaz|^Gas/.test(String(c.rti||'')) : !!(b.isGas || /^Gaz|^Gas/.test(String(c.rti||''))), api, perm: c.permeability,

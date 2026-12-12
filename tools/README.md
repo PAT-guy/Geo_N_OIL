@@ -1420,3 +1420,7 @@ Même version : pastilles d'études de la carte. Le sondage stratigraphique n'av
 ## V5.219 : cartes « ce que vous savez »
 
 Texte des cartes `.kcard` justifié (césure automatique, la page est en `lang="fr"`). Une ligne `.k-legend` sous la grille définit les trois états : Confirmé (mesuré par un forage), Indice (estimé par les études, avec marge d'erreur), Inconnu (aucune étude). Traduction anglaise de « Indice » corrigée en « Clue » (« Index » était un faux ami) et « Inconnu » devient « Unknown » en anglais.
+
+## V5.220 : couleur UV de la lame mince selon le vrai °API
+
+`lmParams` lisait le °API dans `fluidCfg`, qui ne renvoie que `pf` et `gasPerBbl` : le °API valait donc toujours 35 et la fluorescence était toujours jaune-vert, quelle que soit l'huile. Elle lit maintenant `b.well.fp` (ou `fluidParams` si l'option « fluides avancés » est active). Sans cette option, le jeu ne modélise pas le °API et la lame reste à 35 °API. Test de mesure : `tools/tests/lame_uv_fluorescence.js` (réservoirs fabriqués de l'aquifère au très riche, gaz, couleurs selon le °API, puis vrais blocs forés et carottés).
