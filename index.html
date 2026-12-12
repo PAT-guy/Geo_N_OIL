@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.195</title>
+<title>GeoExplorer V5.196</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -1782,6 +1782,11 @@ const MODES = {
   // Hydrogène et hélium (V5.24) : ressources non pétrolières, deux géologies (socle ultramafique pour l'hydrogène, craton uranifère sous évaporites pour l'hélium), choisie par la graine
   h2he:     { budget:10e6, winGoal:30e6,  maxYears:20, bankruptcyEnabled:true, suggestedGridSize:12, resourceMode:true, basinChoices:['hydrogen','helium'] },
 };
+
+// V5.196 : budget et objectif proportionnels à la surface offshore de la carte (Guy). Un puits en mer coûte environ 6 fois plus et un champ rapporte davantage : sur une carte à 50 % de mer le budget et l'objectif sont multipliés par 1 + OFF_BUDGET_K × 0,5.
+const OFF_BUDGET_K = 1.5;
+const modeCfg = () => { const m = MODES[G && G.mode]; if(!m) return m; const sc = G.budgetScale || 1; return sc===1 ? m : { ...m, budget:m.budget*sc, winGoal:m.winGoal*sc }; };
+const budgetScaleFor = (m, frac) => (m && !m.simple && !m.tpMode && !m.revealAll && !m.resourceMode && m.winGoal>0) ? 1 + OFF_BUDGET_K*frac : 1;
 
 // Briefs géologiques par bassin (mode TP / affichage menu)
 const BASIN_BRIEFS = {
@@ -6633,7 +6638,7 @@ const netWorth = () => G.budget - (G.financeMode ? debtTotal() : 0);
 // Capacité d'emprunt : une ligne non garantie (25 % du budget de départ) plus 50 % de la valeur sur trois ans du
 // flux net des puits en production, comme un crédit adossé aux réserves. Sans puits, la banque prête peu.
 function loanCapacity(){
-  const unsecured = 0.25 * (MODES[G.mode].budget || 0);
+  const unsecured = 0.25 * (modeCfg().budget || 0);
   const secured = 0.5 * G.wells.filter(w=>w.status==='producing').reduce((s,w)=>s + Math.max(0, wellEconomics(w).net) * 36, 0);
   return unsecured + secured;
 }
@@ -7076,7 +7081,7 @@ function stepPrice(){
 }
 
 function checkEndConditions(){
-  const m = MODES[G.mode];
+  const m = modeCfg();
   if(m.bankruptcyEnabled && G.budget<0 && G.wells.filter(w=>w.status==='producing').length===0 && G.drilling.length===0){
     showEnd('bankrupt'); return;
   }
@@ -7132,7 +7137,7 @@ function campaignStory(reason){
                           `The most expensive dry hole: (${costly.x}, ${costly.y}), ${formatM(costly.dryHoleInfo.cost||0)}.${risky && risky.id!==costly.id ? ` The riskiest bet on paper: (${risky.x}, ${risky.y}), read at ${Math.round(risky.estimate.prob*100)}%.` : risky ? ` It was read at ${Math.round(risky.estimate.prob*100)}%: the risk was known.` : ''}`));
     if(top && geoDry.length>=2) P.push(TR(`Ce qui vous a le plus coûté : « ${FACTOR_LABEL[top[0]].toLowerCase()} » (${top[1]} puits sur ${geoDry.length} secs pour des raisons géologiques).`, `What cost you the most: “${FACTOR_LABEL[top[0]].toLowerCase()}” (${top[1]} of ${geoDry.length} geologically dry wells).`));
   }
-  const hist = (G.history||[]).filter(h=>h.budget!==undefined); if(hist.length>3){ const low = hist.reduce((m,h)=>h.budget<m.budget?h:m, hist[0]); if(MODES[G.mode].budget && low.budget < 0.3*MODES[G.mode].budget) P.push(TR(`Le point bas du budget : ${formatM(low.budget)} au mois ${low.month}.`, `The budget low point: ${formatM(low.budget)} in month ${low.month}.`)); }
+  const hist = (G.history||[]).filter(h=>h.budget!==undefined); if(hist.length>3){ const low = hist.reduce((m,h)=>h.budget<m.budget?h:m, hist[0]); if(modeCfg().budget && low.budget < 0.3*modeCfg().budget) P.push(TR(`Le point bas du budget : ${formatM(low.budget)} au mois ${low.month}.`, `The budget low point: ${formatM(low.budget)} in month ${low.month}.`)); }
   // une phrase de clôture dite par l'équipe, choisie d'après ce qui s'est passé (jamais décorative)
   const close = reason==='bankrupt' ? ['fin', `Nous n'avons pas manqué de géologie, nous avons manqué de marge. La prochaine fois, je garderais de quoi forer deux puits de plus.`, `We did not lack geology, we lacked margin. Next time I would keep enough to drill two more wells.`]
     : prod.length && !dry.length ? ['rig', `Chaque puits foré a produit. Je n'ai pas souvent vu ça.`, `Every well we drilled produced. I have not often seen that.`]
@@ -7167,14 +7172,14 @@ function showEnd(reason){
     ${G.financeMode && debtTotal()>1000 ? `<div><span class="end-lbl">${TR(`${TR(`Dette restante`,`Remaining debt`)}`,`Remaining debt`)}</span><br><strong>${formatM(debtTotal())}</strong></div>` : ''}
     ${abandonLiability()>0 ? `<div><span class="end-lbl">${TR(`Abandon des puits encore actifs`,`Abandonment of wells still active`)}</span><br><strong>${formatM(abandonLiability())}</strong></div>` : ''}
     ${G.seedShown ? `<div><span class="end-lbl">${TR(`Seed de la carte`,`Map seed`)}</span><br><strong>${G.seedShown}</strong> · ${BASIN_NAMES[G.basinType]||G.basinType}, ${G.gridSize}×${G.gridSize}${G.richness ? TR(' · bassin ',' · basin ')+G.richness.label : ''}</div>` : ''}
-    <div><span class="end-lbl">${TR(`Budget initial`,`Initial budget`)}</span><br><strong>${formatM(MODES[G.mode].budget)}</strong></div>
+    <div><span class="end-lbl">${TR(`Budget initial`,`Initial budget`)}</span><br><strong>${formatM(modeCfg().budget)}</strong></div>
     <div><span class="end-lbl">${TR(`Durée de partie`,`Game duration`)}</span><br><strong>${(G.month/12).toFixed(1)}${TR(` ans`,` years`)}</strong></div>
     <div><span class="end-lbl">${TR(`Puits forés`,`Wells drilled`)}</span><br><strong>${G.wells.length + blocks.filter(b=>b.dryHole).length} (${G.wells.length}${TR(` productifs, `,` productive, `)}${blocks.filter(b=>b.dryHole).length}${TR(` secs, `,` dry, `)}${G.wells.filter(w=>w.status==='producing').length}${TR(` encore actifs)`,` still active)`)}</strong></div>
     <div><span class="end-lbl">${TR(`Cours final`,`Final price`)}</span><br><strong>$${G.price.toFixed(1)}/bbl</strong></div>
     <div><span class="end-lbl">${TR(`Revenus cumulés`,`Cumulative revenue`)}</span><br><strong>${formatM(totalProd)}</strong></div>
   `;
   { const extra = recapMarketCalibHtml(); if(extra) document.getElementById('endStats').insertAdjacentHTML('beforeend', extra); }
-  try{ if(!G.simple && !MODES[G.mode].tpMode) document.getElementById('endStats').insertAdjacentHTML('afterbegin', campaignStory(reason)); }catch(e){}
+  try{ if(!G.simple && !modeCfg().tpMode) document.getElementById('endStats').insertAdjacentHTML('afterbegin', campaignStory(reason)); }catch(e){}
   if(G.simple){
     document.getElementById('endStats').insertAdjacentHTML('beforeend', `<div style="grid-column:1/-1;font-size:12.5px;line-height:1.55;"><b>${TR(`🌱 Découverte terminée.`,`🌱 Discovery completed.`)}</b>${TR(` Vous avez fait la boucle complète : étudier, estimer, forer, apprendre du résultat. Le niveau `,` You have gone through the full loop: study, estimate, drill, learn from the result. The `)}<b>Junior</b>${TR(` ajoute une carte plus grande, la finance (emprunts, couverture, accidents), un marché qui bouge et un informateur.`,` level adds a bigger map, finance (loans, hedging, accidents), a moving market and an informant.`)}<br><button class="adv-reset" id="endJuniorBtn" style="margin-top:6px;">${TR(`Passer à Junior`,`Move up to Junior`)}</button></div>`);
     document.getElementById('endJuniorBtn')?.addEventListener('click', ()=>{ document.getElementById('endScreen').style.display='none'; document.getElementById('menu').classList.remove('hidden'); document.querySelector('.mode-card[data-mode="junior"]')?.click(); if(typeof quickRefresh==='function') quickRefresh(); });
@@ -7229,7 +7234,7 @@ function opsRecapHtml(){
 }
 
 function buildRecapExtras(reason){
-  const m = MODES[G.mode], goal = m.winGoal || 0, nw = netWorth(), fx = v => String(v).replace('.',DEC);
+  const m = modeCfg(), goal = m.winGoal || 0, nw = netWorth(), fx = v => String(v).replace('.',DEC);
   const wells = G.wells.map(w=>({b:blocks[w.blockId], info:w, ok:true})).concat(blocks.filter(b=>b.dryHole && b.dryHoleInfo).map(b=>({b, info:b.dryHoleInfo, ok:false}))).sort((a,z)=>(a.info.month??0)-(z.info.month??0));
   const nOk = wells.filter(w=>w.ok).length, nTot = wells.length, rate = nTot ? Math.round(nOk/nTot*100) : 0, years = (G.month/12).toFixed(1);
   const head = { win: TR(`Objectif atteint : valeur nette ${formatM(nw)} en ${fx(years)} ans.`,`Goal reached: net worth ${formatM(nw)} in ${fx(years)} years.`),
@@ -7355,7 +7360,7 @@ function simpleTwoLines(b, success, techOk, limiting){
          'charge':TR('Il n\'y avait pas assez de pétrole à cet endroit : la roche-mère était trop loin ou trop pauvre.','There was not enough oil here: the source rock was too far or too poor.'),
          'labmiss':TR('Le puits a visé une mauvaise couche.','The well targeted the wrong layer.') }[limiting]
        || TR('Aucun pétrole exploitable à cet endroit.','No exploitable oil at this spot.'));
-  const mem = first ? TR(`Premier gisement trouvé ! Nouvel objectif : ${(MODES[G.mode].winGoal/1e6).toFixed(0)} M$ de valeur. Continuez avec « Prochaine étape ».`,`First field found! New goal: $${(MODES[G.mode].winGoal/1e6).toFixed(0)}M of value. Keep going with “Next step”.`)
+  const mem = first ? TR(`Premier gisement trouvé ! Nouvel objectif : ${(modeCfg().winGoal/1e6).toFixed(0)} M$ de valeur. Continuez avec « Prochaine étape ».`,`First field found! New goal: $${(modeCfg().winGoal/1e6).toFixed(0)}M of value. Keep going with “Next step”.`)
     : success ? TR('Un gisement de plus : le guide propose la suite.','One more field: the guide offers what comes next.')
     : (p===null || p===undefined) ? TR('Vous avez foré sans estimation : une sismique 3D donne la probabilité de succès avant de dépenser le prix d\'un forage.','You drilled without an estimate: 3D seismic gives the probability of success before you spend the price of a well.')
     : TR(`Vous aviez estimé ${Math.round(p*100)} % de chances : à ce niveau on échoue environ ${Math.round((1-p)*10)} fois sur 10. Une étude de plus coûte moins qu'un puits sec.`,`You had estimated ${Math.round(p*100)} % chance: at that level you fail about ${Math.round((1-p)*10)} times out of 10. One more study costs less than a dry hole.`);
@@ -7558,7 +7563,7 @@ function debriefEntry(b, info, success){
 
 function buildAdviceSection(wells){
   const tips = [];
-  const initBudget = MODES[G.mode]?.budget || 1;
+  const initBudget = modeCfg()?.budget || 1;
   const budgetUsedRatio = 1 - (G.budget/initBudget);
 
   if(wells.length===0){
@@ -7868,7 +7873,7 @@ function rerenderAllBlocks(){
 function blockKnowledge(b){
   const e = b.estimate, drilled = !!(b.well || b.dryHole);
   const f = v => Math.round(v*100)+' %';
-  if(drilled || G.revealFieldsMode || MODES[G.mode]?.revealAll){
+  if(drilled || G.revealFieldsMode || modeCfg()?.revealAll){
     return [
       {n:TR('Piège','Trap'),      st:'conf', t:TR(`Facteur réel : ${f(b.trapFactor)}.`,`Actual factor: ${f(b.trapFactor)}.`)},
       {n:TR('Réservoir','Reservoir'),  st:'conf', t:TR(`Facteur réel : ${f(b.resFactor)}.`,`Actual factor: ${f(b.resFactor)}.`)},
@@ -10723,7 +10728,7 @@ function updateHud(){
   else if(GS_UNC_ON && !G.simple){ krgUpdateTop(); }
   if(typeof renderGisementsPanel==='function') renderGisementsPanel();
   if(typeof renderEndGisementsPanel==='function') renderEndGisementsPanel();
-  const m=MODES[G.mode];
+  const m=modeCfg();
   const d=new Date(2026,0,1); d.setMonth(d.getMonth()+G.month);
   document.getElementById('hudDate').textContent=[
     'Jan','Fév','Mar','Avr','Mai','Jun','Jul','Aoû','Sep','Oct','Nov','Déc'
@@ -10859,7 +10864,7 @@ function guideOps(){
 function guideFrac(){
   if(G.simple || G.revealFieldsMode) return null;
   const free = b => !b.inSalt && !b.isOffshore && !b.well && !b.dryHole && !G.drilling.some(d=>d.blockId===b.id);
-  const reserve = 0.2*(MODES[G.mode].budget||0);
+  const reserve = 0.2*(modeCfg().budget||0);
   const ready = blocks.filter(b=>free(b) && b.studies.some(s=>s.type==='rockeval')).map(b=>{ const se = shaleEstimate(b), pl = drillPlan(b,'frac'); if(!se.ok || !pl || !pl.equip) return null;
     const pj = projectWell(fracProdOf(se.q, se.thick, 2000, b), G.price, false, !!b.estimate?.isGas, pl.cost, 120, SHALE_DECL, waterCfg(b,true), fluidCfg(b,true)); return pj.payback!==null && pj.payback<=48 ? { b, pl, pb:pj.payback } : null; }).filter(Boolean).sort((a,z)=>a.pb-z.pb);
   if(ready.length){ const r = ready[0], b = r.b, okc = G.budget >= r.pl.cost + reserve;
@@ -10890,7 +10895,7 @@ function guideGeoHint(b){
 }
 function guideCompute(){
   if(!blocks.length) return null;
-  const m = MODES[G.mode];
+  const m = modeCfg();
   if(m.revealAll || m.tpMode || G.revealFieldsMode) return null; // bac à sable, TP, fin de partie : pas de guide
   const gravDone = blocks.some(b=>b.studies.some(st=>st.type==='gravity'));
   const money = c => G.budget >= c;
@@ -10915,7 +10920,7 @@ function guideCompute(){
   // le bloc sélectionné par le joueur passe en tête s'il est rentable : le guide travaille sur lui
   { const si = ranked.findIndex(x=>x.b.id===selectedBlock && x.e.ev>0); if(si>0) ranked.unshift(ranked.splice(si,1)[0]); }
   // Plafond d'études atteint (et au moins un bloc déjà étudié en 3D) : on ne prospecte plus, on décide parmi les blocs étudiés
-  const initBudget = MODES[G.mode].budget || 0;
+  const initBudget = modeCfg().budget || 0;
   const studySpent = guideStudySpent(), studyCap = GUIDE_STUDY_CAP*initBudget;
   const capped = studySpent >= studyCap && ranked.length>0;
   if(G.basinType==='permian' && !blocks.some(b=>b.well)){ const gf0 = guideFrac(); if(gf0) return gf0; }   // dans le Permien la roche-mère est la cible naturelle
@@ -11273,7 +11278,7 @@ function teamSay(k, fr, en){
   const t = TEAM[k]; if(!t) return;
   addLog(`<span class="tv-n" style="color:${t.c}">${t.n}</span> <span class="tv-r">${t.r}</span> ${TR('«\u00a0'+fr+'\u00a0»','“'+en+'”')}`, 'voice');
 }
-function teamOn(){ try{ return !!G && !!MODES[G.mode] && !MODES[G.mode].tpMode && !MODES[G.mode].revealAll; }catch(e){ return false; } }
+function teamOn(){ try{ return !!G && !!modeCfg() && !modeCfg().tpMode && !modeCfg().revealAll; }catch(e){ return false; } }
 function teamVoice(kind, o){
   if(!teamOn()) return; G.voice = G.voice || {};
   const b = o && o.b, pos = b ? `(${b.x}, ${b.y})` : '';
@@ -11332,7 +11337,7 @@ function discoveryLines(b){   // [personne, français, anglais]
 }
 function teamBudget(){
   if(!teamOn() || G.mode==='sandbox') return; G.voice = G.voice || {};
-  const init = MODES[G.mode].budget || 0; if(!init) return;
+  const init = modeCfg().budget || 0; if(!init) return;
   const r = G.budget/init;
   if(r > 0.45){ G.voice.low = 0; return; }
   if(r < 0.12 && G.voice.low < 2){ G.voice.low = 2; teamSay('fin', `Il reste ${formatM(G.budget)}. Un puits sec de plus et nous n'avons plus de marge : à ce stade, chaque étude doit répondre à une question précise.`, `${formatM(G.budget)} left. One more dry hole and we have no margin: at this point every study must answer a precise question.`); }
@@ -12685,6 +12690,7 @@ function _doStartGame(){
   G.seedNum = seedNum;
   ROSE_V = 3;   // nouvelle partie : échelle de Rose de la V5.19 (V5.5 : échelle 2)
   generateGeology(menuConfig.gridSize, menuConfig.basinType, menuConfig.offshore, seedNum);
+  { const nOff = blocks.filter(b=>b.isOffshore).length, fr = blocks.length ? nOff/blocks.length : 0, sc = Math.round(budgetScaleFor(MODES[G.mode], fr)*100)/100; G.offFrac = fr; G.budgetScale = sc; if(sc!==1) G.budget = MODES[G.mode].budget*sc; }
   G.stressAz = LAST_STRESS; G.stressKnown = false;   // V5.39 : contrainte régionale, connue du joueur après le premier log de puits (ovalisation du trou)
   G.pcalW = PCAL_W; G.pmode = PCAL_MODE; G.roseV = ROSE_V;
   { const ri = mapRichness(); G.richness = ri; }
@@ -12731,7 +12737,8 @@ function _doStartGame(){
   updateHud();
   renderGeoPanel(null);
   renderStudiesPanel(null);
-  addLog(TR(`Partie démarrée : ${MODES[G.mode].budget/1e6}M$, bassin ${menuConfig.basinType}, ${menuConfig.gridSize}×${menuConfig.gridSize}.`,`Game started: ${MODES[G.mode].budget/1e6}M$, basin ${menuConfig.basinType}, ${menuConfig.gridSize}×${menuConfig.gridSize}.`));
+  if(G.budgetScale && G.budgetScale!==1) addLog(TR(`🌊 Carte à ${Math.round(G.offFrac*100)} % de mer : budget et objectif multipliés par ${G.budgetScale.toFixed(2).replace('.',DEC)} (un forage en mer coûte environ 6 fois plus).`,`🌊 Map is ${Math.round(G.offFrac*100)}% sea: budget and goal multiplied by ${G.budgetScale.toFixed(2)} (an offshore well costs about 6 times more).`));
+  addLog(TR(`Partie démarrée : ${modeCfg().budget/1e6}M$, bassin ${menuConfig.basinType}, ${menuConfig.gridSize}×${menuConfig.gridSize}.`,`Game started: ${modeCfg().budget/1e6}M$, basin ${menuConfig.basinType}, ${menuConfig.gridSize}×${menuConfig.gridSize}.`));
 
   setSpeed(1);
   if(typeof updateMobileLayoutClass==='function') updateMobileLayoutClass(); // le HUD vient de changer, sa hauteur aussi
