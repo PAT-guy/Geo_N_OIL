@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.203</title>
+<title>GeoExplorer V5.204</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -476,7 +476,7 @@ body.mobile-layout #sondBtn{padding-left:7px;padding-right:7px;}
 .guide-act:hover{opacity:.9;}
 .guide-act:disabled{background:var(--line); color:var(--muted); cursor:not-allowed;}
 .jg{border-bottom:1px dotted var(--muted); text-decoration:none; cursor:help;}
-.guide-act.big{font-size:15px; padding:13px 22px; background:var(--amber); color:#1a1408; box-shadow:0 0 0 3px color-mix(in srgb, var(--amber) 28%, transparent);}
+.guide-act.big{font-size:15px; padding:13px 22px; background:var(--ink); color:var(--on-ink); box-shadow:0 0 0 3px var(--bg), 0 0 0 6px var(--halo-ring);}
 .guide-act.big:disabled{background:var(--line); color:var(--muted); box-shadow:none;}
 .block.guide-target{outline:3px solid var(--amber); outline-offset:-3px; animation:guidePulse 1.4s ease-in-out infinite; z-index:2;}
 @keyframes guidePulse{0%,100%{outline-color:var(--amber);}50%{outline-color:transparent;}}
@@ -5625,7 +5625,7 @@ function rigCardHtml(b){
     return `<div class="study-card">${title}<div class="sc-desc">${TR(`Installer un ${name} sur ce bloc : ${formatM(cost)}, ${off?RIG.delay.off:RIG.delay.on} mois. Il rapporte ${gain}. Rentable à partir de 3 ou 4 satellites. Le risque géologique de chaque satellite reste entier.`,`Install a ${name} on this block: ${formatM(cost)}, ${off?RIG.delay.off:RIG.delay.on} months. It gives ${gain}. Pays back from 3 or 4 satellites. Each satellite keeps its full geological risk.`)}</div><button class="study-btn" onclick="rigBuild(${b.id})">${TR(`Installer le ${name} (${formatM(cost)})`,`Install the ${name} (${formatM(cost)})`)}</button></div>`;
   }
   const nearby = rigsList().find(x=>x.offshore===!!b.isOffshore && x.blockId!==b.id && rigDist(b, blocks[x.blockId])<=reach);
-  if(nearby && !b.well && !b.dryHole) return `<div class="study-card">${title}<div class="sc-desc">${TR(`À portée du RIG du bloc (${blocks[nearby.blockId].x},${blocks[nearby.blockId].y})${nearby.ready>G.month?`, prêt dans ${nearby.ready-G.month} mois`:''} : choisissez « Horizontal » pour forer en satellite (coût et temps réduits).`,`Within reach of the RIG at block (${blocks[nearby.blockId].x},${blocks[nearby.blockId].y})${nearby.ready>G.month?`, ready in ${nearby.ready-G.month} months`:''}: choose “Horizontal” to drill as a satellite (reduced cost and time).`)}</div></div>`;
+  if(nearby && !b.well && !b.dryHole) return `<div class="study-card">${title}<div class="sc-desc">${TR(`À portée du RIG du bloc (${blocks[nearby.blockId].x},${blocks[nearby.blockId].y})${nearby.ready>G.month?`, prêt dans ${nearby.ready-G.month} mois`:''} : choisissez « Horizontal » pour forer en satellite (rabais sur le coût du puits, mais la production baisse avec les puits voisins).`,`Within reach of the RIG at block (${blocks[nearby.blockId].x},${blocks[nearby.blockId].y})${nearby.ready>G.month?`, ready in ${nearby.ready-G.month} months`:''}: choose “Horizontal” to drill as a satellite (discount on the well cost, but production drops with neighbouring wells).`)}</div></div>`;
   return '';
 }
 // Farm-out : un partenaire prend une part du puits. Il paie sa part du coût avec une prime de 10 % (accès au prospect) et touche la même part des revenus nets. Il supporte aussi sa part d'un puits sec. Il demande au moins une sismique 2D sur le bloc.
@@ -6733,6 +6733,7 @@ function closeWell(blockId){
 }
 
 function monthTick(){
+  if(G.simple && G.guideWaiting && !G.drilling.length) return;   // V5.204 : en Découverte, le temps attend que le joueur clique l'élément surligné
   G.month++;
   const done = G.drilling.filter(d=>d.endMonth<=G.month);
   G.drilling = G.drilling.filter(d=>d.endMonth>G.month);
@@ -11424,16 +11425,24 @@ function guideCoachInfo(g){
   }
   return null;
 }
+function coachTagPlace(el){
+  let t = document.getElementById('coachTag');
+  if(!el){ if(t) t.style.display = 'none'; return; }
+  if(!t){ t = document.createElement('div'); t.id = 'coachTag'; t.setAttribute('aria-hidden','true'); document.body.appendChild(t); }
+  const r = el.getBoundingClientRect(); if(!r.width || !r.height){ t.style.display = 'none'; return; }
+  t.textContent = TR('Commencez ici','Start here'); t.style.display = 'block';
+  t.style.left = Math.max(60, Math.min(innerWidth-60, r.left + r.width/2)) + 'px'; t.style.top = Math.max(26, r.top - 12) + 'px';
+}
 function guideCoachApply(g){
-  if(_coachEl){ _coachEl.classList.remove('coach-hl'); _coachEl = null; }
+  if(_coachEl){ _coachEl.classList.remove('coach-hl','gx-halo'); _coachEl = null; coachTagPlace(null); }
   const cap = document.getElementById('guideCoach'); if(!cap) return;
   const info = (G.simple && !guideHidden) ? guideCoachInfo(g) : null;
-  cap.textContent = info ? '👉 ' + info.text : '';
-  if(info && info.el){ info.el.classList.add('coach-hl'); _coachEl = info.el; const sig = info.text; if(sig!==_coachSig){ _coachSig = sig; try { info.el.scrollIntoView({block:'nearest', inline:'nearest', behavior:'smooth'}); } catch(e){} } }
+  cap.textContent = info ? info.text : ''; G.guideWaiting = !!(info && info.el);
+  if(info && info.el){ info.el.classList.add('coach-hl','gx-halo'); _coachEl = info.el; coachTagPlace(info.el); const sig = info.text; if(sig!==_coachSig){ _coachSig = sig; try { info.el.scrollIntoView({block:'nearest', inline:'nearest', behavior:'smooth'}); } catch(e){} } }
 }
 function guideShowMe(){
   const g = guideCompute(), info = g ? guideCoachInfo(g) : null;
-  if(info){ toast(info.text); if(info.el){ info.el.classList.remove('coach-hl'); void info.el.offsetWidth; info.el.classList.add('coach-hl'); try { info.el.scrollIntoView({block:'center', behavior:'smooth'}); } catch(e){} } }
+  if(info){ toast(info.text); if(info.el){ info.el.classList.remove('coach-hl','gx-halo'); void info.el.offsetWidth; info.el.classList.add('coach-hl','gx-halo'); try { info.el.scrollIntoView({block:'center', behavior:'smooth'}); } catch(e){} } }
 }
 setInterval(()=>{ try { if(typeof G!=='undefined' && G && G.simple && typeof renderGuide==='function' && document.getElementById('guideBar')?.style.display!=='none') renderGuide(); } catch(e){} }, 500);
 // V5.63 : le bloc visé par l'étape en cours clignote sur la carte (Découverte seulement)
@@ -14655,7 +14664,7 @@ function _doStartGame(){
     const qe = document.getElementById('qzQuestion');
     qe.innerHTML = (q.__revoir ? `<span class="qz-kind">${TR(`↻ À revoir`,`↻ Review`)}</span>` : '') + (q.chip ? `<span class="qz-kind">${qzEsc(q.chip)}</span>` : '')
       + (q.facts ? `<div class="qz-facts">${q.facts.map(([l,v])=>`<div class="qz-fact"><span>${qzEsc(l)}</span><b>${qzEsc(v)}</b></div>`).join('')}</div><div class="qz-ask">${qzEsc(q.ask || q.q)}</div>${q.note ? `<div class="qz-note">${qzEsc(q.note)}</div>` : ''}`
-                  : `<div class="qz-ask">${qzEsc(q.q)}</div>`) + (q.fig ? `<div class="qz-fig">${q.fig}</div>` : '');
+                  : `<div class="qz-ask">${qzEsc(q.ask || q.q)}</div>`) + (q.fig ? `<div class="qz-fig">${q.fig}</div>` : '');
     const fb0 = document.getElementById('qzFeedback'); fb0.classList.remove('show','ok','ko'); fb0.innerHTML = '';
     const nb = document.getElementById('qzNextBtn');
     nb.style.display = 'none';
@@ -16032,9 +16041,12 @@ html.no-anim .dra.ok .oil{transform:scaleY(1);} html.no-anim .dra.dry .dryx{opac
 .glossary-term b{ display:block; font-family:var(--serif); font-size:16px; line-height:1.35; margin-bottom:4px; }
 .glossary-term b + br{ display:none; }
 #glSearch{ width:100%; max-width:68ch; box-sizing:border-box; padding:9px 12px; margin:0 0 14px; border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--text); font-family:var(--sans); font-size:14px; }
-.coach-hl{ outline:3px solid var(--amber) !important; outline-offset:3px; border-radius:6px; animation:coachPulse 1.2s ease-in-out infinite; position:relative; z-index:6; }
-@keyframes coachPulse{ 0%,100%{ outline-color:var(--amber); } 50%{ outline-color:transparent; } }
-.guide-coach{ width:100%; font-size:14px; line-height:1.55; padding:9px 12px; border-left:4px solid var(--amber); background:color-mix(in srgb, var(--amber) 12%, var(--panel)); border-radius:0 8px 8px 0; }
+.coach-hl{ position:relative; z-index:6; }
+.coach-hl.gx-halo{ border-radius:6px; }
+#coachTag{ position:fixed; z-index:1300; background:var(--ink,#1c170e); color:var(--on-action,#f5efe0); font:600 12.5px var(--sans); padding:5px 10px; border-radius:6px; pointer-events:none; white-space:nowrap; transform:translate(-50%,-100%); display:none; }
+#coachTag::after{ content:''; position:absolute; left:50%; bottom:-5px; margin-left:-5px; border:5px solid transparent; border-bottom:0; border-top-color:var(--ink,#1c170e); }
+.guide-coach::before{ content:'\2192  '; font-weight:700; }
+.guide-coach{ width:100%; font-size:14px; line-height:1.55; padding:9px 12px; border-left:4px solid var(--ink); background:var(--panel-2,var(--panel)); border-radius:0 8px 8px 0; }
 .guide-coach:empty{ display:none; }
 
 
