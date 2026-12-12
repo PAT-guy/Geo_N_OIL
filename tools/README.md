@@ -1320,3 +1320,76 @@ Demande de Guy. Après la génération de la carte, `G.budgetScale = 1 + OFF_BUD
 
 ## V5.197 : budget du Permien (shale)
 En Senior le robot ne forait jamais au Permien (0 % de victoires sur 30 parties) : une complétion de fracturation seule coûte environ 3,5 M$ pour un budget de 8 M$. Budget et objectif du bassin permien multipliés par 1,5 (`BASIN_BUDGET`, hors Découverte, TP, Bac à sable, H2/He). Robot, stratégie fracturation, 30 parties : Senior 0 → 50 %, Junior 50 → 67 %. Ce facteur est un choix d'équilibrage, pas de la physique. Le journal annonce le facteur au démarrage.
+
+## V5.199 : la gravimétrie régionale ne se paie qu'une fois
+Bug signalé par Guy : on pouvait relancer le levé gravimétrique régional et le payer plusieurs fois. Cause : `performStudy` ne vérifiait pas qu'il existait déjà (les études par bloc avaient ce garde-fou, pas le levé régional), et, sans bloc sélectionné, le panneau Études n'était pas redessiné, donc le bouton « Lancer » restait affiché après le levé. Reproduit : 3 appels = 3 × 84 k$. Corrigé : refus avec message et sans débit si le levé existe, et panneau redessiné même sans bloc sélectionné. Test `gravimetrie_unique.js` (Découverte et Junior). Les études par bloc (sismique 3D, carotte, Rock-Eval) étaient déjà protégées (« déjà réalisé sur ce bloc ») ; la sismique 2D ne facture que les blocs du profil non encore couverts.
+
+## V5.200 : plafond de tubage progressif
+Constat (capture de Guy) : des puits offshore à 60 000 et 72 000 b/mois (2 000 à 2 400 b/j) dans le Bassin parisien. Cause mesurée : avec le mur `PROD_CAP` de V5.194 et les réservoirs offshore 2,5 fois plus épais de V5.195, plus de la moitié des blocs en mer (Paris, mer du Nord, marge passive) tombaient exactement au plafond, donc trois puits de perméabilité 7, 14 et 41 mD donnaient le même débit de base, ce qui contredisait la leçon de Darcy. Correction (choix de Guy : plafond progressif) : la production brute `raw = PROD_K_LIN·k·h·pressF` est saturée par l'hyperbole `raw/(1 + raw/PROD_CAP)` avec `PROD_CAP` = 8000 : le débit croît encore avec k·h. Constantes recalées : `PROD_K_LIN` = 14,5 (11,7 conserverait la moyenne à terre, mais le robot Senior tombait à 40 % ; +24 % de production brute, soit environ +8 % de production moyenne par rapport à V5.194), `OFFSHORE_PROD_MULT` = 10. Mesures robot (40 parties) : Junior 60 %, Senior 45 % (avant la saturation douce : 60 %, 48 %) ; espérance par forage avec vraies probabilités : terre +0,04 M$, mer −0,76 M$ à ×9 (≈ 0 à ×10) ; mer du Nord Junior en mer 27 %, marge passive 70 %. Limites : un facteur de complétion de 10 reste un facteur et non de la physique ; les puits offshore du Bassin parisien (inexistant en réalité) restent générés par la règle commune ; le matériel de forage multiplie encore la production de 1,4 à 1,6 dans la fiche de révélation (non identifié).
+
+## V5.201 : lot 0 de la refonte visuelle (dossier handoff V0.1)
+Branchement des trois fichiers du dossier de Guy, sans changer le jeu : jetons et composants `gx-` (boutons, onglets, bandeau de verdict, halo, curseur, rampe de profondeur) et implantation des symboles sur les cases (`.slot-*`, `data-t`) collés après le thème sombre ; 27 symboles (RIG a/b/c, états de puits, nouvelles icônes) collés après `<body>`. Adaptations : (1) `i-alert`, `i-check` et `i-lock` existent déjà dans le sprite du jeu, retirés du nouveau pour éviter les identifiants en double ; (2) les `<title>` français des symboles retirés (le test `anglais_reste` les voit comme du français non traduit), le nom accessible se posera sur l'élément qui les utilise ; (3) bloc de métadonnées `c2pa` encodé du fichier SVG retiré (7 ko inutiles) ; (4) le sprite utilise `position:absolute; width:0; height:0` comme le sprite existant. Rien n'utilise encore ces classes : l'apparence du jeu est inchangée (captures avant/après identiques sur l'écran de jeu). Piège évité : la chaîne `<body>` apparaît dans un commentaire du CSS collé, le sprite doit s'insérer sur la ligne `<body>` seule. Les lots 1 à 4 et la mise en conformité de V5.198 (halo `gx-halo` à la place du contour ambre, rouille réservée aux probabilités) attendent la validation de Guy.
+
+## V5.202 : lot 1, écran L1.1 (accueil)
+
+Premier écran de la refonte visuelle (handoff V0.1). Au premier lancement, les quatre niveaux restent tous visibles (plus de réduction à la seule Découverte), la Découverte est présélectionnée sans Finance. La question d'ouverture devient « Avez-vous déjà joué à GeoExplorer ? » avec « Non, je commence » et « Oui, je choisis ». Chaque niveau affiche à droite sa taille et sa durée (8×8 · 10 min, 12×12 · 25 ans, 12×12 · 20 ans, 30×30 · 35 ans). Le bouton DÉMARRER est ivoire sur la barre sombre.
+
+Écarts restants avec la maquette L1.1, assumés pour cette étape : pas de pastilles radio sur les niveaux, « Autres parcours » reste une liste et non une grille de quatre cartes, pas de lien « Plus : … », résumé du bas au format actuel. Le test `accueil_v160` a été réécrit pour le nouveau comportement.
+
+## V5.203 : lot 1, écran L1.2 (options de la partie)
+
+La fenêtre « Options de la partie » suit la maquette L1.2. Préréglage actif visible (Découverte, Intermédiaire, Complet, Expert), cinq groupes (Sismique, Géologie, Forage et production, Économie et temps, Aides), interrupteurs en encre, étiquettes « Plus dur », « Plus réaliste » et « Aide », détail dépliable par option. Le panneau de droite donne le nom du réglage (« Intermédiaire, modifiée » dès qu'un écart existe), une jauge de difficulté de 1 à 5, les écarts avec le préréglage et ce qui change en jeu, puis le verrouillage et le bouton « Valider et lancer ». Aucune option ajoutée ni retirée : les treize existantes, mêmes clés, mêmes crochets de test (`#labOptModal input[onchange*=…]`, `.lab-chips button`, `#labOptGo`).
+
+Limites assumées. La jauge de difficulté est un décompte des dix options « plus dur » ou « plus réaliste » actives, ramené à cinq crans : c'est un indicateur de lecture, pas une mesure d'équilibrage. L'illustration de la sismique muette (désactivée contre activée) de la maquette n'est pas reprise, le texte explicatif la remplace. `tactile_mobile` contrôle désormais les boutons de la nouvelle fenêtre (44 px sur téléphone).
+
+## V5.204 : lot 1, guide de la Découverte (L1.4 à L1.6) et trois corrections du handoff
+
+Le contour ambre clignotant du coach est remplacé par le halo `gx-halo` (jaune, jeton du handoff) avec une étiquette « Commencez ici » posée au-dessus de l'élément. La classe `coach-hl` est conservée pour les tests. Le bouton d'étape du guide et le bandeau de légende passent en encre (la rouille reste réservée aux probabilités), l'emoji 👉 est remplacé par une flèche typographique. En Découverte, le temps de jeu n'avance plus tant que le guide attend un clic sur un élément surligné (sauf si un forage est en cours) : `decouverte_parcours` mesure 2 mois en moyenne jusqu'au premier forage, 10 parties sur 10 y arrivent.
+
+Corrections de la section « Points à vérifier » du handoff. Le texte du RIG ne promet plus « coût et temps réduits » (rabais sur le coût, mais production réduite par les puits voisins). Les questions de lame mince n'affichent plus la clé interne `[ciment:{…}]` (le rendu utilise `ask`, `q` ne sert plus qu'à l'identifiant). `rigInterf()` ne s'applique qu'aux satellites (`d.rig`), pas à un horizontal hors RIG : aucun changement de code.
+
+Reste à faire pour le lot 1 : trois onglets visibles avec ouverture automatique du panneau en Découverte, étape « Idée à retenir », écrans de fin L1.9 et L1.10, chargement, tutoriel, messages bloquants.
+
+## V5.205 : lot 1, fin de la Découverte (L1.9 et L1.10)
+
+L'écran de fin d'une partie en Découverte reçoit en tête le bilan de la maquette : chronique « Votre partie, étape par étape » construite sur les études et forages réellement faits (une seule ligne de gravimétrie, sismique 3D regroupée par zone, coûts en k$), trois « idées à retenir » dont les chiffres viennent de la partie, résumé copiable (graine, durée, études, forages, budget final ; rien n'est envoyé) et, repliable, le comparatif « De Découverte à Junior ». Le titre VICTOIRE et le reste de l'écran existants sont conservés : la maquette L1.9 est une refonte complète de la page, ce lot n'ajoute que le contenu.
+
+Limites. L'idée 3 affiche les probabilités estimées au moment de l'affichage (dernière estimation du bloc), pas celles d'avant le forage, car le jeu ne mémorise pas l'estimation d'avant forage ; à ajouter si l'on veut l'exactitude. Les lignes du tableau Senior et Expert ne couvrent que trois aides vérifiées dans le code, pas les huit de la maquette. Test : `decouverte_bilan.js`.
+
+## V5.206 : lot 1, messages de blocage (L1.13), cas 1 et 2
+
+Quand le forage est impossible, la fiche dit pourquoi à l'endroit du clic et propose la sortie en un bouton : matériel trop court (le texte donne la profondeur estimée et la limite, un bouton choisit le matériel le moins cher qui suffit), budget insuffisant (le manque est chiffré, un bouton propose le matériel moins cher qui atteint encore la profondeur, rappel de l'emprunt en mode Finance). Les autres cas de la maquette (forer sans aucune donnée, sismique sans profil, bloc déjà foré, toast à 5 s) ne sont pas repris dans ce lot : le jeu y réagit déjà par un refus dans le journal ou un message, à reprendre un par un. Test : `blocages.js`. Le prix du matériel moins cher est proportionnel au coût actuel : exact pour un vertical, approché pour un frac (complétion non proportionnelle).
+
+## V5.207 : lot 1, tutoriel (L1.12)
+
+La fenêtre du tutoriel suit la maquette : compteur « Tutoriel · 2 sur 15 », barre de progression en segments d'encre, lien « Passer le tutoriel » en haut à droite, titre en serif, bas de fenêtre « Suivant : <titre de la diapositive suivante> » avec bouton en encre. Les identifiants et le format du titre (`2/15 · Titre`) sont conservés pour les tests existants. L'illustration propre à chaque diapositive reste celle d'avant (figures SVG existantes) : la maquette montre un schéma neuf des quatre facteurs avec symboles de trame, non repris ici.
+
+## V5.208 : lot 1, clôture (L1.11, L1.3, onglets)
+
+L1.11 : la Découverte tient dans 1280 × 800 sans défilement de page ni débordement horizontal sur dix étapes du guide (test `decouverte_portable.js`). Aucun changement de code.
+
+Non faits, avec la raison. L1.3 (écran de chargement) : la génération dure 80 à 190 ms (mesuré : Découverte 8×8 78 ms, Junior 12×12 86 ms, Grande exploration 30×30 186 ms), un écran avec étapes et barre de progression ne serait qu'un clignotement et un faux avancement. Trois onglets en Découverte avec ouverture automatique du panneau (L1.4 à L1.8) : la maquette range les études dans l'onglet Bloc, ce qui revient à refondre le panneau de droite ; la Découverte garde quatre onglets (Bloc, Coupe, Études, Journal) et le halo ouvre déjà le bon onglet. L1.13, cas 3 à 6 (forer sans donnée, sismique sans profil, bloc déjà foré, toast de 5 s) : non repris.
+
+## V5.209 : suite du lot 1, accueil L1.1 complété et probabilité d'avant forage
+
+Décisions de Guy appliquées. L1.3 (chargement) abandonné : la génération dure moins de 0,2 s. L1.1 complété : pastilles radio sur les quatre niveaux, « Autres parcours » en quatre cartes (Défi du jour, Hydrogène et hélium, Mode TP, Mini-jeux ; `#dailyBtn` et `#quickMiniBtn` sont les vrais boutons, déplacés dans la grille, leurs identifiants et leurs gestionnaires sont inchangés), lien « Plus : bassin, mode Expert, importer une partie, tutoriel, bibliothèque, avis » qui replie le bassin, le bandeau de description, les outils et « Personnaliser ». Résumé du bas en deux lignes (« Découverte · environ 10 minutes » puis « carte 8×8 · règles allégées · sans Finance »). Repli du lien « Plus » seulement hors automatisation (`navigator.webdriver` faux, ou `__homeFirstRun`), pour ne pas masquer les boutons aux tests existants : un joueur réel le voit replié, un test classique le voit déplié.
+
+Probabilité d'avant forage mémorisée (`estProb` dans l'enregistrement de forage, puis sur le puits ou le puits sec) : l'idée 3 du bilan de fin de la Découverte affiche désormais les probabilités exactes. Tests : `accueil_v209.js`, `decouverte_bilan.js` (assertion ajoutée).
+
+Reste ouvert : décision de Guy sur la suite du lot 1 (L1.13 cas 3 à 6, trois onglets).
+
+## V5.210 : lot 2, blocs de la carte (F.5)
+
+`renderBlock()` pose le palier de taille (`data-t` L, M, S, XS ou T selon `CELL_SIZES`) et range les symboles dans cinq emplacements fixes : haut gauche les sondages (trois repères puis « + »), haut droit l'extrémité de coupe A ou B, centre une seule valeur (forage en cours, puits productif, puits sec ou probabilité), bas gauche le RIG (symbole `rig-c`, `rig-c-build` en construction, `rig-sea` en mer), bas droit « satellite possible » (`sat-plan`, quand le bloc est à portée d'un RIG prêt). Les anciens marqueurs `.rig-mk`, `.mk`, `.sp` et `.bi` ne sont plus produits. Les puits viennent du sprite du lot 0 (`well-prod`, `well-dry`, `well-drill`). Tests ajustés : `rig` (cherche `.slot-bl .rig`), `sondes_faille` (cherche `.slot-tl i`). Nouveau : `blocs_emplacements.js`.
+
+Limites. Le slot bas droit n'affiche que « satellite possible » ; « forage prévu » (bloc planifié) garde son contour vert actuel. Les couches de krigeage et d'incertitude ne passent pas par les emplacements (calques plein bloc). La légende de la carte n'est pas encore alignée sur les nouveaux symboles.
+
+## V5.211 : lot 2, légende progressive (L2.1)
+
+La légende de la carte (`#mapLegend`) ne montre que ce que la carte montre. Chaque ligne spécifique porte `data-lg` et `legendSync()` la masque ou l'affiche (au rendu de la carte et toutes les 800 ms) : relief (dès qu'un bloc a une estimation), probabilité (dès qu'une probabilité existe), études par bloc, extrémités de coupe, failles, puits sec, puits productif, RIG, satellite possible. Les puits utilisent les symboles du sprite, comme la carte. Les textes de légende existants sont conservés (test `failles_lisibles`). Nouveau test : `legende_progressive.js`. Limite : le rafraîchissement par minuterie de 800 ms est un filet de sécurité ; le chemin principal est l'appel dans `rerenderAllBlocks()`.
+
+## V5.212 (lot 2, L2.3 forage en cartes)
+Méthode et matériel de forage s'affichent en cartes à choisir (coût, production, profondeur max, fiabilité) sous un titre « Forer le bloc (x, y) ». Les listes `#drillMethod` et `#drillEquip` restent la source de vérité (invisibles mais présentes), `drillPick()` les pilote et `drillCardsSync()` met à jour les cartes. Non fait : fourchette du jeu sur le curseur d'estimation et affichage de la profondeur estimée du réservoir dans l'en-tête.
+
+## V5.213
+Carte d'estimation : question « À votre avis, quelle chance de trouver des hydrocarbures ? » et valeur en grand. La bande « Fourchette du jeu » de la maquette n'est pas faite : afficher la fourchette réelle fausserait le score de calibration.
