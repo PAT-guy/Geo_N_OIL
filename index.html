@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.193</title>
+<title>GeoExplorer V5.194</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -4845,7 +4845,11 @@ const PROD_EXP = 0.4;
 // perméabilité égale. Référence : 1 700 m (P ≈ 16,7 MPa, P de fond ≈ 3 MPa), profondeur médiane des bassins courants. On ne pénalise pas les réservoirs moins profonds (le pompage et le gas lift abaissent la pression de fond).
 // Sans ce terme, le gain d'un puits réussi restait de 8 à 14 M$ quelle que soit la profondeur, alors que son coût passait de 0,6 à 8,5 M$ (golfe du Mexique : espérance de −5,7 M$ par forage).
 const pressF = P => (P>0) ? Math.max(1, (P - 3)/13.7) : 1;
-const prodIdx = (q, h, k, P) => (q>0 && h>0) ? PROD_K*Math.pow((k!==undefined && k!==null ? k : permOfQ(q))*h, PROD_EXP)*pressF(P) : 0;
+// V5.194 : hors Découverte, Darcy linéaire (production proportionnelle à k·h) avec un plafond de débit dû au tubage ; PROD_K_LIN est calibré pour garder la même production moyenne à terre (plafond inclus, 32 cartes)
+const PROD_K_LIN = 12.6, PROD_CAP = 4000;
+const prodIdx = (q, h, k, P) => { if(!(q>0 && h>0)) return 0; const kh = (k!==undefined && k!==null ? k : permOfQ(q))*h;
+  if(typeof G!=='undefined' && G && G.simple) return PROD_K*Math.pow(kh, PROD_EXP)*pressF(P);
+  return Math.min(PROD_K_LIN*kh*pressF(P), PROD_CAP); };
 // Un puits en mer produit beaucoup plus qu'un puits à terre : réservoirs plus épais et plus perméables, puits
 // complétés pour de gros débits (en vrai de 500 à 3 000 bbl/j sur la plateforme continentale, contre quelques dizaines
 // à quelques centaines à terre). Ici ×16 (environ 680 bbl/j médian), pour un coût ×6 et 80 k$ de charges fixes par
@@ -11822,6 +11826,7 @@ document.getElementById('pauseHomeBtn').addEventListener('click', ()=>{
 });
 
 const GLOSSARY_ENTRIES = [
+  {term:'Production d\'un puits', def:TR('Hors Découverte, la production d\'un puits est proportionnelle au produit perméabilité × épaisseur utile (loi de Darcy), multiplié par la chute de pression disponible, puis plafonnée par la capacité du tubage. Un bloc dix fois plus perméable donne donc jusqu\'à dix fois plus, d\'où l\'intérêt de lire la carotte et les diagraphies avant de forer. Simplification : pas d\'endommagement de paroi (skin), pas de déplétion détaillée.','Outside Discovery, a well\'s production is proportional to permeability × net thickness (Darcy\'s law), times the available pressure drawdown, then capped by tubing capacity. A block ten times more permeable gives up to ten times more, which is why reading core and logs before drilling pays. Simplification: no wellbore skin, no detailed depletion.')},
   {term:'RIG', def:TR('Pad de forage à terre ou plateforme en mer, posé sur un bloc qui a déjà un puits productif. Il sert de point de départ à des forages horizontaux (satellites) vers les blocs voisins, jusqu\'à 1 bloc (2 en Senior et Grande exploration, avec plus de production mais plus de coût). Il économise du temps, une part du coût de forage et, en mer, la charge fixe. Chaque satellite garde son risque géologique, et les puits voisins se partagent le réservoir : la production baisse un peu avec chaque voisin.','Drilling pad onshore or offshore platform, installed on a block that already has a producing well. It is the starting point for horizontal wells (satellites) to neighbouring blocks, up to 1 block away (2 in Senior and Grand exploration, with more production but higher cost). It saves time, part of the drilling cost and, offshore, the fixed charge. Each satellite keeps its geological risk, and neighbouring wells share the reservoir: production drops a little with each neighbour.')},
   {term:TR('Piège','Trap'), def:TR('Configuration géométrique qui empêche les hydrocarbures de continuer à migrer et les retient (anticlinal, faille scellante, biseau stratigraphique, flanc de dôme de sel).','Geometric configuration that stops hydrocarbons from migrating further and holds them (anticline, sealing fault, stratigraphic pinch-out, salt dome flank).')},
   {term:TR('Réservoir','Reservoir'), def:TR('Roche poreuse et perméable capable de stocker des hydrocarbures et de les laisser circuler (grès, calcaire fracturé ou karstifié).','Porous and permeable rock able to store hydrocarbons and let them flow (sandstone, fractured or karstified limestone).')},
