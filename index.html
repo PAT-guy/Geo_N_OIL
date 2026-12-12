@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.205</title>
+<title>GeoExplorer V5.206</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -9056,6 +9056,23 @@ function renderStudiesPanel(b){
   el.innerHTML=tipifyDescs(html);
 }
 
+// V5.206 (maquette L1.13) : un blocage dit pourquoi et propose la sortie en un clic, à l'endroit où le joueur clique
+function drillSetEquip(blockId, key){ const sel = document.getElementById('drillEquip'); if(!sel) return; sel.value = key; updateDrillSummary(blockId); }
+function drillExitHtml(b, depth, cost, method, eqKey){
+  const need = Object.entries(EQUIPMENT).filter(([k,e])=>depth<=e.maxDepth).sort((x,y)=>x[1].costM-y[1].costM)[0];
+  const cur = EQUIPMENT[eqKey], out = [];
+  if(depth > cur.maxDepth){
+    out.push(`<div class="blk-msg">${TR(`Profondeur estimée <b>${Math.round(depth)} m</b>. ${cur.label} s'arrête à ${cur.maxDepth} m.`,`Estimated depth <b>${Math.round(depth)} m</b>. ${cur.label} stops at ${cur.maxDepth} m.`)}</div>`);
+    if(need) out.push(`<button type="button" class="blk-exit" onclick="drillSetEquip(${b.id},'${need[0]}')">${need[1].label} · ≤ ${need[1].maxDepth} m</button>`);
+    else out.push(`<div class="blk-msg">${TR('Aucun matériel n\'atteint cette profondeur.','No equipment reaches this depth.')}</div>`);
+  } else if(G.mode!=='sandbox' && G.budget < cost){
+    const miss = cost - G.budget, cheaper = Object.entries(EQUIPMENT).filter(([k,e])=>k!==eqKey && depth<=e.maxDepth && e.costM<cur.costM).sort((x,y)=>y[1].costM-x[1].costM)[0];
+    out.push(`<div class="blk-msg">${TR(`Il manque <b>${formatM(miss)}</b> (budget ${formatM(G.budget)}).`,`You are short by <b>${formatM(miss)}</b> (budget ${formatM(G.budget)}).`)}</div>`);
+    if(cheaper) out.push(`<button type="button" class="blk-exit" onclick="drillSetEquip(${b.id},'${cheaper[0]}')">${cheaper[1].label} : ${formatM(cost*cheaper[1].costM/cur.costM)} (${TR('fiabilité','reliability')} ${Math.round(cheaper[1].reliability*100)} %)</button>`);
+    if(G.financeMode) out.push(`<div class="blk-msg">${TR('Mode Finance : un emprunt est possible dans l\'onglet Finance.','Finance mode: a loan is possible in the Finance tab.')}</div>`);
+  }
+  return out.length ? `<div class="blk-box">${out.join('')}</div>` : '';
+}
 function updateDrillSummary(blockId){
   const b=blocks[blockId];
   if(!b||!b.estimate) return;
@@ -9075,7 +9092,7 @@ function updateDrillSummary(blockId){
   const canAfford=G.budget+fPay>=cost||G.mode==='sandbox';
 
   if(!deepOk){
-    summary.innerHTML=`<span class="ds-bad">${TR(`⚠ Profondeur `,`⚠ Depth `)}${Math.round(depth)}m > max ${eq.maxDepth}${TR(`m pour ce matériel.`,`m for this equipment.`)}</span>`;
+    summary.innerHTML=`<span class="ds-bad">${TR(`Profondeur `,`Depth `)}${Math.round(depth)} m > max ${eq.maxDepth}${TR(` m pour ce matériel.`,` m for this equipment.`)}</span>`+drillExitHtml(b, depth, cost, method, equip);
     if(drillBtn) drillBtn.disabled=true;
     return;
   }
@@ -9134,6 +9151,7 @@ function updateDrillSummary(blockId){
     <div class="${beClass}" style="margin-top:4px;">${beText}${probKnown?'':TR(' (projection à prendre avec prudence : la probabilité de succès n\'est pas encore estimée sur ce bloc)',' (projection to be taken with caution: the probability of success is not yet estimated on this block)')}</div>
   `;
   if(drillBtn) drillBtn.disabled=!canAfford;
+  if(!canAfford) summary.insertAdjacentHTML('beforeend', drillExitHtml(b, depth, cost, method, equip));
 }
 
 function launchDrill(blockId){
@@ -17182,6 +17200,10 @@ details.fold > summary::-webkit-details-marker{ display:none; }
 .dr-3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;font-size:13px;}.dr-3 p{margin:3px 0 0;color:var(--muted);}
 .dr-tbl{width:100%;border-collapse:collapse;margin-top:12px;font-size:12.5px;}.dr-tbl th,.dr-tbl td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);}
 @media (max-width:720px){.dr-cards,.dr-3{grid-template-columns:1fr;}.dr-row{grid-template-columns:56px 28px 1fr;}.dr-c{grid-column:3;}}
+.blk-box{margin-top:8px;display:grid;gap:6px;}
+.blk-msg{font-size:13px;line-height:1.5;}
+.blk-exit{display:block;width:100%;text-align:left;border:1px solid var(--ink);background:var(--panel);color:var(--text);border-radius:8px;padding:9px 12px;font:inherit;font-size:13px;cursor:pointer;}
+.blk-exit:hover{background:var(--ink);color:var(--on-ink);}
 /* V5.203 (maquette L1.2) : options de la partie, groupes, interrupteurs en encre (action), étiquettes, résumé à droite */
 #labOptModal .lo-box{max-width:1260px;width:100%;padding:28px 28px 24px;border-radius:16px;}
 .lo-top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;}
