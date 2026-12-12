@@ -1393,3 +1393,8 @@ Méthode et matériel de forage s'affichent en cartes à choisir (coût, product
 
 ## V5.213
 Carte d'estimation : question « À votre avis, quelle chance de trouver des hydrocarbures ? » et valeur en grand. La bande « Fourchette du jeu » de la maquette n'est pas faite : afficher la fourchette réelle fausserait le score de calibration.
+
+## V5.214 : menu Infos
+
+Une seule fenêtre `#infoHub` à quatre onglets (glossaire, lithologies, diagraphies, fiche enseignant), ouverte par `openInfoHub()` depuis l'accueil (`#openInfosHomeBtn`) et la pause (`#pauseInfosBtn`). Le glossaire reste rendu par `renderGlossary()` : `#glossaryContent` est déplacé dans l'onglet à l'ouverture et rendu à `#pauseGlossaryView` à la fermeture (la vue de pause existe toujours pour les tests). Les lithologies ouvrent `#lithoLib` (z-index supérieur). La page diagraphies est statique (échelles du jeu). La fiche est le fichier `fiche.html` du dépôt, intégré en iframe et ajouté au cache de `sw.js`. Test : `tools/tests/menu_infos.js`. `anglais_reste.js` passe désormais par le hub pour ouvrir les lithologies.
+Limite connue : la fiche n'existe qu'en français.

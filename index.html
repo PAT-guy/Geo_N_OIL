@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.213</title>
+<title>GeoExplorer V5.214</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -980,9 +980,9 @@ html[data-theme="dark"] #menu::before{opacity:.28;filter:brightness(.55);}
 .pause-nav-btn{width:100%;text-align:left;margin-top:8px;font-size:12.5px;padding:12px 14px;}
 /* Les boutons secondaires des menus (pause, accueil, TP) étaient rendus en simples liens soulignés
    par la classe .adv-reset : ils deviennent de vrais boutons, lisibles et assez grands pour le doigt. */
-.pause-nav-btn,#continueSavedBtn,#openTutorialBtn,#openLithoHomeBtn,#tpAddTargetBtn,#dailyBtn,#menuCustomBtn,#menuSimpleBtn,#quickMiniBtn{display:flex;align-items:center;gap:8px;width:100%;text-align:left;margin:8px 0 0;padding:13px 14px;font-size:14px;color:var(--text);text-decoration:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;cursor:pointer;font-family:var(--sans);}
-.pause-nav-btn:hover,#continueSavedBtn:hover,#openTutorialBtn:hover,#openLithoHomeBtn:hover,#tpAddTargetBtn:hover:not(:disabled),#dailyBtn:hover,#menuCustomBtn:hover,#menuSimpleBtn:hover,#quickMiniBtn:hover{border-color:var(--ink);}
-#continueSavedBtn,#openTutorialBtn,#openLithoHomeBtn,#dailyBtn,#menuCustomBtn,#menuSimpleBtn,#quickMiniBtn{justify-content:center;text-align:center;}
+.pause-nav-btn,#continueSavedBtn,#openTutorialBtn,#openInfosHomeBtn,#tpAddTargetBtn,#dailyBtn,#menuCustomBtn,#menuSimpleBtn,#quickMiniBtn{display:flex;align-items:center;gap:8px;width:100%;text-align:left;margin:8px 0 0;padding:13px 14px;font-size:14px;color:var(--text);text-decoration:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;cursor:pointer;font-family:var(--sans);}
+.pause-nav-btn:hover,#continueSavedBtn:hover,#openTutorialBtn:hover,#openInfosHomeBtn:hover,#tpAddTargetBtn:hover:not(:disabled),#dailyBtn:hover,#menuCustomBtn:hover,#menuSimpleBtn:hover,#quickMiniBtn:hover{border-color:var(--ink);}
+#continueSavedBtn,#openTutorialBtn,#openInfosHomeBtn,#dailyBtn,#menuCustomBtn,#menuSimpleBtn,#quickMiniBtn{justify-content:center;text-align:center;}
 #menuBackRow{padding:6px 0 4px;}
 #menuBackRow #menuSimpleBtn{margin:0;}
 #quickMiniBtn,#menuCustomBtn{margin-top:14px;}
@@ -1605,7 +1605,7 @@ div[style*="line-height:1.75"]:not([style*="text-align"]):not([style*="display:f
     <div class="home-tools home-more">
     <button class="adv-reset" id="menuImportBtn" onclick="importGamePick()" style="width:100%;text-align:center;margin-bottom:8px;"><span class="i18n" data-fr="Importer une partie (fichier)" data-en="Import a game (file)">Importer une partie (fichier)</span></button>
     <button class="adv-reset" id="menuFeedbackBtn" onclick="fbOpen()" style="width:100%;text-align:center;margin-bottom:8px;"><span class="i18n" data-fr="Faire un retour sur le jeu" data-en="Send feedback about the game">Faire un retour sur le jeu</span></button>
-    <button class="adv-reset" id="openLithoHomeBtn" style="width:100%;text-align:center;margin-bottom:8px;"><span class="i18n" data-fr="Bibliothèque des lithologies" data-en="Lithology library">Bibliothèque des lithologies</span></button>
+    <button class="adv-reset" id="openInfosHomeBtn" style="width:100%;text-align:center;margin-bottom:8px;"><span class="i18n" data-fr="Infos : glossaire, lithologies, diagraphies, fiche" data-en="Info: glossary, lithologies, well logs, teacher sheet">Infos : glossaire, lithologies, diagraphies, fiche</span></button>
     <button class="adv-reset" id="openTutorialBtn" style="width:100%;text-align:center;margin-bottom:8px;"><span class="i18n" data-fr="Tutoriel (2 min)" data-en="Tutorial (2 min)">Tutoriel (2 min)</span></button>
     </div>
     <div class="start-bar"><div class="start-sum" id="startSum"></div><button class="start-btn" id="startBtn">▶ <span class="i18n" data-fr="DÉMARRER" data-en="START">DÉMARRER</span></button></div>
@@ -1794,8 +1794,7 @@ div[style*="line-height:1.75"]:not([style*="text-align"]):not([style*="display:f
       <button class="adv-reset pause-nav-btn" id="pauseImportBtn" onclick="importGamePick()">⬆ <span class="i18n" data-fr="Importer une partie (fichier)" data-en="Import a game (file)">Importer une partie (fichier)</span></button>
       <button class="adv-reset pause-nav-btn" id="pauseSaveBtn">💾 <span class="i18n" data-fr="Sauvegarder la partie" data-en="Save game">Sauvegarder la partie</span></button>
       <button class="adv-reset pause-nav-btn" data-pause-view="settings">⚙ Paramètres de confort</button>
-      <button class="adv-reset pause-nav-btn" data-pause-view="glossary">📖 Glossaire</button>
-      <button class="adv-reset pause-nav-btn" id="pauseLithoBtn">📚 Bibliothèque des lithologies <span style="font-size:12.5px;color:var(--muted);margin-left:auto;">antisèche : logs, réservoirs</span></button>
+      <button class="adv-reset pause-nav-btn" id="pauseInfosBtn">📖 <span class="i18n" data-fr="Infos" data-en="Info">Infos</span> <span style="font-size:12.5px;color:var(--muted);margin-left:auto;"><span class="i18n" data-fr="glossaire, lithologies, diagraphies, fiche" data-en="glossary, lithologies, well logs, teacher sheet">glossaire, lithologies, diagraphies, fiche</span></span></button>
       <button class="adv-reset pause-nav-btn" id="pauseTutorialBtn">🎓 Revoir le tutoriel</button>
       <button class="adv-reset pause-nav-btn danger" id="pauseHomeBtn">🏠 Retour à l'accueil</button>
     </div>
@@ -17027,6 +17026,23 @@ details.fold > summary::-webkit-details-marker{ display:none; }
 
 
 <style>
+#infoHub{position:fixed;inset:0;z-index:1240;background:var(--bg);display:none;flex-direction:column;}
+#infoHub.open{display:flex;}
+.ih-tabs{display:flex;gap:6px;flex-wrap:wrap;padding:10px 14px 0;flex-shrink:0;max-width:980px;width:100%;margin:0 auto;box-sizing:border-box;}
+.ih-tabs button{padding:8px 14px;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:999px;font-size:13px;cursor:pointer;font-family:var(--sans);}
+.ih-tabs button[aria-selected="true"]{background:var(--ink);color:var(--on-ink);border-color:var(--ink);}
+.ih-body{flex:1;min-height:0;overflow-y:auto;padding:12px 14px 40px;max-width:980px;width:100%;margin:0 auto;box-sizing:border-box;}
+.ih-body.ih-fill{padding-bottom:0;overflow:hidden;display:flex;flex-direction:column;}
+.ih-body iframe{flex:1;width:100%;min-height:0;border:1px solid var(--line);border-radius:10px;background:var(--panel);}
+.ih-note{font-size:12.5px;color:var(--muted);line-height:1.6;margin:0 0 10px;}
+.ih-open{display:inline-block;margin:0 0 10px;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--text);font-size:13px;text-decoration:none;}
+.ih-open:hover{border-color:var(--ink);}
+.ih-tbl{width:100%;border-collapse:collapse;font-size:12.5px;line-height:1.5;margin:0 0 14px;}
+.ih-tbl th,.ih-tbl td{border-bottom:1px solid var(--line);padding:8px 8px;text-align:left;vertical-align:top;}
+.ih-tbl th{font-family:var(--serif);font-weight:600;}
+.ih-tbl td.m{font-family:var(--mono);white-space:nowrap;}
+.ih-h{font-family:var(--serif);font-size:16px;margin:16px 0 6px;}
+@media (max-width:560px){.ih-tbl td.m{white-space:normal;}}
 #lithoLib{position:fixed;inset:0;z-index:1250;background:var(--bg);display:none;flex-direction:column;}
 #lithoLib.open{display:flex;}
 .ll-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--panel);flex-shrink:0;}
@@ -17053,6 +17069,11 @@ details.fold > summary::-webkit-details-marker{ display:none; }
 .ll-ex{font-size:12.5px;color:var(--muted);margin-top:8px;line-height:1.5;}
 .ll-none{padding:30px 0;color:var(--muted);text-align:center;}
 </style>
+<div id="infoHub" role="dialog" aria-modal="true" aria-label="Infos">
+  <div class="ll-head"><span class="ll-title" id="ihTitle">Infos</span><button class="btn" id="ihClose">✕ Fermer</button></div>
+  <div class="ih-tabs" role="tablist" id="ihTabs"></div>
+  <div class="ih-body" id="ihBody"></div>
+</div>
 <div id="lithoLib" role="dialog" aria-modal="true" aria-label="Bibliothèque des lithologies">
   <div class="ll-head"><span class="ll-title">📚 Bibliothèque des lithologies</span><button class="btn" id="llClose">✕ Fermer</button></div>
   <div class="ll-tools">
@@ -17216,9 +17237,59 @@ details.fold > summary::-webkit-details-marker{ display:none; }
   document.getElementById('llSearch').addEventListener('input', render);
   document.getElementById('llClose').addEventListener('click', ()=>document.getElementById('lithoLib').classList.remove('open'));
   document.addEventListener('keydown', e=>{ if(e.key==='Escape') document.getElementById('lithoLib').classList.remove('open'); });
-  document.getElementById('pauseLithoBtn')?.addEventListener('click', ()=>window.openLithoLib());
-  document.getElementById('openLithoHomeBtn')?.addEventListener('click', ()=>window.openLithoLib());
   window.__lithoLib = { ENTRIES, harvest };
+})();
+
+// Menu Infos : glossaire, lithologies, diagraphies, fiche enseignant, dans une seule fenêtre à onglets.
+(function(){
+  const hub = document.getElementById('infoHub'), body = document.getElementById('ihBody'), tabs = document.getElementById('ihTabs');
+  let cur = 'glossary';
+  const TABS = ()=>[['glossary',TR('Glossaire','Glossary')],['litho',TR('Lithologies','Lithologies')],['logs',TR('Diagraphies','Well logs')],['sheet',TR('Fiche enseignant','Teacher sheet')]];
+  function giveBackGlossary(){ const g = document.getElementById('glossaryContent'), v = document.getElementById('pauseGlossaryView'); if(g && v && g.parentNode!==v) v.appendChild(g); }
+  function logsHtml(){
+    const row = (a,b,c,d)=>`<tr><th scope="row">${a}</th><td class="m">${b}</td><td>${c}</td><td>${d}</td></tr>`;
+    return `<p class="ih-note">${TR('Ce que montre chaque courbe du log de puits, avec les échelles utilisées dans le jeu. Un log se lit toujours de façon croisée : une courbe seule ne tranche presque jamais.','What each well-log curve shows, with the scales used in the game. A log is always read across curves: a single curve rarely settles anything.')}</p>
+    <table class="ih-tbl"><thead><tr><th>${TR('Courbe','Curve')}</th><th>${TR('Échelle du jeu','Game scale')}</th><th>${TR('Ce qu\'elle mesure','What it measures')}</th><th>${TR('Comment la lire','How to read it')}</th></tr></thead><tbody>
+    ${row('GR (gamma ray)','0 à 150 API',TR('La radioactivité naturelle de la roche (potassium, uranium, thorium).','Natural radioactivity of the rock (potassium, uranium, thorium).'),TR('Bas : roche propre (grès, calcaire, sel). Haut : argile, ou roche-mère très riche en matière organique.','Low: clean rock (sandstone, limestone, salt). High: shale, or organic-rich source rock.'))}
+    ${row('Caliper',TR('6 à 16 pouces','6 to 16 in'),TR('Le diamètre réel du trou foré.','The actual diameter of the drilled hole.'),TR('À lire d\'abord. Trou plus grand que l\'outil : éboulement, densité, neutron et sonique faussés. Plus petit : gâteau de boue devant une roche perméable.','Read it first. Hole wider than the tool: washout, density, neutron and sonic are biased. Narrower: mud cake in front of a permeable rock.'))}
+    ${row(TR('Résistivité','Resistivity'),'0,2 à 2000 Ω·m',TR('La difficulté qu\'a le courant à traverser la roche et ses fluides.','How hard it is for current to cross the rock and its fluids.'),TR('Basse dans une roche poreuse : eau salée. Haute dans une roche poreuse : hydrocarbures. Très haute sans porosité : sel ou anhydrite.','Low in a porous rock: salt water. High in a porous rock: hydrocarbons. Very high with no porosity: salt or anhydrite.'))}
+    ${row('RHOB',TR('1,95 à 2,95 g/cc','1.95 to 2.95 g/cc'),TR('La densité globale de la roche, fluides compris.','Bulk density of the rock, fluids included.'),TR('Sel 2,03 ; grès pur 2,65 ; calcaire 2,71 ; dolomie 2,87 ; anhydrite 2,98 ; charbon 1,4. La porosité fait baisser la valeur.','Salt 2.03; clean sandstone 2.65; limestone 2.71; dolomite 2.87; anhydrite 2.98; coal 1.4. Porosity lowers the value.'))}
+    ${row('NPHI',TR('45 à -15 %','45 to -15 %'),TR('La porosité apparente vue par l\'indice d\'hydrogène (eau, huile, gaz).','Apparent porosity seen through the hydrogen index (water, oil, gas).'),TR('Tracé en sens inverse de RHOB. Le croisement des deux (zone jaune) dans une roche poreuse signale du gaz.','Plotted opposite to RHOB. Their crossover (yellow zone) in a porous rock flags gas.'))}
+    ${row(TR('Sonique (DT)','Sonic (DT)'),TR('140 à 40 µs/ft','140 to 40 µs/ft'),TR('Le temps que met une onde sonore à traverser un pied de roche.','Time a sound wave takes to cross one foot of rock.'),TR('Lent (plus de 100) : roche très poreuse, meuble, charbon. Rapide (moins de 50) : dolomie, calcaire compact, anhydrite, socle.','Slow (over 100): very porous, loose rock, coal. Fast (under 50): dolomite, tight limestone, anhydrite, basement.'))}
+    ${row('PEF',TR('en b/e','in b/e'),TR('L\'absorption photoélectrique, qui dépend du minéral dominant.','Photoelectric absorption, which depends on the dominant mineral.'),TR('Grès 1,8 ; dolomie 3,1 ; argile 3,4 ; sel 4,7 ; anhydrite 5,05 ; calcaire 5,1. Elle sépare des roches que la densité confond.','Sandstone 1.8; dolomite 3.1; shale 3.4; salt 4.7; anhydrite 5.05; limestone 5.1. It separates rocks that density confuses.'))}
+    </tbody></table>
+    <div class="ih-h">${TR('Trois réflexes','Three habits')}</div>
+    <p class="ih-note">${TR('Regarder le caliper avant tout, puis décider si la roche est propre ou argileuse avec le GR, puis seulement chercher les fluides avec la résistivité et le croisement densité-neutron. Une résistivité haute sur une roche non poreuse ne prouve rien.','Check the caliper before anything else, then decide whether the rock is clean or shaly with the GR, and only then look for fluids with resistivity and the density-neutron crossover. High resistivity on a non-porous rock proves nothing.')}</p>
+    <div class="ih-h">${TR('S\'entraîner','Practise')}</div>
+    <p class="ih-note">${TR('Deux mini-jeux du menu d\'accueil travaillent ce sujet : « Lire un log » et « Atelier diagraphies ».','Two mini-games on the home menu cover this: “Read a log” and “Well-log workshop”.')}</p>`;
+  }
+  function show(id){
+    cur = id; giveBackGlossary(); body.classList.remove('ih-fill'); body.innerHTML = '';
+    tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected', String(b.dataset.t===id)));
+    if(id==='glossary'){ body.appendChild(document.getElementById('glossaryContent')); renderGlossary(); }
+    else if(id==='litho'){
+      body.innerHTML = `<p class="ih-note">${TR('La bibliothèque rassemble une fiche par roche et par formation, avec les valeurs de log attendues et les règles de lecture.','The library has one card per rock and formation, with the expected log values and reading rules.')}</p><button type="button" class="start-btn" id="ihLithoBtn" style="width:auto;padding:12px 22px;">${TR('Ouvrir la bibliothèque des lithologies','Open the lithology library')}</button>`;
+      document.getElementById('ihLithoBtn').addEventListener('click', ()=>window.openLithoLib());
+    }
+    else if(id==='logs') body.innerHTML = logsHtml();
+    else if(id==='sheet'){
+      body.classList.add('ih-fill');
+      body.innerHTML = `<p class="ih-note">${TR('Document pour l\'enseignant : objectif du jeu, niveaux, séances en classe, puis le détail de chaque calcul.','Document for teachers: aim of the game, levels, classroom sessions, then every calculation in detail.')} <a class="ih-open" href="fiche.html" target="_blank" rel="noopener" style="margin:0 0 0 6px;">${TR('Ouvrir dans un onglet','Open in a tab')}</a></p><iframe src="fiche.html" title="${TR('Fiche enseignant','Teacher sheet')}" loading="lazy"></iframe>`;
+    }
+    body.scrollTop = 0;
+  }
+  window.openInfoHub = function(id){
+    document.getElementById('ihTitle').textContent = TR('Infos','Info');
+    document.getElementById('ihClose').textContent = TR('✕ Fermer','✕ Close');
+    tabs.innerHTML = TABS().map(([k,l])=>`<button type="button" role="tab" data-t="${k}" aria-selected="false">${l}</button>`).join('');
+    tabs.querySelectorAll('button').forEach(b=>b.addEventListener('click', ()=>show(b.dataset.t)));
+    hub.classList.add('open'); show(id||cur);
+  };
+  window.closeInfoHub = function(){ giveBackGlossary(); hub.classList.remove('open'); body.innerHTML = ''; };
+  document.getElementById('ihClose').addEventListener('click', window.closeInfoHub);
+  document.addEventListener('keydown', e=>{ if(e.key==='Escape' && hub.classList.contains('open') && !document.getElementById('lithoLib').classList.contains('open')) window.closeInfoHub(); });
+  document.getElementById('pauseInfosBtn')?.addEventListener('click', ()=>window.openInfoHub());
+  document.getElementById('openInfosHomeBtn')?.addEventListener('click', ()=>window.openInfoHub());
 })();
 </script>
 
