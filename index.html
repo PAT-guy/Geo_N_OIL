@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.218</title>
+<title>GeoExplorer V5.219</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -565,7 +565,9 @@ body.mobile-layout #mapPanel.has-sheet #mapWrap{padding-bottom:150px;}
 .kcard{background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:10px 12px; display:flex; flex-direction:column; gap:5px;}
 .kcard .k-top{display:flex; justify-content:space-between; align-items:center; gap:6px;}
 .kcard .k-name{font-weight:600; font-size:13.5px;}
-.kcard .k-txt{font-size:12.5px; color:var(--muted); line-height:1.4;}
+.kcard .k-txt{font-size:12.5px; color:var(--muted); line-height:1.4; text-align:justify; hyphens:auto; -webkit-hyphens:auto; overflow-wrap:break-word;}
+.k-legend{font-size:12.5px; color:var(--muted); line-height:1.5; margin-top:8px;}
+.k-legend b{color:var(--text); font-weight:600;}
 .kst{font-size:12.5px; font-weight:600; padding:2px 8px; border-radius:999px; white-space:nowrap;}
 .kst.conf{background:var(--c-well); color:var(--green);}
 .kst.ind{background:var(--c-p1); color:var(--text);}
@@ -8384,7 +8386,7 @@ function renderGeoPanel(b){
 
   // Système pétrolier : ce que vous savez
   html += `<div class="ps-section">${isRes() ? TR(`Système ${resKind()==='h2'?'hydrogène':'hélium'} · ce que vous savez`,`${resKind()==='h2'?'Hydrogen':'Helium'} system · what you know`) : TR(`Système pétrolier · ce que vous savez`,`Petroleum system · what you know`)}</div><div class="kgrid">` +
-    blockKnowledge(b).map(k=>`<div class="kcard"><div class="k-top"><span class="k-name">${k.n}</span><span class="kst ${k.st}">${{conf:TR('Confirmé','Confirmed'),ind:TR('Indice','Index'),inc:'Inconnu'}[k.st]}</span></div><div class="k-txt">${k.t}</div></div>`).join('') + `</div>`;
+    blockKnowledge(b).map(k=>`<div class="kcard"><div class="k-top"><span class="k-name">${k.n}</span><span class="kst ${k.st}">${{conf:TR('Confirmé','Confirmed'),ind:TR('Indice','Clue'),inc:TR('Inconnu','Unknown')}[k.st]}</span></div><div class="k-txt">${k.t}</div></div>`).join('') + `</div><div class="k-legend"><b>${TR('Confirmé','Confirmed')}</b> : ${TR('mesuré par un forage. ','measured by drilling. ')}<b>${TR('Indice','Clue')}</b> : ${TR('estimé par vos études, avec une marge d\'erreur. ','estimated from your studies, with a margin of error. ')}<b>${TR('Inconnu','Unknown')}</b> : ${TR('aucune étude ne le renseigne encore.','no study covers it yet.')}</div>`;
 
   html += faultSealHtml(b) + faultRoleHtml(b);
 
