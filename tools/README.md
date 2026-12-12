@@ -1406,3 +1406,7 @@ Limite connue : la fiche n'existe qu'en français.
 ## V5.216 : menu burger de l'accueil
 
 Le bloc d'outils du bas de l'accueil (qui n'apparaissait qu'après « Plus ») est remplacé par un bouton ☰ fixe en haut à droite (`#homeBurgerBtn`) qui ouvre `#homeBurgerPanel` : Infos et glossaire, Tutoriel, Importer une partie, Faire un retour. Les ids des boutons sont inchangés ; ils ne sont visibles qu'après ouverture du burger, d'où les `click('#homeBurgerBtn')` ajoutés dans `accueil_v209`, `export_import`, `quiz_tuto`, `retours`. Le menu pause en partie est inchangé.
+
+## V5.217 : derrick sur la ligne de forage de l'accueil, « Reprendre » déplacé
+
+La ligne pointillée de l'accueil (`#menu.simple::after`, ordinateur seulement) part désormais 38 px plus bas et un derrick SVG (`#menuDerrick`, couleur rouille, mêmes variables `--dx`/`--dt` que la ligne) occupe cet espace : il se lit comme le trou de forage qui descend vers le mode choisi. `#menuDerrick` est un élément SVG : `hidden` se pose avec `setAttribute`, pas avec la propriété (qui n'existe pas sur SVG). Le bloc `.home-resume` (boutons « Reprendre ») quitte le haut de l'écran, que la ligne traversait, pour se placer juste au-dessus de la barre DÉMARRER.

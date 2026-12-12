@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.216</title>
+<title>GeoExplorer V5.217</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -760,7 +760,7 @@ html.phone-mode .study-btn-compact{padding:8px 10px !important; min-height:36px 
 #firstVisit > div{display:flex;gap:8px;}
 #firstVisit .adv-reset{text-decoration:none !important;margin:0 !important;padding:10px 12px !important;border:1px solid var(--line-strong);border-radius:10px;background:var(--panel2);color:var(--text);font-size:13px;}
 #firstVisit #firstVisitGo{background:var(--ink);border-color:var(--ink);color:var(--on-ink);font-weight:600;}
-.home-resume{display:flex;flex-direction:column;gap:0;margin-bottom:14px;}
+.home-resume{display:flex;flex-direction:column;gap:0;margin:16px 0 14px;}
 .home-resume #continueSavedBtn,.home-resume #continueManualBtn{margin:0 0 6px;border-color:var(--ink);font-weight:600;}
 .home-tools{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:16px;}
 .home-tools .adv-reset{margin:0 !important;width:100% !important;padding:11px 10px !important;font-size:13px !important;text-decoration:none !important;}
@@ -858,6 +858,8 @@ html[data-theme="dark"] #menu::before{opacity:.28;filter:brightness(.55);}
 #menu.simple .start-bar .start-sum{flex:1;min-width:0;margin:0;text-align:left;}
 #menu.simple .start-bar #startBtn{width:auto;min-width:200px;margin-top:0;padding:14px 28px;}
 @media (max-width:560px){#menu.simple .start-bar{flex-direction:column;align-items:stretch;gap:10px;}#menu.simple .start-bar #startBtn{width:100%;}}
+.menu-derrick{display:none;}
+@media (min-width:721px){#menu.simple .menu-derrick{display:block;position:absolute;left:var(--dx,50%);top:calc(var(--dt,0px) - 38px);margin-left:-15px;z-index:2;pointer-events:none;color:var(--amber);}#menu.simple .menu-derrick[hidden]{display:none;}}
 #menu.simple::after{content:"";position:absolute;left:var(--dx,50%);top:var(--dt,0);height:var(--dh,0);width:12px;margin-left:-6px;z-index:2;pointer-events:none;background-image:radial-gradient(circle at 50% calc(100% - 5px),var(--amber) 5px,transparent 5.5px),repeating-linear-gradient(to bottom,var(--amber) 0 7px,transparent 7px 12px);background-size:100% 100%,2px 100%;background-position:0 0,50% 0;background-repeat:no-repeat;transition:height .25s ease-out;}
 @media (prefers-reduced-motion:reduce){#menu.simple::after{transition:none;}}
 @media (min-width:721px){
@@ -1327,14 +1329,11 @@ div[style*="line-height:1.75"]:not([style*="text-align"]):not([style*="display:f
 
 <div id="menu">
   <button type="button" class="hb-btn" id="homeBurgerBtn" aria-label="Menu" aria-expanded="false" aria-haspopup="true"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></button>
+  <svg class="menu-derrick" id="menuDerrick" width="30" height="38" viewBox="0 0 30 38" aria-hidden="true" hidden><path d="M8 36L13 7h4l5 29M10.2 25h9.6M11.6 16.5h6.8M8 36l11.6-11M22 36L10.2 25M10.2 25l9.4-8.5M19.8 25l-9.4-8.5M13 7l6.4 9.5M17 7l-6.4 9.5M11 7h8M12.2 4.2h5.6v2.8h-5.6zM15 4.2V1.5M4 36.5h22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
   <svg class="logo-mark menu-logo" width="96" height="96" role="img" aria-label="GeoExplorer"><use href="#logo-mark"/></svg>
   <div class="menu-title">GeoExplorer</div>
   <div class="menu-sub"><span class="i18n" data-fr="LIRE LE SOUS-SOL AVANT DE FORER" data-en="READ THE GROUND BEFORE YOU DRILL">LIRE LE SOUS-SOL AVANT DE FORER</span></div>
   <div class="menu-card">
-    <div class="home-resume">
-    <button class="adv-reset" id="continueSavedBtn" style="width:100%;text-align:center;margin-bottom:8px;display:none;"><span class="i18n" data-fr="Reprendre la partie sauvegardée" data-en="Resume saved game">Reprendre la partie sauvegardée</span></button>
-    <button class="adv-reset" id="continueManualBtn" style="width:100%;text-align:center;margin-bottom:8px;display:none;"><span class="i18n" data-fr="Charger ma sauvegarde manuelle" data-en="Load my manual save">Charger ma sauvegarde manuelle</span></button>
-    </div>
     <div class="menu-tabs">
       <button class="menu-tab active" data-tab="mode"><span class="i18n" data-fr="Mode" data-en="Mode">Mode</span></button>
       <button class="menu-tab" data-tab="world"><span class="i18n" data-fr="Monde" data-en="World">Monde</span></button>
@@ -1616,6 +1615,10 @@ div[style*="line-height:1.75"]:not([style*="text-align"]):not([style*="display:f
       <button type="button" class="hb-item" id="openTutorialBtn"><svg class="ico" aria-hidden="true"><use href="#i-tuto"/></svg><span class="i18n" data-fr="Tutoriel (2 min)" data-en="Tutorial (2 min)">Tutoriel (2 min)</span></button>
       <button type="button" class="hb-item" id="menuImportBtn" onclick="importGamePick()"><svg class="ico" aria-hidden="true"><use href="#i-import"/></svg><span class="i18n" data-fr="Importer une partie (fichier)" data-en="Import a game (file)">Importer une partie (fichier)</span></button>
       <button type="button" class="hb-item" id="menuFeedbackBtn" onclick="fbOpen()"><svg class="ico" aria-hidden="true"><use href="#i-feedback"/></svg><span class="i18n" data-fr="Faire un retour sur le jeu" data-en="Send feedback about the game">Faire un retour sur le jeu</span></button>
+    </div>
+    <div class="home-resume">
+    <button class="adv-reset" id="continueSavedBtn" style="width:100%;text-align:center;margin-bottom:8px;display:none;"><span class="i18n" data-fr="Reprendre la partie sauvegardée" data-en="Resume saved game">Reprendre la partie sauvegardée</span></button>
+    <button class="adv-reset" id="continueManualBtn" style="width:100%;text-align:center;margin-bottom:8px;display:none;"><span class="i18n" data-fr="Charger ma sauvegarde manuelle" data-en="Load my manual save">Charger ma sauvegarde manuelle</span></button>
     </div>
     <div class="start-bar"><div class="start-sum" id="startSum"></div><button class="start-btn" id="startBtn">▶ <span class="i18n" data-fr="DÉMARRER" data-en="START">DÉMARRER</span></button></div>
   </div>
@@ -12515,10 +12518,11 @@ function homeDrillUpdate(){
     const menu = document.getElementById('menu'); if(!menu || !menu.classList.contains('simple') || menu.classList.contains('hidden')) return;
     const sub = menu.querySelector('.menu-sub'), logo = menu.querySelector('.menu-logo');
     let band = document.querySelector('#quickModes .q-mode.sel'); if(!band || !band.getClientRects().length) band = document.querySelector('#quickModes .q-mode[data-mode="decouverte"]');
-    if(!sub || !logo || !band || band.dataset.mode==='tp'){ menu.style.setProperty('--dh','0px'); return; }
+    const der = document.getElementById('menuDerrick');
+    if(!sub || !logo || !band || band.dataset.mode==='tp'){ menu.style.setProperty('--dh','0px'); if(der) der.setAttribute('hidden',''); return; }
     const mr = menu.getBoundingClientRect(), sr = sub.getBoundingClientRect(), lr = logo.getBoundingClientRect(), br = band.getBoundingClientRect();
-    const y0 = sr.bottom - mr.top + menu.scrollTop + 6, y1 = br.top - mr.top + menu.scrollTop;
-    menu.style.setProperty('--dx', (lr.left + lr.width/2 - mr.left)+'px'); menu.style.setProperty('--dt', y0+'px'); menu.style.setProperty('--dh', Math.max(0, y1 - y0)+'px');
+    const y0 = sr.bottom - mr.top + menu.scrollTop + 6 + 38, y1 = br.top - mr.top + menu.scrollTop;
+    menu.style.setProperty('--dx', (lr.left + lr.width/2 - mr.left)+'px'); menu.style.setProperty('--dt', y0+'px'); menu.style.setProperty('--dh', Math.max(0, y1 - y0)+'px'); if(der) der.removeAttribute('hidden');
   } catch(e){}
 }
 window.addEventListener('resize', homeDrillUpdate);
