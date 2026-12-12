@@ -1424,3 +1424,7 @@ Texte des cartes `.kcard` justifié (césure automatique, la page est en `lang="
 ## V5.220 : couleur UV de la lame mince selon le vrai °API
 
 `lmParams` lisait le °API dans `fluidCfg`, qui ne renvoie que `pf` et `gasPerBbl` : le °API valait donc toujours 35 et la fluorescence était toujours jaune-vert, quelle que soit l'huile. Elle lit maintenant `b.well.fp` (ou `fluidParams` si l'option « fluides avancés » est active). Sans cette option, le jeu ne modélise pas le °API et la lame reste à 35 °API. Test de mesure : `tools/tests/lame_uv_fluorescence.js` (réservoirs fabriqués de l'aquifère au très riche, gaz, couleurs selon le °API, puis vrais blocs forés et carottés).
+
+## V5.221 : halo de fluorescence sur la lame UV
+
+La part de la lame qui fluoresce vaut porosité × saturation en huile (22 % × 70 % donne 15 %) : c'est exact pour une lame mince, mais une photo UV réelle paraît plus lumineuse (films d'huile sur les grains, lumière diffusée). `lmDrawOut` reçoit un paramètre `bloom` : en mode UV avec de l'huile, une copie floue de l'image (réduction puis agrandissement lissé, sans `ctx.filter`, donc aussi sur Safari) est ajoutée en mode `lighter` à 45 %. Effet mesuré modeste (+1 point de surface lumineuse) ; il se voit surtout comme un adoucissement autour des pores.

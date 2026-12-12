@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.220</title>
+<title>GeoExplorer V5.221</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -4903,13 +4903,16 @@ function lmPaint(cv, L, P, mode, anim){
     px[q*4]=clamp(c[0],0,255); px[q*4+1]=clamp(c[1],0,255); px[q*4+2]=clamp(c[2],0,255); px[q*4+3]=255; }
   ctx0.putImageData(img, 0, 0);
   if(lmPaint._cap) lmPaint._cap = img;   // V5.76 : lecture de l'image de base par le chemin rapide des animations
-  lmDrawOut(cv, off, L, P);
+  lmDrawOut(cv, off, L, P, mode==='uv' && P.hc>0 && !P.gas);
 }
 // V5.76 : sortie de la lame (deux fois la définition, lissée, barre d'échelle), commune à l'image complète et aux images d'animation.
-function lmDrawOut(cv, off, L, P){
+function lmDrawOut(cv, off, L, P, bloom){
   const N = L.N;
   // sortie à deux fois la définition, lissée : les bords des pores et des grains n'ont plus l'escalier des pixels (le calcul reste à N × N)
   const S2 = 2, ctx = cv.getContext('2d'); cv.width = N*S2; cv.height = N*S2; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(off, 0, 0, N*S2, N*S2);
+  // V5.221 : halo de fluorescence. L'huile des pores éclaire aussi les grains voisins (films d'huile, lumière diffusée) : on ajoute une copie floue de l'image par-dessus (réduction puis agrandissement lissé, valable sans ctx.filter donc sur Safari aussi).
+  if(bloom){ const k = 6, sm = document.createElement('canvas'); sm.width = sm.height = Math.round(N/k); const c2 = sm.getContext('2d'); c2.imageSmoothingEnabled = true; c2.imageSmoothingQuality = 'high'; c2.drawImage(off, 0, 0, sm.width, sm.height);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.45; ctx.drawImage(sm, 0, 0, N*S2, N*S2); ctx.restore(); }
   // barre d'échelle
   const W = L.stats.viewMm, nice = [0.1,0.2,0.5,1,2,5].filter(v=>v<=W*0.35).pop() || 0.1, bw = nice/W*N*S2; ctx.fillStyle='rgba(255,255,255,.92)'; ctx.fillRect(8*S2, (N-14)*S2, bw, 4*S2); ctx.font=(9*S2)+'px sans-serif'; ctx.fillStyle='rgba(255,255,255,.95)'; ctx.fillText(nice+' mm', 8*S2, (N-17)*S2);
 }
