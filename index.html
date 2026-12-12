@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.210</title>
+<title>GeoExplorer V5.211</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -1965,12 +1965,12 @@ div[style*="line-height:1.75"]:not([style*="text-align"]):not([style*="display:f
       </div>
       <aside id="mapLegend" aria-label="Légende de la carte">
         <h3>Légende</h3>
-        <div class="lg-t">Relief structural · gravimétrie</div>
+        <div class="lg-t" data-lg="relief">Relief structural · gravimétrie</div>
         <div class="lg-row"><span class="lg-sw" style="background:var(--c-r0)"></span><span class="lg-sw" style="background:var(--c-r1)"></span><span class="lg-sw" style="background:var(--c-r2)"></span></div>
         <div class="lg-row"><span class="lg-sw" style="background:var(--c-s0)"></span><span class="lg-sw" style="background:var(--c-s1)"></span><span class="lg-sw" style="background:var(--c-s2)"></span></div>
         <div class="lg-ends"><span>bas</span><span>haut</span></div>
         <p>Terre en ocre, mer en bleu. Un haut structural piège plus souvent les hydrocarbures.</p>
-        <div class="lg-t">Probabilité estimée · sismique 3D</div>
+        <div class="lg-t" data-lg="prob">Probabilité estimée · sismique 3D</div>
         <div class="lg-row"><span class="lg-sw" style="background:var(--c-p1)"></span><span class="lg-sw" style="background:var(--c-p2)"></span><span class="lg-sw" style="background:var(--c-p3)"></span></div>
         <div class="lg-ends"><span>&lt; 25</span><span>25–45</span><span>&gt; 45</span></div>
         <p>Le chiffre dans la case est l'estimation, en %. Il n'apparaît qu'après une sismique 3D.</p>
@@ -1980,10 +1980,13 @@ div[style*="line-height:1.75"]:not([style*="text-align"]):not([style*="display:f
         <div class="lg-t">Marqueurs</div>
         <div class="lg-mk"><span class="lg-box" style="background-image:repeating-linear-gradient(135deg,var(--c-land-a) 0 4px,var(--c-land-b) 4px 8px)"></span>Non exploré</div>
         <div class="lg-mk"><span class="lg-box" style="background:var(--c-r1);box-shadow:0 0 0 2px var(--panel2),0 0 0 4px var(--ink)"></span>Bloc sélectionné</div>
-        <div class="lg-mk"><span class="lg-box" style="border-radius:50%;background:var(--ink);color:var(--on-ink);font-weight:600">A</span>Extrémités de la coupe</div>
-        <div class="lg-mk"><span class="lg-box" style="border:0;background:linear-gradient(90deg,transparent 40%,#c4281c 40% 60%,transparent 60%)"></span>Faille probable (trait plein) ou possible (pointillé)</div>
-        <div class="lg-mk"><span class="lg-box" style="background:var(--c-dry);color:var(--red)"><svg class="ico"><use href="#i-x"/></svg></span>Puits sec</div>
-        <div class="lg-mk"><span class="lg-box" style="background:var(--c-well);border-color:var(--green);color:var(--green)"><svg class="ico" style="fill:currentColor"><use href="#i-drop"/></svg></span>Puits productif</div>
+        <div class="lg-mk" data-lg="sond"><span class="lg-box"><span style="display:flex;gap:2px;"><i style="width:5px;height:5px;background:var(--ink);display:block"></i><i style="width:5px;height:5px;background:var(--ink);display:block"></i></span></span><span class="i18n" data-fr="Études faites sur le bloc (trois repères au plus)" data-en="Studies done on the block (three marks at most)">Études faites sur le bloc (trois repères au plus)</span></div>
+        <div class="lg-mk" data-lg="ab"><span class="lg-box" style="border-radius:50%;background:var(--ink);color:var(--on-ink);font-weight:600">A</span>Extrémités de la coupe</div>
+        <div class="lg-mk" data-lg="fault"><span class="lg-box" style="border:0;background:linear-gradient(90deg,transparent 40%,#c4281c 40% 60%,transparent 60%)"></span>Faille probable (trait plein) ou possible (pointillé)</div>
+        <div class="lg-mk" data-lg="dry"><span class="lg-box" style="border:0;background:none"><svg class="ico" aria-hidden="true" style="width:22px;height:22px"><use href="#well-dry"/></svg></span><span class="i18n" data-fr="Puits sec" data-en="Dry hole">Puits sec</span></div>
+        <div class="lg-mk" data-lg="well"><span class="lg-box" style="border:0;background:none"><svg class="ico" aria-hidden="true" style="width:22px;height:22px"><use href="#well-prod"/></svg></span><span class="i18n" data-fr="Puits productif" data-en="Producing well">Puits productif</span></div>
+        <div class="lg-mk" data-lg="rig"><span class="lg-box" style="border:0;background:none"><svg class="ico" aria-hidden="true" style="width:24px;height:24px"><use href="#rig-c"/></svg></span><span class="i18n" data-fr="RIG (hachuré : en construction)" data-en="RIG (dashed: under construction)">RIG (hachuré : en construction)</span></div>
+        <div class="lg-mk" data-lg="sat"><span class="lg-box" style="border:0;background:none"><svg class="ico" aria-hidden="true" style="width:22px;height:22px"><use href="#sat-plan"/></svg></span><span class="i18n" data-fr="Satellite possible depuis un RIG" data-en="Satellite possible from a RIG">Satellite possible depuis un RIG</span></div>
       </aside>
     </div>
     <div id="mapLegendMini"><span><i style="background-image:repeating-linear-gradient(135deg,var(--c-land-a) 0 4px,var(--c-land-b) 4px 8px)"></i>Terre</span><span><i style="background-image:repeating-linear-gradient(135deg,var(--c-sea-a) 0 4px,var(--c-sea-b) 4px 8px)"></i>Mer</span><span>Hachuré = non exploré</span></div>
@@ -8194,9 +8197,27 @@ function labDrawSecLine(){
   if(!n) svg.remove();
 }
 
+// V5.211 (maquette L2.1) : la légende ne montre que ce que la carte montre en ce moment
+function legendSync(){
+  const L = document.getElementById('mapLegend'); if(!L || typeof blocks==='undefined' || !blocks.length) return;
+  const has = {
+    relief: blocks.some(b=>b.estimate && (b.estimate.structPos!==undefined || b.estimate.depth!==undefined || b.estimate.prob!==undefined)),
+    prob: blocks.some(b=>b.estimate && b.estimate.prob!==undefined),
+    sond: !G.simple && blocks.some(b=>b.studies && b.studies.some(q=>['seismic2d','seismic3d','core','welllog','rockeval'].includes(q.type))),
+    ab: G.sectionA!=null || G.sectionB!=null,
+    fault: !!document.querySelector('#grid .fe, .grid .fe'),
+    dry: blocks.some(b=>b.dryHole), well: blocks.some(b=>b.well),
+    rig: !G.simple && blocks.some(b=>rigOf(b)), sat: !!document.querySelector('.block .slot-br')
+  };
+  L.querySelectorAll('[data-lg]').forEach(e=>{ const k = e.dataset.lg; let on = !!has[k];
+    if(k==='relief' || k==='prob'){ e.style.display = on ? '' : 'none'; let n = e.nextElementSibling; while(n && !n.classList.contains('lg-t') && !n.classList.contains('lg-mk') && n.id!=='lgStress'){ n.style.display = on ? '' : 'none'; n = n.nextElementSibling; } }
+    else e.style.display = on ? '' : 'none'; });
+}
+setInterval(()=>{ try { legendSync(); } catch(e){} }, 800);
 function rerenderAllBlocks(){
   applyGridTemplate();
   blocks.forEach(renderBlock);
+  legendSync();
   labDrawSecLine();
   if(typeof renderGuide==='function') renderGuide();
 }
