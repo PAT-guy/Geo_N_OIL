@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.211</title>
+<title>GeoExplorer V5.212</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -9023,10 +9023,15 @@ function renderStudiesPanel(b){
   if(b.studyLevel>=1&&!b.well&&!b.dryHole&&!G.drilling.some(d=>d.blockId===b.id)){
     html+=`<div class="ps-section" style="margin-top:12px;">${TR(`Forage`,`Drilling`)}</div>
     <div class="drill-card">
-      <select class="drill-select" id="drillMethod" onchange="updateDrillSummary(${b.id})">
+      <div class="dc-head"><b>${TR(`Forer le bloc`,`Drill block`)} (${b.x}, ${b.y})</b><span class="dc-sub">${b.isOffshore?TR('Mer','Sea'):TR('Terre','Land')} · ${b.studyLevel>=3?TR('étudié en détail','studied in detail'):b.studyLevel>=2?TR('sismique faite','seismic done'):TR('étudié en gros','roughly studied')}</span></div>
+      <div class="dc-lbl">${TR('Méthode','Method')}</div>
+      <div class="dc-cards" id="dcMethodCards" role="radiogroup" aria-label="${TR('Méthode de forage','Drilling method')}">${Object.entries(METHODS).filter(([k])=>k!=='strati' && !(G.simple && (k==='horizontal'||k==='frac')) && !(k==='frac' && b.isOffshore)).map(([k,m])=>`<button type="button" class="dc-card" role="radio" data-v="${k}" onclick="drillPick('drillMethod','${k}',${b.id})"><b>${m.label}</b><span>${TR('Coût','Cost')} ×${String(m.costMult).replace('.',TR(',','.'))} · ${TR('production','production')} ×${String(m.prodMult).replace('.',TR(',','.'))}</span></button>`).join('')}</div>
+      <div class="dc-lbl">${TR('Matériel','Equipment')}</div>
+      <div class="dc-cards" id="dcEquipCards" role="radiogroup" aria-label="${TR('Matériel de forage','Drilling equipment')}">${Object.entries(EQUIPMENT).map(([k,e])=>`<button type="button" class="dc-card" role="radio" data-v="${k}" onclick="drillPick('drillEquip','${k}',${b.id})"><b>${e.label}</b><span>≤ ${e.maxDepth} m · ${e.costM} $/m</span><span>${TR('fiabilité','reliability')} ${Math.round(e.reliability*100)} %</span></button>`).join('')}</div>
+      <select class="drill-select dc-src" id="drillMethod" onchange="updateDrillSummary(${b.id})">
         ${Object.entries(METHODS).filter(([k])=>k!=='strati' && !(G.simple && (k==='horizontal'||k==='frac')) && !(k==='frac' && b.isOffshore)).map(([k,m])=>`<option value="${k}" ${k==='vertical'?'selected':''}>${m.label}</option>`).join('')}
       </select>
-      <select class="drill-select" id="drillEquip" onchange="updateDrillSummary(${b.id})">
+      <select class="drill-select dc-src" id="drillEquip" onchange="updateDrillSummary(${b.id})">
         ${Object.entries(EQUIPMENT).map(([k,e])=>`<option value="${k}" ${k==='standard'?'selected':''}>${e.label} (max ${e.maxDepth}${TR(` m, fiab. `,` m, rel. `)}${(e.reliability*100).toFixed(0)}${TR(` % à mi-limite)`,` % at mid-limit)`)}</option>`).join('')}
       </select>
       <select class="drill-select" id="fracLat" style="display:none" onchange="updateDrillSummary(${b.id})" aria-label="${TR('Longueur du drain horizontal','Horizontal lateral length')}">${FRAC_LATS.map(l=>`<option value="${l}" ${l===2000?'selected':''}>${TR(`Drain de ${l.toLocaleString()} m, ${fracStages(l)} étages`,`${l.toLocaleString()} m lateral, ${fracStages(l)} stages`)}</option>`).join('')}</select>${horAzSelectHtml(b.id)}
@@ -9115,7 +9120,14 @@ function drillExitHtml(b, depth, cost, method, eqKey){
   }
   return out.length ? `<div class="blk-box">${out.join('')}</div>` : '';
 }
+// V5.212 (maquette L2.3) : cartes à choisir pour la méthode et le matériel ; les listes d'origine restent la source de vérité (invisibles, lisibles par les outils d'accessibilité)
+function drillPick(selId, v, blockId){ const sel = document.getElementById(selId); if(!sel) return; sel.value = v; updateDrillSummary(blockId); }
+function drillCardsSync(){
+  [['drillMethod','dcMethodCards'],['drillEquip','dcEquipCards']].forEach(([sid,cid])=>{ const sel = document.getElementById(sid), box = document.getElementById(cid); if(!sel || !box) return;
+    box.querySelectorAll('.dc-card').forEach(c=>{ const on = c.dataset.v===sel.value; c.classList.toggle('on', on); c.setAttribute('aria-checked', String(on)); }); });
+}
 function updateDrillSummary(blockId){
+  drillCardsSync();
   const b=blocks[blockId];
   if(!b||!b.estimate) return;
   const summary=document.getElementById('drillSummary');
@@ -17289,6 +17301,20 @@ details.fold > summary::-webkit-details-marker{ display:none; }
 .start-sum{white-space:pre-line;}
 .start-sum::first-line{font-family:var(--sans);font-size:15px;font-weight:700;color:var(--on-ink);}
 @media (max-width:720px){.q-other{grid-template-columns:1fr 1fr;}}
+/* V5.212 (L2.3) : forage en cartes à choisir */
+.dc-src{position:absolute !important;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden;margin:0 !important;padding:0 !important;border:0 !important;}
+.dc-head{display:flex;flex-direction:column;gap:2px;margin-bottom:6px;}
+.dc-head b{font-family:var(--serif,Georgia,serif);font-size:20px;}
+.dc-sub{font-size:12.5px;color:var(--muted);}
+.dc-lbl{font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:10px 0 5px;}
+.dc-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;}
+.dc-card{display:flex;flex-direction:column;gap:2px;text-align:left;padding:9px 11px 9px 34px;position:relative;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:10px;cursor:pointer;font:inherit;min-height:44px;}
+.dc-card b{font-size:13.5px;}
+.dc-card span{font-size:12px;color:var(--muted);font-family:var(--mono);}
+.dc-card::before{content:'';position:absolute;left:11px;top:13px;width:14px;height:14px;border:2px solid var(--ink);border-radius:50%;box-sizing:border-box;}
+.dc-card.on{border-color:var(--ink);background:var(--panel2);box-shadow:0 0 0 1px var(--ink);}
+.dc-card.on::before{background:radial-gradient(var(--ink) 0 38%,transparent 42%);}
+.est-card{border-color:var(--ink);}
 /* V5.203 (maquette L1.2) : options de la partie, groupes, interrupteurs en encre (action), étiquettes, résumé à droite */
 #labOptModal .lo-box{max-width:1260px;width:100%;padding:28px 28px 24px;border-radius:16px;}
 .lo-top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;}

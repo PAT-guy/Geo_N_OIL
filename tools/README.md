@@ -1387,3 +1387,6 @@ Limites. Le slot bas droit n'affiche que « satellite possible » ; « forage pr
 ## V5.211 : lot 2, légende progressive (L2.1)
 
 La légende de la carte (`#mapLegend`) ne montre que ce que la carte montre. Chaque ligne spécifique porte `data-lg` et `legendSync()` la masque ou l'affiche (au rendu de la carte et toutes les 800 ms) : relief (dès qu'un bloc a une estimation), probabilité (dès qu'une probabilité existe), études par bloc, extrémités de coupe, failles, puits sec, puits productif, RIG, satellite possible. Les puits utilisent les symboles du sprite, comme la carte. Les textes de légende existants sont conservés (test `failles_lisibles`). Nouveau test : `legende_progressive.js`. Limite : le rafraîchissement par minuterie de 800 ms est un filet de sécurité ; le chemin principal est l'appel dans `rerenderAllBlocks()`.
+
+## V5.212 (lot 2, L2.3 forage en cartes)
+Méthode et matériel de forage s'affichent en cartes à choisir (coût, production, profondeur max, fiabilité) sous un titre « Forer le bloc (x, y) ». Les listes `#drillMethod` et `#drillEquip` restent la source de vérité (invisibles mais présentes), `drillPick()` les pilote et `drillCardsSync()` met à jour les cartes. Non fait : fourchette du jeu sur le curseur d'estimation et affichage de la profondeur estimée du réservoir dans l'en-tête.
