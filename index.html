@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.200</title>
+<title>GeoExplorer V5.201</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -71,6 +71,246 @@ html[data-theme="dark"]{
   --sec-line-strong:rgba(255,255,255,.6); --sec-line-soft:rgba(255,255,255,.2);
   --sec-surface-line:rgba(255,255,255,.3); --sec-ink-edge:rgba(255,255,255,.45);
 }
+/* ===== LOT 0 de la refonte visuelle (dossier GeoExplorer_handoff V0.1) : jetons et composants gx-, implantation des symboles sur les cases ===== */
+/* =====================================================================
+   GeoExplorer · jetons et composants complémentaires · V0.2
+   À coller dans index.html JUSTE APRÈS le bloc :root existant (ligne 33).
+   Ne remplace rien : réutilise --bg, --panel, --panel2, --line,
+   --line-strong, --text, --muted, --amber, --green, --red, --blue,
+   --ink, --on-ink, --serif, --sans, --mono déjà définis en V5.178.
+   ===================================================================== */
+
+:root{
+  /* Rôles. La rouille (--amber) est réservée aux probabilités.
+     Toute action passe par --action (encre). */
+  --action: var(--ink);
+  --on-action: var(--on-ink);
+  --proba: var(--amber);
+  --proba-bg: #F3E6D8;
+
+  /* Bandeaux de verdict */
+  --ok-bg: #E6EDDF;
+  --ko-bg: #F3E1DD;
+  --info-bg: #E2EAEF;
+
+  /* Halo de guidage (Découverte) */
+  --halo-ring: rgba(242,194,0,.70);
+  --halo-glow: rgba(242,194,0,.45);
+
+  /* Fluides : couleur + lettre, jamais la couleur seule */
+  --fluid-g: var(--red);    /* G : gaz */
+  --fluid-h: var(--green);  /* H : huile */
+  --fluid-e: var(--blue);   /* E : eau */
+
+  /* Profondeur du toit (carte structurale, modèle 3D) : rampe du jeu, jaune = haut, violet-bleu = profond.
+     Luminosité décroissante d'un bout à l'autre : lisible aussi en niveaux de gris et pour les daltoniens. */
+  --depth-0: #FFE58A; --depth-1: #F9BE5C; --depth-2: #E58A4E;
+  --depth-3: #B8615E; --depth-4: #7E4E74; --depth-5: #463F7A;
+  /* Épaisseurs : ocres neutres, pour ne pas confondre avec la profondeur */
+  --thick-0: #F1E5BE; --thick-5: #6E6046;
+
+  --radius: 10px;
+  --radius-lg: 14px;
+}
+html[data-theme="dark"]{
+  --proba-bg: #3A2A1C;
+  --ok-bg: #1E2E22; --ko-bg: #36201C; --info-bg: #1C2A33;
+  /* la rampe de profondeur garde ses couleurs en thème sombre */
+  --thick-0: #4A4230; --thick-5: #AD9C72;
+}
+
+/* ---------- Boutons ---------- */
+.gx-btn{
+  height: 40px; padding: 0 16px; box-sizing: border-box;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border: 1px solid var(--line-strong); border-radius: var(--radius);
+  background: var(--panel2); color: var(--text);
+  font: 500 14px var(--sans); cursor: pointer; text-decoration: none;
+}
+.gx-btn:hover{ border-color: var(--text); }
+.gx-btn:focus-visible{ outline: 3px solid var(--blue); outline-offset: 2px; }
+.gx-btn--action{ background: var(--action); color: var(--on-action); border-color: var(--action); font-weight: 600; }
+.gx-btn--big{ height: 48px; font-size: 15px; padding: 0 22px; }
+.gx-btn[disabled]{ display: none; } /* une action indisponible se cache, elle ne se grise pas */
+
+/* ---------- Onglets ---------- */
+.gx-tabs{ display: flex; gap: 26px; border-bottom: 1px solid var(--line); }
+.gx-tab{
+  height: 44px; display: inline-flex; align-items: center; padding: 0 4px;
+  border: none; background: none; border-bottom: 3px solid transparent;
+  font: 400 15px var(--sans); color: var(--muted); cursor: pointer;
+}
+.gx-tab[aria-selected="true"]{ color: var(--text); font-weight: 600; border-bottom-color: var(--text); }
+
+/* ---------- Sélecteur segmenté ---------- */
+.gx-seg{ display: inline-flex; border: 1px solid var(--line-strong); border-radius: var(--radius); overflow: hidden; }
+.gx-seg > button{
+  height: 38px; padding: 0 14px; border: none; border-left: 1px solid var(--line);
+  background: var(--panel2); color: var(--text); font: 400 14px var(--sans); cursor: pointer;
+}
+.gx-seg > button:first-child{ border-left: none; }
+.gx-seg > button[aria-pressed="true"]{ background: var(--action); color: var(--on-action); font-weight: 600; }
+
+/* ---------- Curseur aux couleurs du kit ---------- */
+.gx-range{ -webkit-appearance: none; appearance: none; width: 150px; height: 4px; border-radius: 2px; background: var(--line); }
+.gx-range::-webkit-slider-thumb{ -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--panel2); border: 2px solid var(--action); cursor: pointer; }
+.gx-range::-moz-range-thumb{ width: 14px; height: 14px; border-radius: 50%; background: var(--panel2); border: 2px solid var(--action); cursor: pointer; }
+.gx-range::-moz-range-progress{ background: var(--action); height: 4px; border-radius: 2px; }
+
+/* ---------- Bandeau de verdict ---------- */
+.gx-verdict{
+  display: flex; align-items: center; gap: 14px; padding: 12px 16px;
+  border: 1px solid var(--green); border-left-width: 6px; border-radius: var(--radius);
+  background: var(--ok-bg); font-size: 15px;
+}
+.gx-verdict--ko{ border-color: var(--red); background: var(--ko-bg); }
+.gx-verdict--info{ border-color: var(--blue); background: var(--info-bg); }
+
+/* ---------- Probabilité (seul usage de la rouille) ---------- */
+.gx-proba{ display: flex; justify-content: space-between; align-items: baseline; padding: 12px 14px; border-radius: var(--radius); background: var(--proba-bg); }
+.gx-proba b{ font: 600 24px var(--mono); color: var(--proba); white-space: nowrap; }
+
+/* ---------- Carte d'information, étiquette de section ---------- */
+.gx-card{ background: var(--panel2); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 18px 20px; }
+.gx-label{ font: 500 12px var(--sans); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.gx-row{ display: flex; justify-content: space-between; align-items: baseline; padding: 7px 0; border-bottom: 1px solid var(--line); }
+.gx-row:last-child{ border-bottom: none; }
+
+/* ---------- Halo de guidage ---------- */
+.gx-halo{
+  position: relative; z-index: 5;
+  box-shadow: 0 0 0 4px var(--bg), 0 0 0 8px var(--halo-ring), 0 0 28px 8px var(--halo-glow);
+  border-radius: var(--radius);
+  animation: gx-halo 1.6s ease-in-out infinite;
+}
+@keyframes gx-halo{ 50%{ box-shadow: 0 0 0 4px var(--bg), 0 0 0 10px var(--halo-ring), 0 0 36px 12px var(--halo-glow); } }
+@media (prefers-reduced-motion: reduce){ .gx-halo{ animation: none; } }
+
+/* ---------- Pastille de fluide ---------- */
+.gx-fluid{ display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; color: #fff; font: 600 11px var(--sans); }
+.gx-fluid--g{ background: var(--fluid-g); } .gx-fluid--h{ background: var(--fluid-h); } .gx-fluid--e{ background: var(--fluid-e); }
+
+/* =====================================================================
+   Figurés : coller ce <svg> UNE fois, juste après <body>, puis utiliser
+   fill="url(#f-gres)" etc. dans la coupe, les légendes et le mode 3D.
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+ <pattern id="f-marne" width="24" height="12" patternUnits="userSpaceOnUse"><rect width="24" height="12" fill="#CDBF95"/><path d="M0 3h24M2 9h6M14 9h6" stroke="#6E6046"/></pattern>
+ <pattern id="f-gres" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#E6C77E"/><circle cx="2.5" cy="2.5" r="1.1" fill="#5C4A1E"/><circle cx="7.5" cy="7.5" r="1.1" fill="#5C4A1E"/></pattern>
+ <pattern id="f-argile" width="16" height="8" patternUnits="userSpaceOnUse"><rect width="16" height="8" fill="#7E7766"/><path d="M1 4h6M9 8h6M9 0h6" stroke="#E8E1CC" stroke-width="1.1"/></pattern>
+ <pattern id="f-sel" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#E3D6DD"/><path d="M0 0l10 10M10 0L0 10" stroke="#7A5E6E" stroke-width=".9"/></pattern>
+ <pattern id="f-calcaire" width="20" height="10" patternUnits="userSpaceOnUse"><rect width="20" height="10" fill="#D8D2BE"/><path d="M0 0h20M0 5h20M5 0v5M15 5v5" stroke="#6E6046"/></pattern>
+ <pattern id="f-socle" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="#4A4438"/><path d="M4 7h6M7 4v6" stroke="#C9C0A6" stroke-width="1.1"/></pattern>
+ <pattern id="f-estime" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0v9" stroke="#1C170E" stroke-width="1.4" stroke-opacity=".55"/></pattern>
+</defs></svg>
+   ===================================================================== */
+
+/* =====================================================================
+   GeoExplorer · implantation des symboles sur les blocs · V0.1
+   Référence visuelle : planche « Implantation des symboles sur un bloc ».
+   À coller après GeoExplorer_jetons_V0.1.css. Symboles : GeoExplorer_symboles_V0.2.svg
+
+   Principe : 5 emplacements fixes par bloc, un symbole par emplacement.
+     .slot-tl  haut gauche  : sondages (3 pastilles max, puis +)
+     .slot-tr  haut droit   : extrémité de coupe A / B
+     .slot-c   centre       : UNE valeur (forage > productif > sec > krigé > probabilité)
+     .slot-bl  bas gauche   : infrastructure (RIG, plateforme, en construction)
+     .slot-br  bas droit    : action possible (satellite, forage prévu)
+     bords                  : failles (.fe-r, .fe-b, inchangés)
+
+   Paliers de taille, posés par renderBlock() sur la case :
+     data-t="L"  44 à 68 px    tout s'affiche
+     data-t="M"  28 à 36 px    sondages réduits à un repère, chiffre remonté si un coin bas est pris
+     data-t="S"  22 px         pas de sondages
+     data-t="XS" 14 à 16 px    pas de chiffre ; RIG = encoche ; satellite = point creux
+     data-t="T"  9 à 11 px     fond + état du puits ; RIG = encoche ; le reste est masqué
+
+   Dans renderBlock(), une ligne suffit :
+     const cs = CELL_SIZES[zoomIdx];
+     div.dataset.t = cs>=44 ? 'L' : cs>=28 ? 'M' : cs>=22 ? 'S' : cs>=14 ? 'XS' : 'T';
+   ===================================================================== */
+
+.block{ position: relative; container-type: size; }
+
+/* ---------- Emplacements ---------- */
+.block .slot{ position: absolute; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 3; }
+.block .slot-tl{ left: 3px;  top: 3px;  gap: 2px; justify-content: flex-start; }
+.block .slot-tr{ right: 3px; top: 3px; }
+.block .slot-bl{ left: 3px;  bottom: 3px; }
+.block .slot-br{ right: 3px; bottom: 3px; }
+.block .slot-c { inset: 0; z-index: 2; }
+
+/* Taille d'un symbole de coin : 30 % de la case, 13 px minimum en grand */
+.block .slot-tr, .block .slot-bl, .block .slot-br{ width: max(13px, 30cqw); height: max(13px, 30cqw); }
+.block[data-t="M"] .slot-tr, .block[data-t="M"] .slot-bl, .block[data-t="M"] .slot-br{ width: 9.5px; height: 9.5px; }
+.block[data-t="S"] .slot-tr, .block[data-t="S"] .slot-bl, .block[data-t="S"] .slot-br{ width: 8.5px; height: 8.5px; }
+.block[data-t="M"] .slot, .block[data-t="S"] .slot{ margin: -1px; }
+
+/* Pastille : tout symbole de coin repose sur l'ivoire, cerclé d'encre */
+.block .pastille{ width: 100%; height: 100%; border-radius: 50%; background: var(--panel2); box-shadow: 0 0 0 1px var(--ink); display: flex; align-items: center; justify-content: center; }
+.block .pastille svg{ width: 80%; height: 80%; }
+.block .slot-bl svg.rig{ width: 115%; height: 115%; }          /* le symbole rig-c porte déjà sa pastille */
+.block .ab{ width: 100%; height: 100%; border-radius: 50%; background: var(--ink); color: var(--on-ink); box-shadow: 0 0 0 1.2px var(--panel2);
+  font: 700 calc(min(30cqw, 20px) * .7) var(--sans); display: flex; align-items: center; justify-content: center; }
+
+/* Centre */
+.block .slot-c svg{ width: 38%; height: 38%; }
+.block[data-t="M"] .slot-c svg{ width: 40%; height: 40%; }
+.block[data-t="S"] .slot-c svg{ width: 50%; height: 50%; }
+.block[data-t="XS"] .slot-c svg, .block[data-t="T"] .slot-c svg{ width: 70%; height: 70%; }
+.block .pv{ font: 500 30cqw var(--mono); }
+.block[data-t="M"] .pv{ font-size: 12.5px; } .block[data-t="S"] .pv{ font-size: 11px; }
+/* un coin bas occupé en M et S : le chiffre remonte et rétrécit */
+.block[data-t="M"].has-bl .pv, .block[data-t="M"].has-br .pv,
+.block[data-t="S"].has-bl .pv, .block[data-t="S"].has-br .pv{ font-size: 11px; transform: translate(-3px, -4px); }
+
+/* Sondages */
+.block .slot-tl i{ display: block; width: max(5px, 11cqw); height: max(5px, 11cqw); background: var(--ink); box-shadow: 0 0 0 .9px var(--panel2); }
+.block .slot-tl i:nth-child(n+4){ display: none; }
+.block .slot-tl b{ font: 600 11px var(--sans); line-height: 1; }
+.block[data-t="M"] .slot-tl i:nth-child(n+2), .block[data-t="M"] .slot-tl b{ display: none; }
+.block[data-t="S"] .slot-tl, .block[data-t="XS"] .slot-tl, .block[data-t="T"] .slot-tl{ display: none; }
+
+/* ---------- Petits paliers : on retire plutôt que de rétrécir ---------- */
+.block[data-t="XS"] .pv, .block[data-t="T"] .pv{ display: none; }
+.block[data-t="XS"] .slot-bl, .block[data-t="T"] .slot-bl{ left: 0; bottom: 0; width: 45%; height: 45%; }
+.block[data-t="XS"] .slot-bl > *, .block[data-t="T"] .slot-bl > *{ display: none; }
+.block[data-t="XS"] .slot-bl::before, .block[data-t="T"] .slot-bl::before{
+  content: ""; position: absolute; inset: 0; background: var(--ink); clip-path: polygon(0 0, 0 100%, 100% 100%); border-bottom-left-radius: 2px; }
+.block[data-t="XS"] .slot-bl.building::before, .block[data-t="T"] .slot-bl.building::before{ background: var(--panel2); outline: 1px dashed var(--ink); }
+.block[data-t="XS"] .slot-br{ width: 5px; height: 5px; right: 1px; bottom: 1px; }
+.block[data-t="XS"] .slot-br .pastille > *{ display: none; }
+.block[data-t="XS"] .slot-tr{ width: 55%; height: 55%; }
+.block[data-t="XS"] .ab{ font-size: 0; }
+.block[data-t="T"] .slot-br, .block[data-t="T"] .slot-tr .ab{ font-size: 0; }
+.block[data-t="T"] .slot-br{ display: none; }
+
+/* ---------- Liaisons RIG et satellites (SVG au-dessus de la grille, sous les pastilles) ---------- */
+#rigLinksSvg{ position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+#rigLinksSvg .casing{ fill: none; stroke: var(--panel2); stroke-width: 7; stroke-linecap: round; }
+#rigLinksSvg .link{ fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+#rigLinksSvg .link.possible{ stroke-width: 2.5; stroke-dasharray: 8 6; }
+#rigLinksSvg .reach{ fill: none; stroke: var(--ink); stroke-width: 2; stroke-dasharray: 10 6; }
+.grid.dense #rigLinksSvg .casing{ stroke-width: 4; } .grid.dense #rigLinksSvg .link{ stroke-width: 1.6; }
+
+/* ---------- Traits de coupe A→B : bleu au lieu de la rouille ---------- */
+#secLineSvg line:not(.hit){ stroke: var(--blue); }
+#secLineSvg circle, #secArrow path{ fill: var(--blue); }
+
+/* ---------- Ancien marqueur à retirer ---------- */
+.block .rig-mk{ display: none; }
+
+/* ---------- Exemple de balisage produit par renderBlock() ----------
+<div class="block prob-3 has-bl has-br selected" data-t="L">
+  <span class="slot slot-tl"><i class="t-seismic2d"></i><i class="t-core"></i><i class="t-welllog"></i><b>+</b></span>
+  <span class="slot slot-tr"><span class="ab">A</span></span>
+  <span class="slot slot-c"><span class="pv">89</span></span>                       (ou <svg><use href="#well-prod"/></svg>)
+  <span class="slot slot-bl"><svg class="rig"><use href="#rig-c"/></svg></span>     (ajouter .building si en construction)
+  <span class="slot slot-br"><span class="pastille"><svg><use href="#sat-plan"/></svg></span></span>
+  <span class="fe fe-r sure"></span>
+</div>
+*/
+/* ===== fin du lot 0 ===== */
 /* Polices locales (dossier fonts/, licence SIL OFL) : pas de requête vers un
    serveur tiers, et le jeu reste utilisable hors ligne. */
 @font-face{font-family:'IBM Plex Sans';font-weight:400;font-style:normal;font-display:swap;src:url('fonts/ibm-plex-sans-latin-400-normal.woff2') format('woff2');}
@@ -976,6 +1216,38 @@ div[style*="line-height:1.75"]:not([style*="text-align"]):not([style*="display:f
 </style>
 </head>
 <body>
+
+<!-- Lot 0 de la refonte : symboles du RIG, des états de puits et nouvelles icônes (i-alert, i-check et i-lock existent déjà dans le sprite du jeu et ont été retirés ici ; les <title> français des symboles sont retirés, le nom accessible se pose sur l'élément qui les utilise avec TR) -->
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+<!-- GeoExplorer · symboles V0.2 · usage : <svg width="16" height="16"><use href="#rig-c"/></svg> · currentColor = couleur du texte parent -->
+<symbol id="rig-a" viewBox="0 0 24 24"><path d="M8 21L12 3l4 18M9.3 15h5.4M10.5 9.5h3M10 15l4-5.5M14 15l-4-5.5M4 21h16M11 3h2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="rig-b" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3" fill="currentColor"/><path d="M9 17V7h4a3 3 0 0 1 0 6H9m4 0 3 4" fill="none" stroke="#FBF8F0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="rig-c" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="#FBF8F0" stroke="currentColor" stroke-width="1.8"/><path d="M9 18.5L12 5.5l3 13M10 14h4M10.8 10h2.4M7 18.5h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="rig-c-build" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="#FBF8F0" stroke="currentColor" stroke-width="1.8" stroke-dasharray="3 2.4"/><path d="M9 18.5L12 5.5l3 13M10 14h4M10.8 10h2.4M7 18.5h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/></symbol>
+<symbol id="rig-sea" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="#FBF8F0" stroke="currentColor" stroke-width="1.8"/><path d="M6 12.5h12M8 12.5v5M16 12.5v5M12 12.5v5M10.5 12.5L12 6l1.5 6.5M5.5 18c1.1-1 2.1-1 3.2 0s2.1 1 3.3 0 2.1-1 3.2 0 2.1 1 3.3 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="well-prod" viewBox="0 0 24 24"><path d="M12 3s-6.5 7.6-6.5 11.6a6.5 6.5 0 0 0 13 0C18.5 10.6 12 3 12 3z" fill="#245C30" stroke="#1C170E" stroke-width="1.3"/></symbol>
+<symbol id="well-dry" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5" fill="#FBF8F0" stroke="#1C170E" stroke-width="2"/><path d="M6.8 17.2L17.2 6.8" stroke="#1C170E" stroke-width="2"/></symbol>
+<symbol id="well-blow" viewBox="0 0 24 24"><path d="M12 2.5l2 5.2 5.3-2-2 5.3 5.2 2-5.2 2 2 5.3-5.3-2-2 5.2-2-5.2-5.3 2 2-5.3-5.2-2 5.2-2-2-5.3 5.3 2z" fill="#8F2A21" stroke="#1C170E" stroke-width="1.1" stroke-linejoin="round"/></symbol>
+<symbol id="well-drill" viewBox="0 0 24 24"><path d="M12 3v11" stroke="#1C170E" stroke-width="2" stroke-dasharray="2.4 1.8"/><path d="M8 14h8l-4 7z" fill="#1C170E"/></symbol>
+<symbol id="well-plug" viewBox="0 0 24 24"><path d="M12 3v8" stroke="#1C170E" stroke-width="2"/><rect x="6.5" y="11" width="11" height="5" rx="1" fill="#A8996A" stroke="#1C170E" stroke-width="1.6"/><path d="M8 20h8" stroke="#1C170E" stroke-width="2" stroke-linecap="round"/></symbol>
+<symbol id="sat-plan" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="none" stroke="#1C170E" stroke-width="2" stroke-dasharray="3 2.2"/><circle cx="12" cy="12" r="2.2" fill="#1C170E"/></symbol>
+<symbol id="i-feedback" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M8 9h8M8 12.5h5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+<symbol id="i-news" viewBox="0 0 24 24"><path d="M12 13v8M9 21h6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="12" cy="11" r="2" fill="currentColor"/><path d="M8 7.5a5 5 0 0 0 0 7M16 7.5a5 5 0 0 1 0 7M5.2 4.8a9 9 0 0 0 0 12.4M18.8 4.8a9 9 0 0 1 0 12.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+<symbol id="i-calc" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2" fill="none" stroke="currentColor" stroke-width="1.9"/><rect x="8" y="6" width="8" height="3.5" fill="currentColor"/><path d="M8.5 13h.01M12 13h.01M15.5 13h.01M8.5 17h.01M12 17h.01M15.5 17h.01" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></symbol>
+<symbol id="i-casing" viewBox="0 0 24 24"><path d="M8 3v15l-2.5 3M16 3v15l2.5 3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.5 3v18M13.5 3v18" stroke="currentColor" stroke-width="1.2" stroke-dasharray="2 2"/></symbol>
+<symbol id="i-bit" viewBox="0 0 24 24"><path d="M12 3v7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M6 10h12l-2 6-4 5-4-5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M12 10v11M9 13l3 3 3-3" stroke="currentColor" stroke-width="1.4"/></symbol>
+<symbol id="i-mud" viewBox="0 0 24 24"><path d="M7 3h10M8 3v5l-4 10a2 2 0 0 0 2 3h12a2 2 0 0 0 2-3l-4-10V3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M5.8 14h12.4l1.7 4.3a1.5 1.5 0 0 1-1.4 2.2H5.5a1.5 1.5 0 0 1-1.4-2.2z" fill="currentColor" opacity=".35"/></symbol>
+<symbol id="i-stop" viewBox="0 0 24 24"><path d="M12 3v11" stroke="currentColor" stroke-width="1.9"/><path d="M5 14h14v4H5z" fill="currentColor"/><path d="M7 21h10" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M4 4h7a3 3 0 0 1 3 3v14a2 2 0 0 0-2-2H4zM20 4h-6a3 3 0 0 0-3 3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></symbol>
+<symbol id="i-litho" viewBox="0 0 24 24"><path d="M4 6h16M4 10.5h16M4 15h16M4 19.5h16" stroke="currentColor" stroke-width="1.9"/><path d="M8 6v4.5M15 10.5V15M10 15v4.5" stroke="currentColor" stroke-width="1.4"/></symbol>
+<symbol id="i-tuto" viewBox="0 0 24 24"><path d="M12 4l10 5-10 5L2 9z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M6 11v5c3 2.2 9 2.2 12 0v-5" fill="none" stroke="currentColor" stroke-width="1.9"/></symbol>
+<symbol id="i-export" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-import" viewBox="0 0 24 24"><path d="M12 21V9M7 14l5-5 5 5M5 3h14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M8 3v5h7V3M8 21v-6h8v6" fill="none" stroke="currentColor" stroke-width="1.9"/></symbol>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M6 9.5V20h12V9.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></symbol>
+<symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+</svg>
 
 <!-- Icônes au trait (style Lucide, licence ISC), utilisées par <svg class="ico"><use href="#i-..."/></svg> -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
