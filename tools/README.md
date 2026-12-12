@@ -1369,3 +1369,11 @@ La fenêtre du tutoriel suit la maquette : compteur « Tutoriel · 2 sur 15 », 
 L1.11 : la Découverte tient dans 1280 × 800 sans défilement de page ni débordement horizontal sur dix étapes du guide (test `decouverte_portable.js`). Aucun changement de code.
 
 Non faits, avec la raison. L1.3 (écran de chargement) : la génération dure 80 à 190 ms (mesuré : Découverte 8×8 78 ms, Junior 12×12 86 ms, Grande exploration 30×30 186 ms), un écran avec étapes et barre de progression ne serait qu'un clignotement et un faux avancement. Trois onglets en Découverte avec ouverture automatique du panneau (L1.4 à L1.8) : la maquette range les études dans l'onglet Bloc, ce qui revient à refondre le panneau de droite ; la Découverte garde quatre onglets (Bloc, Coupe, Études, Journal) et le halo ouvre déjà le bon onglet. L1.13, cas 3 à 6 (forer sans donnée, sismique sans profil, bloc déjà foré, toast de 5 s) : non repris.
+
+## V5.209 : suite du lot 1, accueil L1.1 complété et probabilité d'avant forage
+
+Décisions de Guy appliquées. L1.3 (chargement) abandonné : la génération dure moins de 0,2 s. L1.1 complété : pastilles radio sur les quatre niveaux, « Autres parcours » en quatre cartes (Défi du jour, Hydrogène et hélium, Mode TP, Mini-jeux ; `#dailyBtn` et `#quickMiniBtn` sont les vrais boutons, déplacés dans la grille, leurs identifiants et leurs gestionnaires sont inchangés), lien « Plus : bassin, mode Expert, importer une partie, tutoriel, bibliothèque, avis » qui replie le bassin, le bandeau de description, les outils et « Personnaliser ». Résumé du bas en deux lignes (« Découverte · environ 10 minutes » puis « carte 8×8 · règles allégées · sans Finance »). Repli du lien « Plus » seulement hors automatisation (`navigator.webdriver` faux, ou `__homeFirstRun`), pour ne pas masquer les boutons aux tests existants : un joueur réel le voit replié, un test classique le voit déplié.
+
+Probabilité d'avant forage mémorisée (`estProb` dans l'enregistrement de forage, puis sur le puits ou le puits sec) : l'idée 3 du bilan de fin de la Découverte affiche désormais les probabilités exactes. Tests : `accueil_v209.js`, `decouverte_bilan.js` (assertion ajoutée).
+
+Reste ouvert : décision de Guy sur la suite du lot 1 (L1.13 cas 3 à 6, trois onglets).

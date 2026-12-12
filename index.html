@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.208</title>
+<title>GeoExplorer V5.209</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -811,6 +811,10 @@ html[data-theme="dark"] #menu::before{opacity:.28;filter:brightness(.55);}
 #menu.simple .home-tools{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px;margin-top:22px;}
 #menu.simple .home-tools button{background:none;border:0;border-radius:0;padding:6px 2px !important;width:auto !important;color:var(--muted);text-decoration:underline !important;text-underline-offset:3px;}
 #menu.simple .start-bar{position:sticky;bottom:0;width:100vw;margin:18px 0 0 calc(50% - 50vw);padding:14px var(--g) 18px;background:var(--bg);border:0;border-radius:0;box-shadow:0 -14px 16px -10px var(--bg);}
+#menu.simple #quickModes .q-mode[data-mode="decouverte"],#menu.simple #quickModes .q-mode[data-mode="junior"],#menu.simple #quickModes .q-mode[data-mode="expert"],#menu.simple #quickModes .q-mode[data-mode="expedition"]{padding-left:calc(var(--g) + 40px);}
+#menu.simple #quickModes .q-mode[data-mode="decouverte"]::before,#menu.simple #quickModes .q-mode[data-mode="junior"]::before,#menu.simple #quickModes .q-mode[data-mode="expert"]::before,#menu.simple #quickModes .q-mode[data-mode="expedition"]::before{left:var(--g);}
+#menu.simple #quickModes .q-mode.sel::after{left:calc(var(--g) + 7px);}
+#menu.simple .home-more-btn{margin-top:16px;}
 /* V5.164 : coupe en anticlinal. Tous les contacts dessinent la même voûte (crête au centre), et chaque strate porte son figuré (sable, calcaire, argile, marne). */
 #menu.simple #quickModes .q-mode[data-mode="decouverte"]{clip-path:polygon(0% 20.0px,5% 16.2px,10% 12.8px,15% 9.8px,20% 7.2px,25% 5.0px,30% 3.2px,35% 1.8px,40% 0.8px,45% 0.2px,50% 0.0px,55% 0.2px,60% 0.8px,65% 1.8px,70% 3.2px,75% 5.0px,80% 7.2px,85% 9.8px,90% 12.8px,95% 16.2px,100% 20.0px,100% calc(100% - 20px + 20.0px),95% calc(100% - 20px + 16.2px),90% calc(100% - 20px + 12.8px),85% calc(100% - 20px + 9.8px),80% calc(100% - 20px + 7.2px),75% calc(100% - 20px + 5.0px),70% calc(100% - 20px + 3.2px),65% calc(100% - 20px + 1.8px),60% calc(100% - 20px + 0.8px),55% calc(100% - 20px + 0.2px),50% calc(100% - 20px + 0.0px),45% calc(100% - 20px + 0.2px),40% calc(100% - 20px + 0.8px),35% calc(100% - 20px + 1.8px),30% calc(100% - 20px + 3.2px),25% calc(100% - 20px + 5.0px),20% calc(100% - 20px + 7.2px),15% calc(100% - 20px + 9.8px),10% calc(100% - 20px + 12.8px),5% calc(100% - 20px + 16.2px),0% calc(100% - 20px + 20.0px));background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2224%22 height=%2224%22%3E%3Ccircle cx=%224%22 cy=%225%22 r=%221%22 fill=%22rgba%28120,96,50,.20%29%22/%3E%3Ccircle cx=%2214%22 cy=%2213%22 r=%221%22 fill=%22rgba%28120,96,50,.20%29%22/%3E%3Ccircle cx=%2221%22 cy=%224%22 r=%22.8%22 fill=%22rgba%28120,96,50,.20%29%22/%3E%3Ccircle cx=%229%22 cy=%2220%22 r=%22.8%22 fill=%22rgba%28120,96,50,.20%29%22/%3E%3C/svg%3E");}
 #menu.simple #quickModes .q-mode[data-mode="junior"]{clip-path:polygon(0% 20.0px,5% 16.2px,10% 12.8px,15% 9.8px,20% 7.2px,25% 5.0px,30% 3.2px,35% 1.8px,40% 0.8px,45% 0.2px,50% 0.0px,55% 0.2px,60% 0.8px,65% 1.8px,70% 3.2px,75% 5.0px,80% 7.2px,85% 9.8px,90% 12.8px,95% 16.2px,100% 20.0px,100% calc(100% - 20px + 20.0px),95% calc(100% - 20px + 16.2px),90% calc(100% - 20px + 12.8px),85% calc(100% - 20px + 9.8px),80% calc(100% - 20px + 7.2px),75% calc(100% - 20px + 5.0px),70% calc(100% - 20px + 3.2px),65% calc(100% - 20px + 1.8px),60% calc(100% - 20px + 0.8px),55% calc(100% - 20px + 0.2px),50% calc(100% - 20px + 0.0px),45% calc(100% - 20px + 0.2px),40% calc(100% - 20px + 0.8px),35% calc(100% - 20px + 1.8px),30% calc(100% - 20px + 3.2px),25% calc(100% - 20px + 5.0px),20% calc(100% - 20px + 7.2px),15% calc(100% - 20px + 9.8px),10% calc(100% - 20px + 12.8px),5% calc(100% - 20px + 16.2px),0% calc(100% - 20px + 20.0px));background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2224%22 height=%2224%22%3E%3Cpath d=%22M0 .5h24M0 12.5h24M6 0v12M18 12v12%22 stroke=%22rgba%28120,96,50,.20%29%22 stroke-width=%221%22 fill=%22none%22/%3E%3C/svg%3E");}
@@ -866,6 +870,15 @@ html[data-theme="dark"] #menu::before{opacity:.28;filter:brightness(.55);}
 #menu.simple #quickModes.q-collapsed .q-sep{display:none;}
 #menu.simple #quickModes.q-collapsed .q-mode:not([data-mode="decouverte"]){display:none;}
 @media (max-width:720px){#menu.simple #quickModes .q-mode[data-mode="h2he"] > span{display:none;} #menu.simple #quickModes .q-mode[data-mode="h2he"].sel > span{display:-webkit-box;}}
+/* V5.209 : « Autres parcours » en quatre cartes (maquette L1.1) : ces règles passent après celles des strates et du socle */
+#menu.simple #quickModes .q-other{grid-column:2/4;margin:4px 0 0;}
+#menu.simple #quickModes .q-other .q-mode[data-mode],#menu.simple #quickModes .q-other .q-card{grid-column:auto;margin:0;position:static;clip-path:none;background:var(--panel) none;background-image:none;border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;flex-wrap:nowrap;align-items:flex-start;gap:4px;min-height:92px;width:auto;text-decoration:none;font-size:14px;text-align:left;animation:none;box-shadow:none;color:var(--text);}
+#menu.simple #quickModes .q-other .q-mode[data-mode] b,#menu.simple #quickModes .q-other .q-mode[data-mode] b span,#menu.simple #quickModes .q-other .q-mode[data-mode] > span{color:var(--text);opacity:1;}
+#menu.simple #quickModes .q-other .q-mode[data-mode] > span,#menu.simple #quickModes .q-other .q-card .mini-txt > span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:12.5px;color:var(--muted);line-height:1.4;flex:none;}
+#menu.simple #quickModes .q-other .q-mode.sel{box-shadow:0 0 0 2px var(--ink);border-color:var(--ink);}
+#menu.simple #quickModes .q-other .q-card:hover,#menu.simple #quickModes .q-other .q-mode:hover{border-color:var(--ink);}
+#menu.simple #quickModes .q-other #quickMiniBtn,#menu.simple #quickModes .q-other #dailyBtn{margin:0;}
+@media (max-width:720px){#menu.simple #quickModes .q-other{grid-column:1/-1;padding:0 var(--g);}#menu.simple #quickModes .q-other .q-mode[data-mode] > span{display:none;}}
 /* V5.167 : accueil plus fluide. Entrée en cascade, transitions douces sur la sélection et les survols, défilement doux, rythme vertical régulier. Tout est coupé si le visiteur réduit les animations. */
 @keyframes homeUp{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
 @media (prefers-reduced-motion:no-preference){
@@ -1336,15 +1349,19 @@ div[style*="line-height:1.75"]:not([style*="text-align"]):not([style*="display:f
         <button type="button" class="q-mode" data-mode="expert"><b><svg class="ico qm-ico" aria-hidden="true"><use href="#qm-derrick"/></svg><span class="i18n" data-fr="Senior" data-en="Senior">Senior</span></b><span class="i18n" data-fr="Budget serré, marché volatile. Chaque forage compte." data-en="Tight budget, volatile market. Every well counts.">Budget serré, marché volatile. Chaque forage compte.</span><i><span class="i18n" data-fr="12×12 · 20 ans" data-en="12×12 · 20 yrs">12×12 · 20 ans</span></i></button>
         <button type="button" class="q-mode" data-mode="expedition"><b><svg class="ico qm-ico" aria-hidden="true"><use href="#qm-globe"/></svg><span class="i18n" data-fr="Grande exploration" data-en="Grand exploration">Grande exploration</span></b><span class="i18n" data-fr="Carte 30×30, plusieurs provinces géologiques, budget étendu." data-en="30×30 map, several geological provinces, larger budget.">Carte 30×30, plusieurs provinces géologiques, budget étendu.</span><i><span class="i18n" data-fr="30×30 · 35 ans" data-en="30×30 · 35 yrs">30×30 · 35 ans</span></i></button>
         <div class="q-sep"><span class="i18n" data-fr="Autres parcours" data-en="Other tracks">Autres parcours</span></div>
+        <div class="q-other" id="quickOther">
+    <button class="adv-reset q-card" id="dailyBtn"><span id="dailyLbl">Défi du jour</span></button>
         <button type="button" class="q-mode" data-mode="h2he"><b><svg class="ico qm-ico" aria-hidden="true"><use href="#i-flask"/></svg><span class="i18n" data-fr="Hydrogène et hélium" data-en="Hydrogen and helium">Hydrogène et hélium</span></b><span class="i18n" data-fr="Ressources de la transition : hydrogène naturel (serpentinisation du socle) ou hélium (uranium du craton piégé sous le sel). Budget 10 M$, objectif 30 M$, 20 ans." data-en="Transition resources: natural hydrogen (basement serpentinization) or helium (craton uranium trapped under salt). $10M budget, $30M goal, 20 years.">Ressources de la transition : hydrogène naturel (serpentinisation du socle) ou hélium (uranium du craton piégé sous le sel). Budget 10 M$, objectif 30 M$, 20 ans.</span></button>
         <button type="button" class="q-mode sm" data-mode="tp"><b><svg class="ico qm-ico" aria-hidden="true"><use href="#qm-cap"/></svg><span class="i18n" data-fr="Mode TP" data-en="Practice mode">Mode TP</span></b><span class="i18n" data-fr="Objectif géologique, pas financier : identifiez les 2 meilleures cibles et justifiez-les." data-en="Geological goal, not financial: identify the 2 best targets and justify them.">Objectif géologique, pas financier : identifiez les 2 meilleures cibles et justifiez-les.</span></button>
+      <button type="button" id="quickMiniBtn" class="q-card"><span class="mini-ico" aria-hidden="true">🎮</span><span class="mini-txt"><b><span class="i18n" data-fr="Mini-jeux" data-en="Mini-games">Mini-jeux</span></b><span class="i18n" data-fr="S'entraîner entre deux parties : quiz, lecture de logs, sismique, console de forage" data-en="Practice between games: quizzes, log reading, seismic, drilling console">S'entraîner entre deux parties : quiz, lecture de logs, sismique, console de forage</span></span><span class="mini-chip" id="quickMiniCount"></span></button>
+        </div>
       </div>
-      <div class="q-basin-row"><div class="q-lbl"><span class="i18n" data-fr="Bassin" data-en="Basin">Bassin</span></div>
+      <button type="button" id="homeMoreBtn" class="home-more-btn" aria-expanded="false"><span class="i18n" data-fr="Plus : bassin, mode Expert, importer une partie, tutoriel, bibliothèque, avis" data-en="More: basin, Expert mode, import a game, tutorial, library, feedback">Plus : bassin, mode Expert, importer une partie, tutoriel, bibliothèque, avis</span> <svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <div class="q-basin-row home-more"><div class="q-lbl"><span class="i18n" data-fr="Bassin" data-en="Basin">Bassin</span></div>
       <select id="quickBasin" class="drill-select" aria-label="Bassin géologique"></select></div>
-      <div class="q-brief" id="quickBrief"></div>
+      <div class="q-brief home-more" id="quickBrief"></div>
       <div class="q-sum" id="quickSummary"></div>
-      <button type="button" id="quickMiniBtn"><span class="mini-ico" aria-hidden="true">🎮</span><span class="mini-txt"><b><span class="i18n" data-fr="Mini-jeux" data-en="Mini-games">Mini-jeux</span></b><span class="i18n" data-fr="S'entraîner entre deux parties : quiz, lecture de logs, sismique, console de forage" data-en="Practice between games: quizzes, log reading, seismic, drilling console">S'entraîner entre deux parties : quiz, lecture de logs, sismique, console de forage</span></span><span class="mini-chip" id="quickMiniCount"></span></button>
-      <button type="button" class="est-clear" id="menuCustomBtn">⚙ <span class="i18n" data-fr="Personnaliser la partie (carte, seed, difficulté, affichage, mini-jeux)" data-en="Customize (map, seed, difficulty, display, mini-games)">Personnaliser la partie (carte, seed, difficulté, affichage, mini-jeux)</span></button>
+      <button type="button" class="est-clear home-more" id="menuCustomBtn">⚙ <span class="i18n" data-fr="Personnaliser la partie (carte, seed, difficulté, affichage, mini-jeux)" data-en="Customize (map, seed, difficulty, display, mini-games)">Personnaliser la partie (carte, seed, difficulté, affichage, mini-jeux)</span></button>
     </div>
 
     <div class="menu-section active" id="tab-mode">
@@ -1585,12 +1602,11 @@ div[style*="line-height:1.75"]:not([style*="text-align"]):not([style*="display:f
       </div>
     </div>
 
-    <div class="home-tools">
+    <div class="home-tools home-more">
     <button class="adv-reset" id="menuImportBtn" onclick="importGamePick()" style="width:100%;text-align:center;margin-bottom:8px;"><span class="i18n" data-fr="Importer une partie (fichier)" data-en="Import a game (file)">Importer une partie (fichier)</span></button>
     <button class="adv-reset" id="menuFeedbackBtn" onclick="fbOpen()" style="width:100%;text-align:center;margin-bottom:8px;"><span class="i18n" data-fr="Faire un retour sur le jeu" data-en="Send feedback about the game">Faire un retour sur le jeu</span></button>
     <button class="adv-reset" id="openLithoHomeBtn" style="width:100%;text-align:center;margin-bottom:8px;"><span class="i18n" data-fr="Bibliothèque des lithologies" data-en="Lithology library">Bibliothèque des lithologies</span></button>
     <button class="adv-reset" id="openTutorialBtn" style="width:100%;text-align:center;margin-bottom:8px;"><span class="i18n" data-fr="Tutoriel (2 min)" data-en="Tutorial (2 min)">Tutoriel (2 min)</span></button>
-    <button class="adv-reset" id="dailyBtn" style="width:100%;text-align:center;margin-bottom:8px;"><span id="dailyLbl">Défi du jour</span></button>
     </div>
     <div class="start-bar"><div class="start-sum" id="startSum"></div><button class="start-btn" id="startBtn">▶ <span class="i18n" data-fr="DÉMARRER" data-en="START">DÉMARRER</span></button></div>
   </div>
@@ -5672,7 +5688,7 @@ function drillBlock(blockId, method, equip, est, prog){
 
   const rigWait = (G.simple || satD) ? 0 : rigWaitFor(blockId);
   const drillingMonths = (method==='strati' ? Math.max(1, Math.round(depth/1200)) : Math.max(2, Math.round(depth/600*(1 + (prog ? 0.12*prog.shoes.length : 0))*(satD ? RIG.satTime : 1)))) + rigWait;
-  G.drilling.push({blockId, method, equip, cost, depth, cf, lat, az:azLat, prog: prog || null, mcm, pmult: satD ? satD.pm : undefined, rig: satD ? { id:satD.rig.id, d:satD.d } : null, startMonth:G.month, endMonth:G.month+drillingMonths, rigWait, farm: farmShare ? { share:farmShare, pay:farmPay } : null,
+  G.drilling.push({blockId, estProb: (blocks[blockId].estimate && typeof blocks[blockId].estimate.prob==='number') ? blocks[blockId].estimate.prob : null, method, equip, cost, depth, cf, lat, az:azLat, prog: prog || null, mcm, pmult: satD ? satD.pm : undefined, rig: satD ? { id:satD.rig.id, d:satD.d } : null, startMonth:G.month, endMonth:G.month+drillingMonths, rigWait, farm: farmShare ? { share:farmShare, pay:farmPay } : null,
                    est: est && (est.p!==null || est.bucket!==null) ? {p:est.p, bucket:est.bucket} : null});
   b.el?.classList.add('drilling');
   if(method==='strati') addLog(TR(`🧪 Sondage stratigraphique lancé : bloc (${b.x},${b.y}).`,`🧪 Stratigraphic test well started: block (${b.x},${b.y}).`), 'ev');
@@ -5751,7 +5767,7 @@ function resolveDrillingCore(d){
     if(azf.why) addLog(TR(`🧭 Drain foré à l'azimut ${d.az}° : production ×${azf.f.toFixed(2)} (${azf.why}).`,`🧭 Lateral drilled at azimuth ${d.az}°: production ×${azf.f.toFixed(2)} (${azf.why}).`), azf.f>=1?'ev':'bad');
     const initProd = azf.f * (isFrac ? fracProdOf(sh.q, sh.thick, d.lat||2000, b) * fz : prodIdx(b.trueQuality, res?.thicknessLocal||20, res?.permeability, b.pressureRes) * (d.pmult ?? me.prodMult) * (d.rig ? rigInterf(b) : 1) * prodSite(b) * (b.res ? RESOURCES[b.res].prodMult : 1));
     if(isFrac) b.fracInfo = { ...sh, lat:d.lat||2000, ip:initProd };
-    const well = {blockId:d.blockId, method:d.method, equip:d.equip, cost:d.cost, wi:1-fs,
+    const well = {blockId:d.blockId, estProb:d.estProb, method:d.method, equip:d.equip, cost:d.cost, wi:1-fs,
                   studyLevelAtDrill:b.studyLevel, limitingFactor, factors, month:G.month,
                   production:initProd, comps:[isFrac ? {q0:initProd, t0:0, dc:SHALE_DECL} : b.res ? {q0:initProd, t0:0, dc:RESOURCES[b.res].decl} : {q0:initProd, t0:0}], wp: G.advOn ? waterParams(b, isFrac) : null, fp: G.advOn ? fluidParams(b, isFrac) : null, rd: null, cum:0, monthsActive:0, status:'producing',
                   isGas:b.isGas, offshore:b.isOffshore, eorActive:false, eorMonthsLeft:0};
@@ -5776,7 +5792,7 @@ function resolveDrillingCore(d){
     if(d.reentry){ d.cost += (prevDry && prevDry.cost) || 0; b.reentryDone = true; }
     b.dryHole = true;
     b.wrongTarget = !!labMissed;
-    b.dryHoleInfo = {pick: G.labPick, reentry: !!d.reentry, method:d.method, cost:d.cost, studyLevelAtDrill:b.studyLevel, limitingFactor, factors, month:G.month, techFail: (progRes && progRes.lost) ? true : (!geoOk ? false : true),
+    b.dryHoleInfo = {estProb:d.estProb, pick: G.labPick, reentry: !!d.reentry, method:d.method, cost:d.cost, studyLevelAtDrill:b.studyLevel, limitingFactor, factors, month:G.month, techFail: (progRes && progRes.lost) ? true : (!geoOk ? false : true),
       techDetail: (!geoOk ? null : {equip:d.equip, depth:Math.round(trueDepth), rel:techRel, tooDeep})};
     b.el?.classList.add('dry-hole');
     if(!G.simple && !isFrac){ const hk = (progRes && progRes.lost) || !techOk ? ['forage', TR('incident ou échec technique du matériel','technical incident or equipment failure'), 'technical incident or equipment failure'] : labMissed ? ['logs', TR('mauvais horizon visé','wrong horizon targeted'), 'wrong horizon targeted'] : ({ 'piège':['cards', TR('piège absent ou trop petit','missing or too small trap'), 'missing or too small trap'], 'couverture':['faille', TR('couverture qui fuit','leaking seal'), 'leaking seal'], 'réservoir':['lames', TR('roche trop fermée pour couler','rock too tight to flow'), 'rock too tight to flow'], 'charge':['rockeval', TR('charge insuffisante en hydrocarbures','insufficient hydrocarbon charge'), 'insufficient hydrocarbon charge'] })[limitingFactor]; if(hk) G.mgHint = { key:hk[0], cause:hk[1], causeEn:hk[2], x:b.x, y:b.y }; }
@@ -7452,12 +7468,12 @@ function discoveryRecapHtml(){
   let n = 0; const rows = ev.map(e=>`<div class="dr-row"><span class="dr-m">${ml(e.m)}</span>${e.k==='s' ? `<span class="dr-n">${++n}</span>` : ic(e.k)}<span class="dr-t">${e.t}</span><span class="dr-c">${k$(e.c)}</span></div>`).join('');
   const studyCost = ev.filter(e=>e.k==='s').reduce((a,e)=>a+e.c,0), drills = ev.filter(e=>e.k!=='s'), drillCost = drills.reduce((a,e)=>a+e.c,0), avgDrill = drills.length ? drillCost/drills.length : 0;
   const dry = ev.find(e=>e.k==='d'), win = ev.find(e=>e.k==='w');
-  const pr = b => b && b.estimate && typeof b.estimate.prob==='number' ? Math.round(b.estimate.prob*100) : null;
+  const pr = x => x && typeof x.estProb==='number' ? Math.round(x.estProb*100) : null;
   const card = (i,t,body) => `<div class="dr-card"><div class="dr-ck"><span class="dr-n ok"><svg class="ico" aria-hidden="true"><use href="#i-check"/></svg></span>${TR('IDÉE','IDEA')} ${i}</div><b>${t}</b><p>${body}</p></div>`;
   const f1 = v => v.toFixed(1).replace('.', document.documentElement.lang==='en'?'.':','), f2 = v => v.toFixed(2).replace('.', document.documentElement.lang==='en'?'.':',');
   const c1 = card(1, TR('Étudier avant de forer','Study before drilling'), avgDrill>0 ? TR(`Vos études ont coûté ${f2(studyCost/1e6)} M$, soit ${f1(studyCost/avgDrill)} forage${studyCost/avgDrill>=2?'s':''}.`,`Your studies cost ${f2(studyCost/1e6)} M$, or ${f1(studyCost/avgDrill)} well${studyCost/avgDrill>=2?'s':''}.`) : TR(`Vos études ont coûté ${f2(studyCost/1e6)} M$.`,`Your studies cost ${f2(studyCost/1e6)} M$.`));
   const c2 = card(2, TR('Il faut les quatre','All four are needed'), TR('Roche mère, réservoir, piège, couverture : un seul facteur manquant et le puits est sec.','Source rock, reservoir, trap, seal: a single missing factor and the well is dry.'));
-  const pd = dry && dry.b ? pr(dry.b) : null, pw = win && win.b ? pr(win.b) : null;
+  const pd = dry && dry.b ? pr(dry.b.dryHoleInfo) : null, pw = win && win.b ? pr(win.b.well) : null;
   const c3 = card(3, TR('Une chance n\'est pas une certitude','A chance is not a certainty'), (pd!=null && pw!=null) ? TR(`À ${pd} % estimés, un puits a échoué ; à ${pw} %, un autre a réussi.`,`At ${pd} % estimated, one well failed; at ${pw} %, another one succeeded.`) : TR('Même une forte probabilité estimée peut finir par un puits sec, et l\'inverse.','Even a high estimated probability can end in a dry hole, and the reverse.'));
   const lines = [`GeoExplorer ${(document.title.match(/V[\d.]+/)||[''])[0]} · ${TR('Découverte','Discovery')} · ${TR('graine','seed')} ${G.seedShown||'-'}`, `${TR('Durée de jeu','Game time')} : ${G.month} ${TR('mois','months')}`, `${TR('Études','Studies')} : ${ev.filter(e=>e.k==='s').length} · ${TR('forages','wells')} : ${drills.length} (${G.wells.length} ${TR('productif','productive')}, ${drills.length-G.wells.length} ${TR('sec','dry')})`, `${TR('Budget final','Final budget')} : ${f2(G.budget/1e6)} M$`];
   const sum = lines.join('\n').replace(/&/g,'&amp;').replace(/</g,'&lt;');
@@ -12431,6 +12447,10 @@ const QUICK_BASINS = [['random',TR('🎲 Aléatoire (libre)','🎲 Random (free)
   _qmTitles(); window.__qmTitles = _qmTitles;   // V5.160 : texte complet en infobulle (la carte le tronque à 4 lignes)
   document.querySelectorAll('#quickModes .q-mode').forEach(b=>b.addEventListener('click', ()=>{ document.querySelector(`.mode-card[data-mode="${b.dataset.mode}"]`)?.click(); quickRefresh(); }));
   document.getElementById('menuCustomBtn').addEventListener('click', ()=>setMenuSimple(false));
+  { const menu = document.getElementById('menu'), mb = document.getElementById('homeMoreBtn');
+    if(menu && mb){ if(!navigator.webdriver || window.__homeFirstRun) menu.classList.add('more-closed');   // V5.209 : replié pour les vrais joueurs ; déplié sous test pour garder les accès directs
+      const sync = ()=>mb.setAttribute('aria-expanded', String(!menu.classList.contains('more-closed')));
+      sync(); mb.addEventListener('click', ()=>{ menu.classList.toggle('more-closed'); sync(); }); } }
   { const mm = document.getElementById('miniGamesModal'), openM = ()=>{ mm.style.display = 'flex'; quickRefresh(); }, closeM = ()=>{ mm.style.display = 'none'; };
     document.getElementById('quickMiniBtn')?.addEventListener('click', openM); document.getElementById('miniGamesClose')?.addEventListener('click', closeM);
     document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeM(); }); window.__closeMiniGames = closeM; }
@@ -12484,7 +12504,11 @@ function quickRefresh(){
   }
   const seed = document.getElementById('geoSeed')?.value.trim();
   const sm = document.getElementById('quickSummary');
-  { const ss = document.getElementById('startSum'); if(ss && sm) setTimeout(()=>{ ss.textContent = sm.textContent; }, 0); }
+  { const ss = document.getElementById('startSum'); if(ss && sm) setTimeout(()=>{
+      const m = menuConfig.mode, yrs = { junior:25, expert:20, expedition:35 }[m], nm = MODE_NAMES[m]||m, g = menuConfig.gridSize, bs = BASIN_NAMES[menuConfig.basinType]||menuConfig.basinType;
+      const l1 = nm + ' · ' + (m==='decouverte' ? TR('environ 10 minutes','about 10 minutes') : yrs ? TR(`${yrs} ans de jeu`,`${yrs} game years`) : (bs||'')),
+            l2 = TR(`carte ${g}×${g}`,`${g}×${g} map`) + (m==='decouverte' ? TR(' · règles allégées',' · lighter rules') : ' · ' + bs) + ' · ' + (menuConfig.financeMode ? 'Finance' : TR('sans Finance','no Finance'));
+      ss.textContent = l1 + '\n' + l2; }, 0); }
   if(sm) sm.textContent = TR(`${MODE_NAMES[menuConfig.mode]||menuConfig.mode} · ${BASIN_NAMES[menuConfig.basinType]||menuConfig.basinType} · ${menuConfig.financeMode?'Finance':'Géologie pure'} · ${menuConfig.gridSize}×${menuConfig.gridSize}${seed?' · seed '+seed:''}`,`${MODE_NAMES[menuConfig.mode]||menuConfig.mode} · ${BASIN_NAMES[menuConfig.basinType]||menuConfig.basinType} · ${menuConfig.financeMode?'Finance':'Pure geology'} · ${menuConfig.gridSize}×${menuConfig.gridSize}${seed?' · seed '+seed:''}`);
 }
 function setMenuSimple(on){
@@ -17217,6 +17241,29 @@ details.fold > summary::-webkit-details-marker{ display:none; }
 .tuto-prev{border:1px solid var(--line);background:transparent;color:var(--text);border-radius:8px;padding:11px 18px;font:inherit;cursor:pointer;}
 .tuto-nextlbl{flex:1;text-align:right;font-size:13px;color:var(--muted);}
 .tuto-next{border:0;background:var(--ink);color:var(--on-ink);border-radius:8px;padding:12px 22px;font:inherit;font-weight:700;cursor:pointer;}
+/* V5.209 (maquette L1.1) : pastilles radio, grille « Autres parcours », lien « Plus », résumé du bas en deux lignes */
+#quickModes .q-mode[data-mode="decouverte"],#quickModes .q-mode[data-mode="junior"],#quickModes .q-mode[data-mode="expert"],#quickModes .q-mode[data-mode="expedition"]{padding-left:54px;}
+#quickModes .q-mode[data-mode="decouverte"]::before,#quickModes .q-mode[data-mode="junior"]::before,#quickModes .q-mode[data-mode="expert"]::before,#quickModes .q-mode[data-mode="expedition"]::before{content:'';position:absolute;left:18px;top:50%;width:22px;height:22px;margin-top:-11px;border:2px solid var(--ink);border-radius:50%;background:transparent;box-sizing:border-box;}
+#quickModes .q-mode.sel::before{background:var(--ink);}
+#quickModes .q-mode.sel::after{content:'';position:absolute;left:25px;top:50%;width:6px;height:11px;margin-top:-8px;border:solid var(--on-ink);border-width:0 2px 2px 0;transform:rotate(45deg);}
+#quickModes .q-mode.sel b{text-decoration:none;}
+.q-other{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:8px;}
+.q-other .q-mode,.q-other .q-card{margin:0 !important;min-height:88px;}
+.q-card{display:flex;flex-direction:column;gap:4px;text-align:left;padding:12px;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:10px;cursor:pointer;font-family:var(--sans);width:auto !important;}
+.q-card:hover{border-color:var(--line-strong);}
+.q-card .mini-ico{display:none;}
+.q-card .mini-txt{display:flex;flex-direction:column;gap:4px;}
+.q-card .mini-txt b,#dailyBtn #dailyLbl{font-size:14px;}
+.q-card .mini-txt > span{font-size:12.5px;color:var(--muted);line-height:1.4;}
+.q-card .mini-ico + .mini-txt ~ *{display:none;}
+#dailyBtn.q-card{background:var(--panel);}
+.home-more-btn{display:block;margin:12px 0 4px;background:none;border:0;color:var(--text);text-decoration:underline;font:inherit;font-size:13.5px;cursor:pointer;padding:4px 0;text-align:left;}
+.home-more-btn .ico{width:14px;height:14px;vertical-align:-2px;transition:transform .15s;}
+#menu.more-closed .home-more{display:none !important;}
+#menu:not(.more-closed) .home-more-btn .ico{transform:rotate(180deg);}
+.start-sum{white-space:pre-line;}
+.start-sum::first-line{font-family:var(--sans);font-size:15px;font-weight:700;color:var(--on-ink);}
+@media (max-width:720px){.q-other{grid-template-columns:1fr 1fr;}}
 /* V5.203 (maquette L1.2) : options de la partie, groupes, interrupteurs en encre (action), étiquettes, résumé à droite */
 #labOptModal .lo-box{max-width:1260px;width:100%;padding:28px 28px 24px;border-radius:16px;}
 .lo-top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;}
