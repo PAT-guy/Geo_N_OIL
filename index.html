@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.194</title>
+<title>GeoExplorer V5.195</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -2950,7 +2950,9 @@ function generateGeology(gridSize, basinType, offshore, seed){
       const pinchT = clamp((proj + pinchOrg + .5)*2, 0, 1); // 0=biseau total, 1=épaisseur max
       // V5.131 : contre le flanc d'un diapir le réservoir s'amincit (25 % de l'épaisseur au contact, retour à 100 % à 1,1 rayon), comme sur la coupe : ce que l'on dessine est ce que le forage et le volume voient
       let saltThin = 1; saltDomes.forEach(sd=>{ const dr = Math.hypot(x-sd.x, y-sd.y)/sd.r; if(dr > 0.4 && dr < 1.1){ const u = (dr-0.4)/0.7; saltThin = Math.min(saltThin, 0.25 + 0.75*u*u*(3-2*u)); } });
-      const resThicknessLocal = inSalt ? 0 : localStrat[reservoirIdx>=0?reservoirIdx:0].thickness * Math.min(1,pinchT*2) * saltThin;
+      // V5.195 : en mer, les réservoirs sont plus épais (turbidites, grands lobes, plateformes carbonatées) : épaisseur × OFFSHORE_THICK, qui remplace une partie de l'ancien facteur de production ×16
+      const isOffEarly = offshore && ((x-gridSize/2)*shoreCos+(y-gridSize/2)*shoreSin + shoreAmp*Math.sin((-((x-gridSize/2)*shoreSin)+((y-gridSize/2)*shoreCos))*shoreFreq) + (offshoreRatio-.5)*gridSize*.9 > 0);
+      const resThicknessLocal = inSalt ? 0 : localStrat[reservoirIdx>=0?reservoirIdx:0].thickness * Math.min(1,pinchT*2) * saltThin * (isOffEarly ? OFFSHORE_THICK : 1);
 
       // Construire la pile de profondeurs (toit de chaque horizon), à partir
       // de la colonne de CETTE province, pas de la colonne globale
@@ -4862,7 +4864,8 @@ const prodIdx = (q, h, k, P) => { if(!(q>0 && h>0)) return 0; const kh = (k!==un
 // (30 contre 32) et la production moyenne par puits est la même (1 650 contre 1 750 bbl/mois avant coefficient de site). L'écart réel de débit (10 à 50 fois) vient de la complétion :
 // un emplacement de plateforme coûte très cher, donc chaque puits est complété pour le débit maximal (tubage large, gas lift, pompes), alors qu'un puits à terre est petit et simple.
 // OFFSHORE_PROD_MULT représente cette complétion (ancien nom : coefficient de production en mer). ×16 : environ 680 bbl/j médian, dans la fourchette de 500 à 3 000 bbl/j.
-let OFFSHORE_PROD_MULT = 16;
+const OFFSHORE_THICK = 2.5;
+let OFFSHORE_PROD_MULT = 11;   // V5.195 : ancien ×16 = épaisseur 2,5 (géologie) × 11 (complétion : gros tubages, arbres sous-marins, puits multilatéraux)
 // Coûts d'un site en mer : forage et charges fixes mensuelles (à terre : 8 k$ par mois)
 let OFFSHORE_COST_MULT = 6, OFFSHORE_OPEX = 80000;
 // Coût des forages : les prix des services pétroliers (appareils de forage, équipes) suivent le cours du brut avec un
