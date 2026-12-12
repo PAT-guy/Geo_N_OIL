@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.217</title>
+<title>GeoExplorer V5.218</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -267,6 +267,10 @@ html[data-theme="dark"]{
 /* Sondages */
 .block .slot-tl i{ display: block; width: max(5px, 11cqw); height: max(5px, 11cqw); background: var(--ink); box-shadow: 0 0 0 .9px var(--panel2); }
 .block .slot-tl i:nth-child(n+4){ display: none; }
+.block .slot-tl i.t-seismic2d{height:max(2px,4cqw);align-self:center;} .block .slot-tl i.t-welllog{width:max(2px,4cqw);} .block .slot-tl i.t-core{border-radius:50%;}
+.block .slot-tl i.t-rockeval{transform:rotate(45deg) scale(.8);} .block .slot-tl i.t-gravity{clip-path:polygon(50% 0,100% 100%,0 100%);box-shadow:none;opacity:.6;}
+.block .slot-tl i.t-strati{border-radius:50%;background:transparent;box-shadow:inset 0 0 0 max(1.5px,3cqw) var(--ink),0 0 0 .9px var(--panel2);}
+.sond-chip i.t-strati,.block .sp i.t-strati{border-radius:50%;background:transparent;box-shadow:inset 0 0 0 2px #1d2b3a;} html[data-theme="dark"] .sond-chip i.t-strati{box-shadow:inset 0 0 0 2px #f2e6c9;}
 .block .slot-tl b{ font: 600 11px var(--sans); line-height: 1; }
 .block[data-t="M"] .slot-tl i:nth-child(n+2), .block[data-t="M"] .slot-tl b{ display: none; }
 .block[data-t="S"] .slot-tl, .block[data-t="XS"] .slot-tl, .block[data-t="T"] .slot-tl{ display: none; }
@@ -4526,9 +4530,11 @@ function gsNextBest(kind){
 function krgPick(id){ const b=blocks[id]; if(!b) return; selectedBlock=id; rerenderAllBlocks(); renderGeoPanel(b); renderStudiesPanel(b); renderGuide(); if(isMobileLayout()) renderMobileSheet(); else showMobileScreen('geo'); }
 // V5.184 : SYMBOLOGIE DES BLOCS SONDÉS. Chaque étude laisse un repère dans le coin de la case (forme seule, sans couleur : barre = sismique 2D, carré = sismique 3D, disque = carotte, barre verticale = log,
 // triangle = gravimétrie, losange = Rock-Eval). Le bouton Sondés encadre les blocs étudiés ou forés selon les types cochés dans la légende et estompe les autres.
-const SOND_TYPES = [['gravity','Gravimétrie','Gravity'],['seismic2d','Sismique 2D','2D seismic'],['seismic3d','Sismique 3D','3D seismic'],['core','Carotte','Core'],['rockeval','Rock-Eval','Rock-Eval'],['welllog','Log de puits','Well log'],['well','Puits producteur','Producing well'],['dry','Puits sec','Dry hole']];
+const SOND_TYPES = [['gravity','Gravimétrie','Gravity'],['seismic2d','Sismique 2D','2D seismic'],['seismic3d','Sismique 3D','3D seismic'],['core','Carotte','Core'],['rockeval','Rock-Eval','Rock-Eval'],['welllog','Log de puits','Well log'],['strati','Sondage stratigraphique','Stratigraphic survey hole'],['well','Puits producteur','Producing well'],['dry','Puits sec','Dry hole']];
 let SOND_ON = false; const SOND_OFF = new Set();
-function sondTypes(b){ const t = new Set(); (b.studies||[]).forEach(q=>{ if(SOND_TYPES.some(x=>x[0]===q.type)) t.add(q.type); }); if(b.well) t.add('well'); if(b.dryHole) t.add('dry'); return t; }
+function sondTypes(b){ const t = new Set(); (b.studies||[]).forEach(q=>{ if(SOND_TYPES.some(x=>x[0]===q.type)) t.add(q.type); }); if(b.strati) t.add('strati'); if(b.well) t.add('well'); if(b.dryHole) t.add('dry'); return t; }
+// V5.218 : sur la carte, les pastilles les plus rares d'abord (la gravimétrie couvre souvent toute la carte et ne doit pas chasser le reste)
+const SOND_PRIO = ['strati','welllog','core','rockeval','seismic3d','seismic2d','gravity'];
 function sondRender(){
   const lg = document.getElementById('sondLegend'), bt = document.getElementById('sondBtn'); if(!lg || !bt) return;
   bt.classList.toggle('on', SOND_ON); bt.setAttribute('aria-pressed', SOND_ON?'true':'false');
@@ -8113,7 +8119,7 @@ function renderBlock(b){
   { const FE=gsFaultEdges(), er=FE.right[b.id], eb=FE.bottom[b.id];
     if(er) div.insertAdjacentHTML('beforeend', `<span class="fe fe-r ${er.level}" title="${gsFaultTitle(er).replace(/"/g,'&quot;')}"></span>`);
     if(eb) div.insertAdjacentHTML('beforeend', `<span class="fe fe-b ${eb.level}" title="${gsFaultTitle(eb).replace(/"/g,'&quot;')}"></span>`); }
-  { const st = sondTypes(b), pip = [...st].filter(t=>t!=='well'&&t!=='dry');
+  { const st = sondTypes(b), pip = [...st].filter(t=>t!=='well'&&t!=='dry').sort((x,y)=>SOND_PRIO.indexOf(x)-SOND_PRIO.indexOf(y));
     if(pip.length && !G.simple) div.insertAdjacentHTML('beforeend', `<span class="slot slot-tl">${pip.slice(0,3).map(t=>`<i class="t-${t}"></i>`).join('')}${pip.length>3?'<b>+</b>':''}</span>`);
     if(SOND_ON && !G.simple){ div.classList.add([...st].some(t=>!SOND_OFF.has(t)) ? 'sond-hit' : 'sond-dim'); } }
   if(rigOf(b) && !G.simple){ const r = rigOf(b), bld = r.ready>G.month; div.classList.add('has-rig','has-bl'); div.insertAdjacentHTML('beforeend', `<span class="slot slot-bl${bld?' building':''}" title="${TR('RIG','RIG')}${bld?TR(' (en construction)',' (under construction)'):''}"><svg class="rig" aria-hidden="true"><use href="#${bld?'rig-c-build':(b.isOffshore?'rig-sea':'rig-c')}"/></svg></span>`); }
@@ -8442,6 +8448,9 @@ function renderGeoPanel(b){
     }
   }
 
+  // V5.218 : un sondage sans diagraphie n'affichait rien ici ; on dit pourquoi et on propose l'étude
+  if(b.strati && !stratiHasLog(b)){ const free = G.mode==='sandbox', c = stratiLogCost(b);
+    html+=`<div class="ps-section">${TR('Diagraphie du sondage','Survey hole log')}</div><div class="est-card" id="stratiNoLog" style="margin-top:0;"><div style="font-size:12.5px;color:var(--muted);line-height:1.5;margin-bottom:8px;">${TR('Pas encore de log : la carotte donne la lithologie, mais les courbes (GR, résistivité, densité, neutron, sonique) sont une étude à part.','No log yet: the core gives the lithology, but the curves (GR, resistivity, density, neutron, sonic) are a separate study.')}</div><button type="button" class="study-btn study-btn-compact" id="stratiNoLogBtn" ${(G.budget>=c||free)?'':'disabled'} onclick="stratiLog(${b.id})"><svg class="ico" aria-hidden="true"><use href="#i-chart"/></svg> ${TR('Faire la diagraphie : ','Run the log: ')}${free?TR('Gratuit','Free'):formatM(c)}</button></div>`; }
   // Diagraphies (courbes) puis log stratigraphique complet
   if(e?.horizons) html+=wellLogHtml(b, { ui:true }) + systemsHtml(b);
   if(e?.horizons){

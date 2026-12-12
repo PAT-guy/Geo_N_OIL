@@ -1410,3 +1410,9 @@ Le bloc d'outils du bas de l'accueil (qui n'apparaissait qu'après « Plus ») e
 ## V5.217 : derrick sur la ligne de forage de l'accueil, « Reprendre » déplacé
 
 La ligne pointillée de l'accueil (`#menu.simple::after`, ordinateur seulement) part désormais 38 px plus bas et un derrick SVG (`#menuDerrick`, couleur rouille, mêmes variables `--dx`/`--dt` que la ligne) occupe cet espace : il se lit comme le trou de forage qui descend vers le mode choisi. `#menuDerrick` est un élément SVG : `hidden` se pose avec `setAttribute`, pas avec la propriété (qui n'existe pas sur SVG). Le bloc `.home-resume` (boutons « Reprendre ») quitte le haut de l'écran, que la ligne traversait, pour se placer juste au-dessus de la barre DÉMARRER.
+
+## V5.218 : log absent après un sondage carotté
+
+Un sondage stratigraphique carotté n'a pas de log tant que la diagraphie (étude payante à part, `stratiLog`, 90 k$) n'est pas faite : c'est voulu (la carotte donne la lithologie, le log donne les courbes). Mais le panneau du bloc n'affichait alors rien, sans explication. Il montre maintenant une carte « Diagraphie du sondage » (`#stratiNoLog`) qui dit pourquoi le log manque et propose l'étude (`#stratiNoLogBtn`). Test : `tools/tests/sondage_log.js`.
+
+Même version : pastilles d'études de la carte. Le sondage stratigraphique n'avait aucun symbole (`b.strati` n'est pas une étude) et les pastilles de `.slot-tl` étaient toutes des carrés identiques, la gravimétrie (présente sur presque tous les blocs) occupant les trois places. Ajouts : type `strati` dans `SOND_TYPES` (anneau creux, donc « trou »), formes propres à chaque étude dans `.slot-tl` (cercle carotte, losange Rock-Eval, barre fine log, barre plate 2D, triangle atténué gravimétrie) et tri `SOND_PRIO` : sondage, log, carotte, Rock-Eval, 3D, 2D, puis gravimétrie en dernier. Limite : aux zooms S, XS et T la case est trop petite, `.slot-tl` reste masqué. Test : `tools/tests/pastilles_sondage.js`.
