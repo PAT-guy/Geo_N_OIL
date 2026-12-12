@@ -8,7 +8,7 @@ const path = require('path');
     await pg.addInitScript(()=>{try{localStorage.setItem('geoexplorer_tutorialSeen','1')}catch(e){}});
     await pg.goto('file://'+path.resolve(__dirname,'../../index.html')); await pg.waitForTimeout(300);
     await pg.tap('#startBtn'); await pg.waitForTimeout(200);
-    const pick = await pg.evaluate(()=>[...document.querySelectorAll('.lab-pick')].filter(e=>e.offsetParent).map(e=>e.getBoundingClientRect().height));
+    const pick = await pg.evaluate(()=>[...document.querySelectorAll('#labOptModal .lo-seg button,#labOptModal .lo-close,#labOptModal .lo-cancel,#labOptModal .lo-go,#labOptModal .lo-chev,.lab-pick')].filter(e=>e.offsetParent).map(e=>e.getBoundingClientRect().height));
     ok(pick.length>0 && Math.min(...pick)>=39.5, nom+' : chips des options >= 40 px ('+Math.min(...pick)+')');
     await pg.tap('#labOptGo'); await pg.waitForTimeout(500);
     await pg.evaluate(()=>{ setSpeed(0); G.budget=30e6; });

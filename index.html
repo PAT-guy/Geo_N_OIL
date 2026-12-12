@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.202</title>
+<title>GeoExplorer V5.203</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -841,7 +841,7 @@ html[data-theme="dark"] #menu::before{opacity:.28;filter:brightness(.55);}
 #menu.simple #firstVisit #firstVisitGo{background:var(--on-ink) !important;color:var(--ink) !important;text-decoration:none !important;padding:6px 14px !important;font-weight:600;}
 #menu.simple .start-bar{background:var(--ink);color:var(--on-ink);margin-top:26px;padding-top:14px;box-shadow:none;}
 #menu.simple .start-bar .start-sum{color:var(--on-ink);opacity:.8;}
-#menu.simple .start-bar #startBtn{background:var(--on-action);color:var(--action);letter-spacing:.06em;}   /* V5.202 : rouille réservée aux probabilités, l'action est en encre/ivoire */
+#menu.simple .start-bar #startBtn{background:var(--on-action);color:var(--action);letter-spacing:.06em;}   /* V5.203 : rouille réservée aux probabilités, l'action est en encre/ivoire */
 #menu.simple .start-bar{display:flex;align-items:center;justify-content:space-between;gap:24px;padding-left:max(var(--g),calc(50vw - 330px));padding-right:max(var(--g),calc(50vw - 330px));}
 #menu.simple .start-bar .start-sum{flex:1;min-width:0;margin:0;text-align:left;}
 #menu.simple .start-bar #startBtn{width:auto;min-width:200px;margin-top:0;padding:14px 28px;}
@@ -9548,28 +9548,65 @@ function labOptOpen(mode){
 function labOptClose(){ const el = document.getElementById('labOptModal'); if(el) el.classList.remove('open'); }
 function labOptSet(k, v){ labOptDraft[k] = v; if(k==='mute' && !v) labOptDraft.cal = false; labOptRender(); }
 function labOptPreset(k){ labOptDraft = { ...labOptDraft, ...LAB_PRESETS[k].o }; labOptRender(); }
+// V5.203 (maquette L1.2) : métadonnées d'affichage des options (étiquette, ligne courte, effet en jeu)
+const LAB_SCORED = ['finance','mute','real','dhi','cal','pick','thick','rigprog','advfluids','analyses'];
+const LAB_META = {
+  mute:{ tag:'dur', s:TR('La coupe montre des contrastes, jamais les roches.','The section shows contrasts, never the rocks.'), eff:TR('La coupe montre des contrastes.','The section shows contrasts.') },
+  real:{ tag:'real', s:TR('Bruit, faux réflecteurs, axe en temps double (ms).','Noise, false reflectors, two-way time axis (ms).'), eff:TR('Imagerie bruitée.','Noisy imaging.') },
+  dhi:{ tag:'dur', s:TR('La 3D donne une classe d\'anomalie, pas un pourcentage.','3D gives an anomaly class, not a percentage.'), eff:TR('Indices de fluides à interpréter.','Fluid indicators to interpret.') },
+  cal:{ tag:'dur', s:TR('Un puits n\'éclaire le profil qu\'une fois calé.','A well only lights up the profile once tied.'), eff:TR('Calage obligatoire.','Tie required.') },
+  pick:{ tag:'dur', s:TR('Vous visez vous-même l\'horizon réservoir sur la coupe.','You aim at the reservoir horizon yourself on the section.'), eff:TR('Vous désignez la cible.','You designate the target.') },
+  thick:{ tag:'real', s:TR('L\'épaisseur change d\'un bloc à l\'autre.','Thickness changes from block to block.'), eff:TR('Les couches varient en épaisseur.','Layers vary in thickness.') },
+  rigprog:{ tag:'dur', s:TR('Vous composez boue, tubages et matériel avant chaque puits.','You set mud, casings and equipment before each well.'), eff:TR('Programme de forage à composer.','Drilling programme to set.') },
+  advfluids:{ tag:'real', s:TR('Eau, qualité du brut, pression du réservoir.','Water, crude quality, reservoir pressure.'), eff:TR('Production avancée.','Advanced production.') },
+  analyses:{ tag:'dur', s:TR('Vous faites vous-même les calculs sur un puits foré.','You do the calculations yourself on a drilled well.'), eff:TR('Analyses à faire soi-même.','Analyses to do yourself.') },
+  finance:{ tag:'real', s:TR('Emprunts, stockage, couverture du prix, accidents.','Loans, storage, price hedging, accidents.'), eff:TR('Emprunts et accidents possibles.','Loans and accidents possible.') },
+  nolimit:{ tag:'aide', s:TR('La partie ne finit que par la victoire ou la faillite.','The game ends only by victory or bankruptcy.') },
+  calc:{ tag:'aide', s:TR('Une calculatrice et des formules à champs vides.','A calculator and blank-field formulas.') },
+  cheat:{ tag:'aide', s:TR('Affiche la vraie coupe à tout moment.','Shows the true section at any time.') },
+};
+let labOptOpenKey = null;
+function labOptToggle(k){ labOptOpenKey = labOptOpenKey===k ? null : k; labOptRender(); }
+// préréglage actif : celui dont les valeurs sont toutes égales, sinon le plus proche (écarts listés)
+function labOptPresetState(o){
+  let best = null;
+  Object.entries(LAB_PRESETS).forEach(([key,p])=>{ const diff = Object.keys(p.o).filter(k=>LAB_META[k] && !!o[k]!==!!p.o[k]); if(!best || diff.length<best.diff.length) best = { key, diff, exact:diff.length===0 }; });
+  return best || { key:null, diff:[], exact:false };
+}
 function labOptRender(){
   const el = document.getElementById('labOptModal'); if(!el) return; const o = labOptDraft;
-  const row = (k, titre, desc, dis) => `<label class="lab-opt-row ${dis?'dis':''}"><input type="checkbox" ${o[k]?'checked':''} ${dis?'disabled':''} onchange="labOptSet('${k}', this.checked)"><span><b>${titre}</b><br><span class="lab-mut">${desc}</span></span></label>`;
-  keepScroll(el); el.innerHTML = `<div class="lab-cal-box"><b style="font-size:15px;">${TR(`Options de la partie`,`Game options`)}</b>
-    <div class="lab-note" style="margin-top:2px;">${TR(`Réglez les règles avancées avant de commencer. Vous pouvez les verrouiller pour toute la partie.`,`Set the advanced rules before starting. You can lock them for the whole game.`)}</div>
-    <div class="lab-chips">${Object.entries(LAB_PRESETS).map(([k,p])=>`<button class="lab-pick" title="${p.d}" onclick="labOptPreset('${k}')">${p.label}</button>`).join('')}</div>
-    ${row('finance', TR('Mode finance','Finance mode'), TR('Emprunts, stockage du pétrole, couverture du prix (hedging), récupération assistée, accidents. ','Loans, oil storage, price hedging, enhanced recovery, accidents. ') + (labOptMode==='start' ? TR('Désactivé : partie centrée sur la géologie et le budget.','Off: game focused on geology and the budget.') : TR('Choisi au lancement : non modifiable en cours de partie.','Chosen at launch: cannot be changed during the game.')), labOptMode!=='start')}
-    ${row('mute', TR('Sismique muette','Silent seismic'), TR('La sismique ne montre que des contrastes (bleu : l\'impédance augmente, rouge : elle diminue), jamais les roches. La lithologie n\'apparaît sur la coupe qu\'après un forage et un log. Désactivée : la coupe affiche les lithologies comme dans les règles d\'origine.','Seismic only shows contrasts (blue: impedance increases, red: it decreases), never rocks. Lithology appears on the section only after a well and a log. Off: the section shows lithologies as in the original rules.'))}
-    ${row('pick', TR('Désigner la cible soi-même','Designate the target yourself'), TR('Le jeu ne dit pas quel horizon est le réservoir. Il faut le viser sur la coupe avant de forer : un mauvais choix donne un puits sec, un bon choix rapporte un bonus (une fois par province).','The game does not tell you which horizon is the reservoir. You must aim at it on the section before drilling: a wrong choice gives a dry hole, a good choice earns a bonus (once per province).'))}
-    ${row('cal', TR('Calage puits-sismique obligatoire','Mandatory well-seismic tie'), TR('Un puits ne propage sa lithologie le long du profil qu\'une fois calé (mini-jeu vitesse moyenne). Sans calage, il ne dévoile que sa propre colonne. Demande la sismique muette.','A well only propagates its lithology along the profile once tied (average velocity mini-game). Without a tie, it only reveals its own column. Requires silent seismic.'), !o.mute)}
-    ${row('dhi', TR('Indices de fluides à interpréter','Fluid indicators to interpret'), TR('La sismique 3D ne donne plus un pourcentage précis mais une classe d\'anomalie d\'amplitude (nulle, faible, modérée, forte), visible sur la coupe comme une tache brillante. Les faux positifs existent : gaz, charbon, calcaire serré.','3D seismic no longer gives a precise percentage but an amplitude anomaly class (none, weak, moderate, strong), visible on the section as a bright spot. False positives exist: gas, coal, tight limestone.'))}
-    ${row('real', TR('Imagerie sismique réaliste','Realistic seismic imaging'), TR('Bruit croissant avec la profondeur, multiples (faux réflecteurs), qualité de traitement variable selon la ligne (retraitement payant), axe de temps double en ms.','Noise increasing with depth, multiples (false reflectors), processing quality varying by line (paid reprocessing), two-way time axis in ms.'))}
-    ${row('thick', TR('Épaisseurs variables des couches','Variable layer thicknesses'), TR('Une couche n\'a plus la même épaisseur partout : plus épaisse dans les bas structuraux, plus mince sur les hauts, avec une dérive latérale propre à chaque couche. Désactivée : épaisseur constante dans une province, comme dans les règles d\'origine. Attention : la carte générée pour une même graine n\'est pas la même selon ce réglage.','A layer no longer has the same thickness everywhere: thicker in structural lows, thinner on highs, with a lateral drift specific to each layer. Off: constant thickness within a province, as in the original rules. Note: the map generated for a given seed is not the same depending on this setting.'), labOptMode!=='start')}
-    ${row('nolimit', TR('Aucune limite de temps','No time limit'), TR('La partie ne s\'arrête pas à la fin de la durée prévue du niveau (20, 25 ou 35 ans) : elle ne se termine que par la victoire ou la faillite. Modifiable en cours de partie tant que les options ne sont pas verrouillées.','The game does not stop at the end of the level\'s planned duration (20, 25 or 35 years): it ends only by victory or bankruptcy. Can be changed during the game as long as the options are not locked.'))}
-    ${row('calc', TR('Calculatrice','Calculator'), TR('Un bouton 🧮 donne une calculatrice et des formules de rendement à champs vides pendant la partie, comme dans les mini-jeux. Elle ne lit rien de la partie et ne remplit aucun champ. ','A 🧮 button gives a calculator and blank-field yield formulas during the game, as in the mini-games. It reads nothing from the game and fills no field. ') + (labOptMode==='start' ? TR('Désactivée par défaut en mode TP (devoir noté).','Off by default in Practice mode (graded work).') : ''))}
-    ${row('advfluids', TR('Production avancée','Advanced production'), TR('Eau et BSW (percée d\'eau, camion, injection, recyclage), qualité du brut et du gaz (API, soufre, GOR, gaz associé), capacité de traitement et d\'export, pression de réservoir et mécanismes de drainage. Désactivée : économie simple, sans ces règles. ','Water and BSW (breakthrough, trucking, injection, recycling), oil and gas quality (API, sulphur, GOR, associated gas), processing and export capacity, reservoir pressure and drive mechanisms. Off: simple economics without these rules. ') + (labOptMode==='start' ? TR('Activée par défaut en Senior et en Grande exploration.','On by default in Senior and Grand Exploration.') : TR('Choisie au lancement : non modifiable en cours de partie.','Chosen at launch: cannot be changed during a game.')), labOptMode!=='start')}
-    ${row('rigprog', TR('Dimensionner le forage','Size the drilling programme'), TR('Avant chaque forage, vous composez le programme : densité de boue par section, sabots de tubage, matériel, face à la fenêtre de pression du bloc (pores et fracturation). Une boue trop légère donne une venue d\'effluents, trop lourde des pertes ou un coincement ; un tubage de plus coûte et charge l\'appareil. Désactivé : le forage se lance directement, comme avant.','Before each well you compose the programme: mud density per section, casing shoes, equipment, against the block\'s pressure window (pore and fracture). Mud that is too light gives a kick, too heavy gives losses or sticking; one more casing costs money and loads the rig. Off: the well is launched directly, as before.'))}
-    ${row('analyses', TR('Analyses du métier','Trade analyses'), TR('Sur un bloc foré, vous faites vous-même les calculs : volumes et réserves, déclin et prix d\'équilibre, perméabilité par l\'essai de puits, facteur limitant. Chaque analyse réussie rapporte une prime de 60 k$ (une fois par bloc), sans pénalité si vous vous trompez. Désactivé : le jeu ne vous demande aucun calcul.','On a drilled block you do the calculations yourself: volumes and reserves, decline and break-even price, permeability from the well test, limiting factor. Each analysis passed earns a $60k bonus (once per block), with no penalty if you are wrong. Off: the game asks for no calculation.'))}
-    ${row('cheat', TR('Bouton « Voir la vérité » (triche)','“Show the truth” button (cheat)'), TR('Affiche la vraie coupe géologique à tout moment.','Shows the true geological section at any time.'))}
-    <label class="lab-opt-row" style="border-top:1px solid var(--line);margin-top:6px;padding-top:8px;"><input type="checkbox" ${o.locked?'checked':''} onchange="labOptSet('locked', this.checked)"><span><b>${TR(`🔒 Verrouiller ces options`,`🔒 Lock these options`)}</b><br><span class="lab-mut">${TR(`Aucune modification possible en cours de partie, et le bouton « vérité » est retiré.`,`No changes possible during the game, and the “truth” button is removed.`)}</span></span></label>
-    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px;position:sticky;bottom:-14px;background:var(--panel);padding:10px 0 4px;"><button class="lab-pick" onclick="labOptCancel()">${labOptMode==='start'?TR('Retour','Back'):'Annuler'}</button><button class="lab-pick sel" id="labOptGo" onclick="labOptValidate()">${labOptMode==='start'?TR('Lancer la partie','Start the game'):'Appliquer'}</button></div></div>`;
+  const R = {};
+  const row = (k, titre, desc, dis) => { R[k] = { titre, desc, dis }; };
+  row('finance', TR('Mode finance','Finance mode'), TR('Emprunts, stockage du pétrole, couverture du prix (hedging), récupération assistée, accidents. ','Loans, oil storage, price hedging, enhanced recovery, accidents. ') + (labOptMode==='start' ? TR('Désactivé : partie centrée sur la géologie et le budget.','Off: game focused on geology and the budget.') : TR('Choisi au lancement : non modifiable en cours de partie.','Chosen at launch: cannot be changed during the game.')), labOptMode!=='start');
+  row('mute', TR('Sismique muette','Silent seismic'), TR('La sismique ne montre que des contrastes (bleu : l\'impédance augmente, rouge : elle diminue), jamais les roches. La lithologie n\'apparaît sur la coupe qu\'après un forage et un log. Désactivée : la coupe affiche les lithologies comme dans les règles d\'origine.','Seismic only shows contrasts (blue: impedance increases, red: it decreases), never rocks. Lithology appears on the section only after a well and a log. Off: the section shows lithologies as in the original rules.'));
+  row('pick', TR('Désigner la cible soi-même','Designate the target yourself'), TR('Le jeu ne dit pas quel horizon est le réservoir. Il faut le viser sur la coupe avant de forer : un mauvais choix donne un puits sec, un bon choix rapporte un bonus (une fois par province).','The game does not tell you which horizon is the reservoir. You must aim at it on the section before drilling: a wrong choice gives a dry hole, a good choice earns a bonus (once per province).'));
+  row('cal', TR('Calage puits-sismique obligatoire','Mandatory well-seismic tie'), TR('Un puits ne propage sa lithologie le long du profil qu\'une fois calé (mini-jeu vitesse moyenne). Sans calage, il ne dévoile que sa propre colonne. Demande la sismique muette.','A well only propagates its lithology along the profile once tied (average velocity mini-game). Without a tie, it only reveals its own column. Requires silent seismic.'), !o.mute);
+  row('dhi', TR('Indices de fluides à interpréter','Fluid indicators to interpret'), TR('La sismique 3D ne donne plus un pourcentage précis mais une classe d\'anomalie d\'amplitude (nulle, faible, modérée, forte), visible sur la coupe comme une tache brillante. Les faux positifs existent : gaz, charbon, calcaire serré.','3D seismic no longer gives a precise percentage but an amplitude anomaly class (none, weak, moderate, strong), visible on the section as a bright spot. False positives exist: gas, coal, tight limestone.'));
+  row('real', TR('Imagerie sismique réaliste','Realistic seismic imaging'), TR('Bruit croissant avec la profondeur, multiples (faux réflecteurs), qualité de traitement variable selon la ligne (retraitement payant), axe de temps double en ms.','Noise increasing with depth, multiples (false reflectors), processing quality varying by line (paid reprocessing), two-way time axis in ms.'));
+  row('thick', TR('Épaisseurs variables des couches','Variable layer thicknesses'), TR('Une couche n\'a plus la même épaisseur partout : plus épaisse dans les bas structuraux, plus mince sur les hauts, avec une dérive latérale propre à chaque couche. Désactivée : épaisseur constante dans une province, comme dans les règles d\'origine. Attention : la carte générée pour une même graine n\'est pas la même selon ce réglage.','A layer no longer has the same thickness everywhere: thicker in structural lows, thinner on highs, with a lateral drift specific to each layer. Off: constant thickness within a province, as in the original rules. Note: the map generated for a given seed is not the same depending on this setting.'), labOptMode!=='start');
+  row('nolimit', TR('Aucune limite de temps','No time limit'), TR('La partie ne s\'arrête pas à la fin de la durée prévue du niveau (20, 25 ou 35 ans) : elle ne se termine que par la victoire ou la faillite. Modifiable en cours de partie tant que les options ne sont pas verrouillées.','The game does not stop at the end of the level\'s planned duration (20, 25 or 35 years): it ends only by victory or bankruptcy. Can be changed during the game as long as the options are not locked.'));
+  row('calc', TR('Calculatrice','Calculator'), TR('Un bouton 🧮 donne une calculatrice et des formules de rendement à champs vides pendant la partie, comme dans les mini-jeux. Elle ne lit rien de la partie et ne remplit aucun champ. ','A 🧮 button gives a calculator and blank-field yield formulas during the game, as in the mini-games. It reads nothing from the game and fills no field. ') + (labOptMode==='start' ? TR('Désactivée par défaut en mode TP (devoir noté).','Off by default in Practice mode (graded work).') : ''));
+  row('advfluids', TR('Production avancée','Advanced production'), TR('Eau et BSW (percée d\'eau, camion, injection, recyclage), qualité du brut et du gaz (API, soufre, GOR, gaz associé), capacité de traitement et d\'export, pression de réservoir et mécanismes de drainage. Désactivée : économie simple, sans ces règles. ','Water and BSW (breakthrough, trucking, injection, recycling), oil and gas quality (API, sulphur, GOR, associated gas), processing and export capacity, reservoir pressure and drive mechanisms. Off: simple economics without these rules. ') + (labOptMode==='start' ? TR('Activée par défaut en Senior et en Grande exploration.','On by default in Senior and Grand Exploration.') : TR('Choisie au lancement : non modifiable en cours de partie.','Chosen at launch: cannot be changed during a game.')), labOptMode!=='start');
+  row('rigprog', TR('Dimensionner le forage','Size the drilling programme'), TR('Avant chaque forage, vous composez le programme : densité de boue par section, sabots de tubage, matériel, face à la fenêtre de pression du bloc (pores et fracturation). Une boue trop légère donne une venue d\'effluents, trop lourde des pertes ou un coincement ; un tubage de plus coûte et charge l\'appareil. Désactivé : le forage se lance directement, comme avant.','Before each well you compose the programme: mud density per section, casing shoes, equipment, against the block\'s pressure window (pore and fracture). Mud that is too light gives a kick, too heavy gives losses or sticking; one more casing costs money and loads the rig. Off: the well is launched directly, as before.'));
+  row('analyses', TR('Analyses du métier','Trade analyses'), TR('Sur un bloc foré, vous faites vous-même les calculs : volumes et réserves, déclin et prix d\'équilibre, perméabilité par l\'essai de puits, facteur limitant. Chaque analyse réussie rapporte une prime de 60 k$ (une fois par bloc), sans pénalité si vous vous trompez. Désactivé : le jeu ne vous demande aucun calcul.','On a drilled block you do the calculations yourself: volumes and reserves, decline and break-even price, permeability from the well test, limiting factor. Each analysis passed earns a $60k bonus (once per block), with no penalty if you are wrong. Off: the game asks for no calculation.'));
+  row('cheat', TR('Bouton « Voir la vérité » (triche)','“Show the truth” button (cheat)'), TR('Affiche la vraie coupe géologique à tout moment.','Shows the true geological section at any time.'));
+  const M = LAB_META;
+  const sw = k => { const r = R[k], m = M[k]; const tag = m.tag ? `<span class="lo-tag ${m.tag}">${m.tag==='dur'?TR('Plus dur','Harder'):m.tag==='real'?TR('Plus réaliste','More realistic'):TR('Aide','Help')}</span>` : '';
+    const open = labOptOpenKey===k;
+    return `<div class="lo-item ${r.dis?'dis':''} ${open?'open':''}"><div class="lo-head"><label class="lo-sw"><input type="checkbox" ${o[k]?'checked':''} ${r.dis?'disabled':''} aria-label="${m.s.replace(/"/g,'')}" onchange="labOptSet('${k}', this.checked)"><i></i></label><button type="button" class="lo-txt" onclick="labOptToggle('${k}')" aria-expanded="${open}"><span class="lo-t"><b>${r.titre}</b>${tag}</span><span class="lo-s">${m.s}</span>${k==='cal'&&!o.mute?`<span class="lo-req"><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg> ${TR('Demande la sismique muette','Requires silent seismic')}</span>`:''}</button><button type="button" class="lo-chev" aria-label="${TR('Détail','Details')}" onclick="labOptToggle('${k}')"><svg class="ico" aria-hidden="true"><use href="#i-chev"/></svg></button></div><div class="lo-more">${r.desc}</div></div>`; };
+  const col = (g, ks) => `<div class="lo-grp"><div class="lo-gt">${g}</div>${ks.map(sw).join('')}</div>`;
+  const pk = labOptPresetState(o), pr = pk.key ? LAB_PRESETS[pk.key] : null, nAct = LAB_SCORED.filter(k=>o[k]).length, lvl = Math.min(5, Math.max(1, Math.ceil(nAct*5/LAB_SCORED.length)));
+  const eff = LAB_SCORED.filter(k=>o[k] && M[k].eff).map(k=>M[k].eff);
+  keepScroll(el); el.innerHTML = `<div class="lab-cal-box lo-box"><div class="lo-top"><h2>${TR(`Options de la partie`,`Game options`)}</h2><span class="lo-sub">${labOptMode==='start' ? (MODE_NAMES[menuConfig.mode]||menuConfig.mode)+' · '+TR('réglables avant de commencer','adjustable before starting') : TR('en cours de partie','during the game')}</span><button type="button" class="lo-close" onclick="labOptCancel()">${TR('Fermer','Close')}</button></div>
+    <div class="lo-pre"><span>${TR('Partir d\'un préréglage','Start from a preset')}</span><div class="lab-chips lo-seg">${Object.entries(LAB_PRESETS).map(([k,p])=>`<button type="button" class="${pk.exact&&pk.key===k?'on':''}" title="${p.d}" onclick="labOptPreset('${k}')">${p.label}</button>`).join('')}</div><span class="lo-pd">${pr ? pr.label+' : '+pr.d : TR('Réglage personnalisé','Custom setting')}</span></div>
+    <div class="lo-grid"><div class="lo-cols"><div class="lo-col">${col(TR('Sismique','Seismic'),['mute','real','dhi','cal'])}${col(TR('Aides','Help'),['calc','cheat'])}</div><div class="lo-col">${col(TR('Géologie','Geology'),['pick','thick'])}${col(TR('Forage et production','Drilling and production'),['rigprog','advfluids','analyses'])}${col(TR('Économie et temps','Economy and time'),['finance','nolimit'])}</div></div>
+      <aside class="lo-side"><div class="lo-card"><div class="lo-k">${TR('Votre partie','Your game')}</div><div class="lo-name">${pk.exact ? pr.label : (pr ? pr.label+TR(', modifiée',', modified') : TR('Personnalisée','Custom'))}</div><div class="lo-bars">${[1,2,3,4,5].map(n=>`<span class="${n<=lvl?'on':''}"></span>`).join('')}</div><div class="lo-meta">${TR(`Difficulté ${lvl} sur 5 · ${nAct} options actives sur ${LAB_SCORED.length}`,`Difficulty ${lvl} of 5 · ${nAct} of ${LAB_SCORED.length} options on`)}</div>
+        ${pk.diff.length ? `<div class="lo-h">${TR('Différent du préréglage :','Different from the preset:')}</div><div>${pk.diff.map(k=>`${R[k].titre} ${o[k]?TR('activé','on'):TR('désactivé','off')}`).join('<br>')}</div>` : ''}
+        ${eff.length ? `<div class="lo-h">${TR('Ce qui change en jeu :','What changes in play:')}</div><div>${eff.join(' ')}</div>` : ''}</div>
+        <label class="lo-card lo-lock"><input type="checkbox" ${o.locked?'checked':''} onchange="labOptSet('locked', this.checked)"><span><b><svg class="ico" aria-hidden="true"><use href="#i-lock"/></svg> ${TR(`Verrouiller pour toute la partie`,`Lock for the whole game`)}</b><br><span class="lab-mut">${TR(`Plus aucun changement possible en cours de jeu, et le bouton « vérité » est retiré. Utile en TP noté.`,`No changes possible during the game, and the “truth” button is removed. Useful for graded practicals.`)}</span></span></label>
+        <div class="lo-btns"><button type="button" class="lo-cancel" onclick="labOptCancel()">${labOptMode==='start'?TR('Retour','Back'):TR('Annuler','Cancel')}</button><button type="button" class="lo-go" id="labOptGo" onclick="labOptValidate()">${labOptMode==='start'?TR('Valider et lancer','Confirm and start'):TR('Appliquer','Apply')}</button></div></aside></div></div>`;
 }
+
 function labOptCancel(){ labOptClose(); }
 function labOptValidate(){
   LABOPT = labNormOpt(labOptDraft);
@@ -12318,7 +12355,7 @@ const QUICK_BASINS = [['random',TR('🎲 Aléatoire (libre)','🎲 Random (free)
   // bandeau de premier lancement : visible tant qu'aucune partie n'a été lancée et que le joueur ne l'a pas écarté
   { const fv = document.getElementById('firstVisit'); let played = false; try { played = !!localStorage.getItem('geoexplorer_played'); } catch(e){}
     if(fv && !played) fv.style.display = '';
-    // V5.202 : plus de réduction à la seule Découverte au premier lancement (maquette L1.1) : les quatre niveaux restent visibles, Découverte est présélectionnée
+    // V5.203 : plus de réduction à la seule Découverte au premier lancement (maquette L1.1) : les quatre niveaux restent visibles, Découverte est présélectionnée
     if(!played && (!navigator.webdriver || window.__homeFirstRun)) setTimeout(()=>{ document.querySelector('#quickModes .q-mode[data-mode="decouverte"]')?.click(); menuConfig.financeMode = false; quickRefresh(); }, 0);
     document.getElementById('firstVisitGo')?.addEventListener('click', ()=>{ document.querySelector('#quickModes .q-mode[data-mode="decouverte"]')?.click(); if(fv) fv.style.display = 'none'; document.getElementById('startBtn')?.scrollIntoView({block:'center', behavior:'smooth'}); });
     document.getElementById('firstVisitLater')?.addEventListener('click', ()=>{ try { localStorage.setItem('geoexplorer_played','1'); } catch(e){} if(fv) fv.style.display = 'none'; }); }
@@ -17072,6 +17109,59 @@ details.fold > summary::-webkit-details-marker{ display:none; }
 .lab-opt-row.dis{opacity:.45;cursor:default;}
 .lab-opt-row input{margin-top:3px;flex:none;}
 .lab-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px;}
+/* V5.203 (maquette L1.2) : options de la partie, groupes, interrupteurs en encre (action), étiquettes, résumé à droite */
+#labOptModal .lo-box{max-width:1260px;width:100%;padding:28px 28px 24px;border-radius:16px;}
+.lo-top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;}
+.lo-top h2{font-family:var(--serif,Georgia,serif);font-size:26px;margin:0;font-weight:700;}
+.lo-sub{font-size:13px;color:var(--muted);flex:1;}
+.lo-close,.lo-cancel{border:1px solid var(--line);background:transparent;color:var(--text);border-radius:8px;padding:8px 16px;font:inherit;font-size:13.5px;cursor:pointer;}
+.lo-pre{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:16px 0 14px;font-size:13.5px;}
+.lo-seg{display:inline-flex;margin:0;gap:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;}
+.lo-seg button{border:0;border-left:1px solid var(--line);background:transparent;color:var(--text);padding:8px 16px;font:inherit;font-size:13.5px;cursor:pointer;min-height:0;}
+.lo-seg button:first-child{border-left:0;}
+.lo-seg button.on{background:var(--ink,#1c170e);color:var(--on-action,#f5efe0);}
+.lo-pd{font-size:13px;color:var(--muted);}
+.lo-grid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;align-items:start;}
+.lo-cols{display:grid;grid-template-columns:1fr 1fr;gap:28px;border:1px solid var(--line);border-radius:12px;padding:20px;}
+.lo-gt{font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:14px 0 4px;}
+.lo-col>.lo-grp:first-child .lo-gt{margin-top:0;}
+.lo-item{border-bottom:1px solid var(--line);padding:10px 0;}
+.lo-head{display:flex;gap:12px;align-items:flex-start;}
+.lo-item.dis{opacity:.55;}
+.lo-sw{flex:none;position:relative;width:42px;height:24px;margin-top:2px;cursor:pointer;}
+.lo-sw input{appearance:none;-webkit-appearance:none;position:absolute;inset:0;margin:0;border-radius:999px;background:var(--line);cursor:pointer;transition:background .15s;}
+.lo-sw input:checked{background:var(--ink,#1c170e);}
+.lo-sw input:focus-visible{outline:2px solid var(--ink,#1c170e);outline-offset:2px;}
+.lo-sw i{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--panel);pointer-events:none;transition:transform .15s;box-shadow:0 1px 2px rgba(0,0,0,.25);}
+.lo-sw input:checked + i{transform:translateX(18px);}
+.lo-txt{flex:1;text-align:left;background:none;border:0;color:var(--text);font:inherit;padding:0;cursor:pointer;display:block;}
+.lo-t{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14.5px;}
+.lo-s{display:block;font-size:12.5px;color:var(--muted);line-height:1.4;margin-top:2px;}
+.lo-req{display:block;font-size:11.5px;color:var(--muted);margin-top:2px;}
+.lo-req .ico{width:11px;height:11px;vertical-align:-1px;}
+.lo-tag{font-size:11px;border:1px solid currentColor;border-radius:999px;padding:0 8px;line-height:18px;font-weight:400;}
+.lo-tag.dur{color:var(--ink,#1c170e);}
+.lo-tag.real{color:#1f4f78;}
+.lo-tag.aide{color:#2c6a3d;}
+.lo-chev{flex:none;background:none;border:0;color:var(--muted);cursor:pointer;padding:4px;}
+.lo-chev .ico{width:16px;height:16px;transition:transform .15s;}
+.lo-item.open .lo-chev .ico{transform:rotate(180deg);}
+.lo-more{display:none;margin:8px 0 2px 54px;font-size:12.5px;line-height:1.55;color:var(--text);background:var(--bg-2,rgba(0,0,0,.04));border-radius:8px;padding:10px 12px;}
+.lo-item.open .lo-more{display:block;}
+.lo-card{display:block;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px;font-size:13px;line-height:1.5;}
+.lo-k{font-size:11.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);}
+.lo-name{font-family:var(--serif,Georgia,serif);font-size:23px;font-weight:700;margin:6px 0 10px;}
+.lo-bars{display:flex;gap:4px;margin-bottom:8px;}
+.lo-bars span{flex:1;height:8px;border-radius:2px;background:var(--line);}
+.lo-bars span.on{background:var(--ink,#1c170e);}
+.lo-meta{color:var(--muted);font-size:12.5px;padding-bottom:10px;border-bottom:1px solid var(--line);}
+.lo-h{font-weight:700;margin:10px 0 2px;}
+.lo-lock{display:flex;gap:12px;cursor:pointer;}
+.lo-lock input{width:20px;height:20px;flex:none;accent-color:var(--ink,#1c170e);margin-top:2px;}
+.lo-lock .ico{width:13px;height:13px;vertical-align:-1px;}
+.lo-btns{display:flex;gap:12px;margin-top:18px;}
+.lo-go{flex:1;border:0;background:var(--ink,#1c170e);color:var(--on-action,#f5efe0);border-radius:10px;padding:14px;font:inherit;font-weight:700;font-size:15px;cursor:pointer;}
+@media (max-width:980px){.lo-seg button,.lo-close,.lo-cancel,.lo-go{min-height:44px;}.lo-chev{min-width:44px;min-height:44px;}.lo-seg{flex-wrap:wrap;}.lo-grid{grid-template-columns:1fr;}.lo-cols{grid-template-columns:1fr;}#labOptModal .lo-box{padding:16px;}}
 #labCalModal{position:fixed;inset:0;z-index:1350;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:14px;}
 #labCalModal.open{display:flex;}
 .lab-cal-box{background:var(--panel);color:var(--text);border-radius:10px;padding:14px;max-width:560px;width:100%;max-height:96vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.4);}
