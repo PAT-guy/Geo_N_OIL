@@ -16,7 +16,7 @@
 </script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<title>GeoExplorer V5.212</title>
+<title>GeoExplorer V5.213</title>
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -9037,7 +9037,7 @@ function renderStudiesPanel(b){
       <select class="drill-select" id="fracLat" style="display:none" onchange="updateDrillSummary(${b.id})" aria-label="${TR('Longueur du drain horizontal','Horizontal lateral length')}">${FRAC_LATS.map(l=>`<option value="${l}" ${l===2000?'selected':''}>${TR(`Drain de ${l.toLocaleString()} m, ${fracStages(l)} étages`,`${l.toLocaleString()} m lateral, ${fracStages(l)} stages`)}</option>`).join('')}</select>${horAzSelectHtml(b.id)}
       <div class="drill-summary" id="drillSummary"></div>
       <div class="est-card">
-        <div class="est-row"><span>${TR(`Votre estimation de succès`,`Your success estimate`)}</span><b id="estPVal">${ensureEst(b).p===null?TR(TR('non estimé','not estimated'),'not estimated'):Math.round(ensureEst(b).p*100)+' %'}</b></div>
+        <div class="est-row"><span>${TR(`À votre avis, quelle chance de trouver des hydrocarbures ?`,`In your view, what is the chance of finding hydrocarbons?`)}</span><b id="estPVal" class="est-big">${ensureEst(b).p===null?TR(TR('non estimé','not estimated'),'not estimated'):Math.round(ensureEst(b).p*100)+' %'}</b></div>
         <input type="range" id="estP" min="0" max="100" step="5" value="${ensureEst(b).p===null?25:Math.round(ensureEst(b).p*100)}" oninput="estSetP(${b.id}, this.value)" aria-label="${TR(`Probabilité de succès estimée, en pourcentage`,`Estimated probability of success, in percent`)}">
         <div class="est-row" style="margin-top:6px;"><span>${TR(`Production initiale attendue (par mois)`,`Expected initial production (per month)`)}</span></div>
         <div class="est-buckets" id="estBuckets">${PROD_BUCKETS.map((bk,i)=>`<button type="button" data-i="${i}" class="${ensureEst(b).bucket===i?'sel':''}" onclick="estSetBucket(${b.id},${i})">${bk.label}</button>`).join('')}</div>
@@ -17315,6 +17315,8 @@ details.fold > summary::-webkit-details-marker{ display:none; }
 .dc-card.on{border-color:var(--ink);background:var(--panel2);box-shadow:0 0 0 1px var(--ink);}
 .dc-card.on::before{background:radial-gradient(var(--ink) 0 38%,transparent 42%);}
 .est-card{border-color:var(--ink);}
+.est-big{font-size:22px;white-space:nowrap;}
+.est-card .est-row:first-child{align-items:center;}
 /* V5.203 (maquette L1.2) : options de la partie, groupes, interrupteurs en encre (action), étiquettes, résumé à droite */
 #labOptModal .lo-box{max-width:1260px;width:100%;padding:28px 28px 24px;border-radius:16px;}
 .lo-top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;}

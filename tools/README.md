@@ -1390,3 +1390,6 @@ La légende de la carte (`#mapLegend`) ne montre que ce que la carte montre. Cha
 
 ## V5.212 (lot 2, L2.3 forage en cartes)
 Méthode et matériel de forage s'affichent en cartes à choisir (coût, production, profondeur max, fiabilité) sous un titre « Forer le bloc (x, y) ». Les listes `#drillMethod` et `#drillEquip` restent la source de vérité (invisibles mais présentes), `drillPick()` les pilote et `drillCardsSync()` met à jour les cartes. Non fait : fourchette du jeu sur le curseur d'estimation et affichage de la profondeur estimée du réservoir dans l'en-tête.
+
+## V5.213
+Carte d'estimation : question « À votre avis, quelle chance de trouver des hydrocarbures ? » et valeur en grand. La bande « Fourchette du jeu » de la maquette n'est pas faite : afficher la fourchette réelle fausserait le score de calibration.
