@@ -1,0 +1,60 @@
+{
+  "echelle": {
+    "paris": {
+      "historical": 920171757,
+      "l2": -1009484963,
+      "stableQuality": -1588097903,
+      "blocks": 657
+    },
+    "aquitaine": {
+      "historical": -15893764,
+      "l2": 2002584963,
+      "stableQuality": 1513413744,
+      "blocks": 582
+    },
+    "north_sea": {
+      "historical": 1197749434,
+      "l2": 1496216283,
+      "stableQuality": 2025287722,
+      "blocks": 109
+    },
+    "fluvial": {
+      "historical": -1123477800,
+      "l2": 1113228402,
+      "stableQuality": 991296420,
+      "blocks": 486
+    },
+    "reef": {
+      "historical": -1925833325,
+      "l2": -731447933,
+      "stableQuality": 1461778478,
+      "blocks": 402
+    }
+  },
+  "facies": {
+    "paris": {
+      "historical": -932623875,
+      "l2": 119170779,
+      "stableQuality": -463984234,
+      "blocks": 1024
+    },
+    "rift": {
+      "historical": 938820872,
+      "l2": 192501553,
+      "stableQuality": -2132814735,
+      "blocks": 1024
+    },
+    "aquitaine": {
+      "historical": 2120525905,
+      "l2": -1252270160,
+      "stableQuality": 1400121637,
+      "blocks": 1024
+    },
+    "foreland": {
+      "historical": -1839926301,
+      "l2": 459599823,
+      "stableQuality": -490286106,
+      "blocks": 1024
+    }
+  }
+}

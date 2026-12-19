@@ -9,6 +9,25 @@ const { chromium } = require('playwright'); const path = require('path');
       // province : trois blocs voisins (8 voisinages) à 40 % ou plus
       const strong=new Set(blocks.filter(b=>b.trueProbability>=0.4).map(b=>b.x+','+b.y)); let found=false; for(const key of strong){ const [x,y]=key.split(',').map(Number); let c=0; for(let dx=-1;dx<=1;dx++) for(let dy=-1;dy<=1;dy++) if((dx||dy) && strong.has((x+dx)+','+(y+dy))) c++; if(c>=2){ found=true; break; } } if(found) provOk++; maps.push(1); }
     const q=(a,f)=>[...a].sort((x,y)=>x-y)[Math.floor(a.length*f)]; o.n=maps.length; o.max5=q(mx,0.05); o.maxMin=Math.min(...mx); o.topMed=q(top,0.5); o.n50=q(n50,0.05); o.prov=provOk/maps.length;
+    // Série indépendante, évaluée avec l'échelle des nouvelles parties.
+    ROSE_V=3;
+    o.current={count:0,min:1,atLeastTwo:0,adjacent:0};
+    for(const bt of ['random','rift','passive','foreland','paris','north_sea','aquitaine','gulf_coast','permian']){
+      for(const size of [8,12,20]){
+        for(let i=0;i<8;i++){
+          generateGeology(size,bt,true,400057+i*977+bt.length*31+size);
+          const qualifying=blocks.filter(b=>b.trueProbability>=0.5).length;
+          const strong=blocks.filter(b=>b.trueProbability>=0.4);
+          const province=strong.some(b=>strong.filter(v=>v!==b &&
+            Math.abs(b.x-v.x)<=1 && Math.abs(b.y-v.y)<=1).length>=2);
+          o.current.count++;
+          o.current.min=Math.min(o.current.min,Math.max(...blocks.map(b=>b.trueProbability)));
+          o.current.atLeastTwo+=Number(qualifying>=2);
+          o.current.adjacent+=Number(province);
+        }
+      }
+    }
+    ROSE_V=2;
     // la carte de l'exemple : graine 17174, bassin aléatoire 12×12
     generateGeology(12,'random',true,17174); o.seed=Math.max(...blocks.map(b=>b.trueProbability));
     // maillon faible et bon système
@@ -23,6 +42,9 @@ const { chromium } = require('playwright'); const path = require('path');
   ok(R.topMed>=0.4, 'le meilleur décile des blocs vaut '+Math.round(R.topMed*100)+' % en médiane (V4.89 à V5.4 : 29 %)');
   ok(R.n50>=2 , 'au moins '+R.n50+' blocs à 50 % ou plus sur 95 % des cartes');
   ok(R.prov>=0.9, 'une vraie province (trois blocs voisins à 40 % ou plus) sur '+Math.round(R.prov*100)+' % des cartes');
+  const c=R.current;
+  ok(c.count===216 && c.min>=0.5 && c.atLeastTwo/c.count>=0.95 && c.adjacent/c.count>=0.9,
+    'échelle actuelle sur les graines réservées : '+JSON.stringify(c));
   ok(R.seed>=0.6, 'la carte de la graine 17174 (bassin aléatoire 12×12) a un bloc à '+Math.round(R.seed*100)+' % (avant : 40 %)');
   ok(R.weak<0.15 && R.noTrap<0.1 && R.strong>0.7, 'un maillon faible reste mortel : bon système '+Math.round(R.strong*100)+' %, charge à 0,1 '+Math.round(R.weak*100)+' %, piège absent '+Math.round(R.noTrap*100)+' %');
   ok(R.midV1>0.3 && R.midV1<0.45 && R.weakV1>0.2, 'échelle 1 conservée pour les anciennes sauvegardes ('+Math.round(R.midV1*100)+' % pour un bon bloc moyen)');

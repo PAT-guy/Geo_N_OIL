@@ -41,5 +41,26 @@ const { chromium } = require('playwright'); const path = require('path');
   // sur plusieurs graines : la reprise après panne ne rate jamais par la géologie
   const stat = await pg.evaluate(()=>{ let n=0, geoFail=0; for(let sd=1; sd<=30; sd++){ for(const b of blocks.filter(x=>!x.inSalt && !x.well && !x.dryHole).slice(0,6)){ b.dryHole=true; b.wrongTarget=false; b.dryHoleInfo={ method:'vertical', cost:1e6, techFail:true, limitingFactor:'piège', factors:{piège:0.5,réservoir:0.5,couverture:0.5,charge:0.5}, studyLevelAtDrill:1, month:0 }; b.reentryDone=false; G.labPick=null; LABOPT.pick=false; const eq='renforce'; const c=reentryCost(b,eq); if(c.tooDeep){ b.dryHole=false; b.dryHoleInfo=null; continue; } const d={ blockId:b.id, method:'vertical', equip:eq, cost:c.cost, depth:c.depth, cf:1, lat:0, prog:null, startMonth:0, endMonth:1, est:null, reentry:true, priorTechFail:true }; G.drilling.push(d); n++; b.__x=1; try{ resolveDrillingCore(d); }catch(e){} G.drilling=G.drilling.filter(x=>x!==d); if(b.dryHole && b.dryHoleInfo && !b.dryHoleInfo.techFail) geoFail++; if(b.well){ G.wells=G.wells.filter(w=>w!==b.well); b.well=null; } b.dryHole=false; b.dryHoleInfo=null; b.reentryDone=false; } } return {n,geoFail}; });
   ok(stat.n>0 && stat.geoFail===0,'après une panne, jamais d\'échec par la géologie à la reprise '+JSON.stringify(stat));
+  const lost = await pg.evaluate(()=>{
+    const b = blocks.find(block=>!block.inSalt && !block.well && !block.dryHole &&
+      !G.drilling.some(drill=>drill.blockId===block.id));
+    if(!b) return false;
+    b.trueProbability=0;
+    G.labPick=null;
+    LABOPT.pick=false;
+    const d = {blockId:b.id,method:'vertical',equip:'renforce',cost:3e6,
+      depth:b.topOfReservoir,cf:1,prog:{shoes:[]}};
+    const evaluate = progEvaluate;
+    try {
+      progEvaluate=()=>({extra:0,inc:[],lost:true});
+      resolveDrillingCore(d);
+    } finally { progEvaluate=evaluate; }
+    if(!b.dryHoleInfo?.techFail || b.dryHoleInfo.geoConfirmed!==false) return false;
+    const restored=JSON.parse(JSON.stringify(packBlocks()));
+    b.dryHoleInfo=unpackBlocks({hzRefs:restored.refs,blocks:restored.blocks})[b.id].dryHoleInfo;
+    resolveDrillingCore({...d,prog:null,reentry:true,priorTechFail:true});
+    return b.dryHole && !b.well && b.dryHoleInfo.techFail===false;
+  });
+  ok(lost,'une perte de puits avant confirmation ne garantit aucune découverte à la reprise');
   ok(errs.length===0,'aucune erreur JS '+errs.join('|'));
   await br.close(); console.log(ko?'ECHECS: '+ko:'TOUT OK'); process.exit(ko?1:0); })();

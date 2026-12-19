@@ -1,0 +1,397 @@
+{
+  "changes": {
+    "paris/41": {
+      "blocks": 196,
+      "counts": {
+        "charge": 196,
+        "probabilite": 181
+      }
+    },
+    "paris/42": {
+      "blocks": 196,
+      "counts": {
+        "charge": 196,
+        "probabilite": 183
+      }
+    },
+    "paris/43": {
+      "blocks": 196,
+      "counts": {
+        "charge": 196,
+        "probabilite": 188
+      }
+    },
+    "aquitaine/41": {
+      "blocks": 196,
+      "counts": {
+        "charge": 196,
+        "probabilite": 181
+      }
+    },
+    "aquitaine/42": {
+      "blocks": 196,
+      "counts": {
+        "charge": 196,
+        "probabilite": 194
+      }
+    },
+    "aquitaine/43": {
+      "blocks": 196,
+      "counts": {
+        "charge": 196,
+        "probabilite": 193
+      }
+    },
+    "north_sea/41": {
+      "blocks": 196,
+      "counts": {
+        "charge": 186,
+        "probabilite": 185
+      }
+    },
+    "north_sea/42": {
+      "blocks": 196,
+      "counts": {
+        "charge": 191,
+        "probabilite": 189
+      }
+    },
+    "north_sea/43": {
+      "blocks": 196,
+      "counts": {
+        "charge": 149,
+        "probabilite": 101
+      }
+    },
+    "permian/41": {
+      "blocks": 196,
+      "counts": {
+        "charge": 196,
+        "probabilite": 195
+      }
+    },
+    "permian/42": {
+      "blocks": 196,
+      "counts": {
+        "charge": 196,
+        "probabilite": 142
+      }
+    },
+    "permian/43": {
+      "blocks": 196,
+      "counts": {
+        "charge": 196,
+        "probabilite": 196
+      }
+    },
+    "gulf_coast/41": {
+      "blocks": 196,
+      "counts": {
+        "charge": 192,
+        "probabilite": 184
+      }
+    },
+    "gulf_coast/42": {
+      "blocks": 196,
+      "counts": {
+        "charge": 190,
+        "probabilite": 181
+      }
+    },
+    "gulf_coast/43": {
+      "blocks": 196,
+      "counts": {
+        "charge": 196,
+        "probabilite": 191
+      }
+    },
+    "rift/41": {
+      "blocks": 196,
+      "counts": {
+        "charge": 196,
+        "probabilite": 190
+      }
+    },
+    "rift/42": {
+      "blocks": 196,
+      "counts": {
+        "charge": 187,
+        "probabilite": 181
+      }
+    },
+    "rift/43": {
+      "blocks": 196,
+      "counts": {
+        "charge": 195,
+        "probabilite": 194
+      }
+    },
+    "foreland/41": {
+      "blocks": 196,
+      "counts": {
+        "charge": 196,
+        "probabilite": 191
+      }
+    },
+    "foreland/42": {
+      "blocks": 196,
+      "counts": {
+        "charge": 182,
+        "probabilite": 155
+      }
+    },
+    "foreland/43": {
+      "blocks": 196,
+      "counts": {
+        "charge": 196,
+        "probabilite": 183
+      }
+    },
+    "random/41": {
+      "blocks": 196,
+      "counts": {
+        "charge": 172,
+        "probabilite": 165
+      }
+    },
+    "random/42": {
+      "blocks": 196,
+      "counts": {
+        "charge": 184,
+        "probabilite": 175
+      }
+    },
+    "random/43": {
+      "blocks": 196,
+      "counts": {
+        "charge": 196,
+        "probabilite": 190
+      }
+    },
+    "fluvial/41": {
+      "blocks": 196,
+      "counts": {
+        "charge": 182,
+        "probabilite": 176
+      }
+    },
+    "fluvial/42": {
+      "blocks": 196,
+      "counts": {
+        "charge": 196,
+        "probabilite": 194
+      }
+    },
+    "fluvial/43": {
+      "blocks": 196,
+      "counts": {
+        "charge": 196,
+        "probabilite": 178
+      }
+    },
+    "reef/41": {
+      "blocks": 196,
+      "counts": {
+        "charge": 196,
+        "probabilite": 191
+      }
+    },
+    "reef/42": {
+      "blocks": 196,
+      "counts": {
+        "charge": 196,
+        "probabilite": 182
+      }
+    },
+    "reef/43": {
+      "blocks": 196,
+      "counts": {
+        "charge": 196,
+        "probabilite": 195
+      }
+    },
+    "passive/41": {
+      "blocks": 196,
+      "counts": {
+        "charge": 183,
+        "probabilite": 169
+      }
+    },
+    "passive/42": {
+      "blocks": 196,
+      "counts": {
+        "charge": 196,
+        "probabilite": 191
+      }
+    },
+    "passive/43": {
+      "blocks": 196,
+      "counts": {
+        "charge": 196,
+        "probabilite": 193
+      }
+    }
+  },
+  "signatures": {
+    "paris/41": {
+      "reference": "f9ec16eda351ee7d7879dcb29e5ae317b4450daadec9d4b18ff64144ce870ef4",
+      "candidate": "f9ec16eda351ee7d7879dcb29e5ae317b4450daadec9d4b18ff64144ce870ef4"
+    },
+    "paris/42": {
+      "reference": "15557fd2a91af6e57a8d03d95658c9575a864f41b68d4149349afb3ee0c73637",
+      "candidate": "15557fd2a91af6e57a8d03d95658c9575a864f41b68d4149349afb3ee0c73637"
+    },
+    "paris/43": {
+      "reference": "307bf5aba3043f9c1fe8b0451144055c56f6edd6ccfaf101cff15fe9f041ce98",
+      "candidate": "307bf5aba3043f9c1fe8b0451144055c56f6edd6ccfaf101cff15fe9f041ce98"
+    },
+    "aquitaine/41": {
+      "reference": "73c3125ac8d1075b5bc1e13fcf0d93fadbcfc08aabe4ba1d6125aa00a8551d4d",
+      "candidate": "73c3125ac8d1075b5bc1e13fcf0d93fadbcfc08aabe4ba1d6125aa00a8551d4d"
+    },
+    "aquitaine/42": {
+      "reference": "e2c29f061e90f3f4743f6c70ec087375da108e08aaf65ad8428536d6631ccb85",
+      "candidate": "e2c29f061e90f3f4743f6c70ec087375da108e08aaf65ad8428536d6631ccb85"
+    },
+    "aquitaine/43": {
+      "reference": "62c4b2c61d2d6c1e0af076e8a6216774169ad65a10212cf01a5657c18a0cbd2d",
+      "candidate": "62c4b2c61d2d6c1e0af076e8a6216774169ad65a10212cf01a5657c18a0cbd2d"
+    },
+    "north_sea/41": {
+      "reference": "2a79497f6e9ab6d02a55424db09ddda156197e252f35a6a56265e21c2ae9e844",
+      "candidate": "2a79497f6e9ab6d02a55424db09ddda156197e252f35a6a56265e21c2ae9e844"
+    },
+    "north_sea/42": {
+      "reference": "7c4006c46e50b4812a1f14e2868010f6e13902be7c118295e4e8a4dfb1f43391",
+      "candidate": "7c4006c46e50b4812a1f14e2868010f6e13902be7c118295e4e8a4dfb1f43391"
+    },
+    "north_sea/43": {
+      "reference": "71d5025b4e393843a1894674d8b3015c5f2f2664947587a9109fae731070d40a",
+      "candidate": "71d5025b4e393843a1894674d8b3015c5f2f2664947587a9109fae731070d40a"
+    },
+    "permian/41": {
+      "reference": "e056a253fe04c158f4f3afb30d8a7ff3b013e2413e05ed17f39936f205207285",
+      "candidate": "e056a253fe04c158f4f3afb30d8a7ff3b013e2413e05ed17f39936f205207285"
+    },
+    "permian/42": {
+      "reference": "2914f7e0a89d280e6f266d5f8a6e3bd6edd61675031c830f0b81df012b26772a",
+      "candidate": "2914f7e0a89d280e6f266d5f8a6e3bd6edd61675031c830f0b81df012b26772a"
+    },
+    "permian/43": {
+      "reference": "dfce7898c168801fc0a160bb28fa14f52f46b17faace2e9033caa4e5ed2c4fff",
+      "candidate": "dfce7898c168801fc0a160bb28fa14f52f46b17faace2e9033caa4e5ed2c4fff"
+    },
+    "gulf_coast/41": {
+      "reference": "acaa8495188cd6dfc351ebbd55839a66f4f6f98b23bcf3b25dbad9110ceb0557",
+      "candidate": "acaa8495188cd6dfc351ebbd55839a66f4f6f98b23bcf3b25dbad9110ceb0557"
+    },
+    "gulf_coast/42": {
+      "reference": "b554c8a48a4f67b7d163e99f37753e6dff2544b667d77adfd1928aa8dba83fda",
+      "candidate": "b554c8a48a4f67b7d163e99f37753e6dff2544b667d77adfd1928aa8dba83fda"
+    },
+    "gulf_coast/43": {
+      "reference": "e76dedb6c1cedc958f9e3a141e47bd67794dc8c217e1d53261d11d80062d0e09",
+      "candidate": "e76dedb6c1cedc958f9e3a141e47bd67794dc8c217e1d53261d11d80062d0e09"
+    },
+    "rift/41": {
+      "reference": "32fe6156523dfd2a99f210cb983c2fc3c0261927adb836f57f920d5bfb085ab7",
+      "candidate": "32fe6156523dfd2a99f210cb983c2fc3c0261927adb836f57f920d5bfb085ab7"
+    },
+    "rift/42": {
+      "reference": "8a2ca7638f2b2468c813bef7bd4d0d1915f3c0af7411eac7201623eb04872c90",
+      "candidate": "8a2ca7638f2b2468c813bef7bd4d0d1915f3c0af7411eac7201623eb04872c90"
+    },
+    "rift/43": {
+      "reference": "30cfba629610a51c20986821ddd0703132dda5a7dcd1acf72cb742de6fa5f696",
+      "candidate": "30cfba629610a51c20986821ddd0703132dda5a7dcd1acf72cb742de6fa5f696"
+    },
+    "foreland/41": {
+      "reference": "894e8862a423b71e5b26aa495616a029e965bfcbba9bb5dc1f8c5d90715c0639",
+      "candidate": "894e8862a423b71e5b26aa495616a029e965bfcbba9bb5dc1f8c5d90715c0639"
+    },
+    "foreland/42": {
+      "reference": "7ba7ec38fe5b06e517e9910a75ced5376d3b4b649d87413fac43817534de7f9c",
+      "candidate": "7ba7ec38fe5b06e517e9910a75ced5376d3b4b649d87413fac43817534de7f9c"
+    },
+    "foreland/43": {
+      "reference": "eafd59d6c007cdf400e82d3bb34b51685e4235451ace8f8bdd444892b388402f",
+      "candidate": "eafd59d6c007cdf400e82d3bb34b51685e4235451ace8f8bdd444892b388402f"
+    },
+    "random/41": {
+      "reference": "e429dd68e2c7ab41ffac6f03ed1949ffea62e63fc365ddb925f1ea8563e8eb68",
+      "candidate": "e429dd68e2c7ab41ffac6f03ed1949ffea62e63fc365ddb925f1ea8563e8eb68"
+    },
+    "random/42": {
+      "reference": "06b44ae1f0bfc29c5cc3c26a2811eda3b9074f8eb3803ea37683200d9ecbdd72",
+      "candidate": "06b44ae1f0bfc29c5cc3c26a2811eda3b9074f8eb3803ea37683200d9ecbdd72"
+    },
+    "random/43": {
+      "reference": "89765a69ccdee3feb52b99ee2f07d528eaaece82c5d51ff985078f2801bdafde",
+      "candidate": "89765a69ccdee3feb52b99ee2f07d528eaaece82c5d51ff985078f2801bdafde"
+    },
+    "fluvial/41": {
+      "reference": "dfc37084ee386053131314e33e26e84fcf7ea4efcf1b69d3bd32e0817f36aa5d",
+      "candidate": "dfc37084ee386053131314e33e26e84fcf7ea4efcf1b69d3bd32e0817f36aa5d"
+    },
+    "fluvial/42": {
+      "reference": "da8b624b2409826bd9e83f77236b53cc59da7392967a53d69ce183f3d5c08b29",
+      "candidate": "da8b624b2409826bd9e83f77236b53cc59da7392967a53d69ce183f3d5c08b29"
+    },
+    "fluvial/43": {
+      "reference": "b9aa7f558ff481f3004581cde9d3523c0170319b98d0b6fb37eb12ff83bf989f",
+      "candidate": "b9aa7f558ff481f3004581cde9d3523c0170319b98d0b6fb37eb12ff83bf989f"
+    },
+    "reef/41": {
+      "reference": "b8688d94a76ca9cbf2cb6dc4c45f4e6026ffb9325761e7e48f764358a93848cd",
+      "candidate": "b8688d94a76ca9cbf2cb6dc4c45f4e6026ffb9325761e7e48f764358a93848cd"
+    },
+    "reef/42": {
+      "reference": "ecaa03cc0b761984bdab77e0644132d9e1f7f08d391f560471a7ab6578d44aa8",
+      "candidate": "ecaa03cc0b761984bdab77e0644132d9e1f7f08d391f560471a7ab6578d44aa8"
+    },
+    "reef/43": {
+      "reference": "863ee409e326832b6b4e804cd133e0f8ac3022c5dfa9c2edfe992ef95c62d45a",
+      "candidate": "863ee409e326832b6b4e804cd133e0f8ac3022c5dfa9c2edfe992ef95c62d45a"
+    },
+    "passive/41": {
+      "reference": "bc10a9fd6c87054a5c649883f1d1dfc9b5d318549f07195d00fc433f897bc095",
+      "candidate": "bc10a9fd6c87054a5c649883f1d1dfc9b5d318549f07195d00fc433f897bc095"
+    },
+    "passive/42": {
+      "reference": "181503a9274d18eb5d387101877cff99256bbd48ac7e3c025282b59c5bb78047",
+      "candidate": "181503a9274d18eb5d387101877cff99256bbd48ac7e3c025282b59c5bb78047"
+    },
+    "passive/43": {
+      "reference": "914058a53c6ea902165e1b9b1ed1d7fe193d1934dbfac66f31a5af73e0d080fe",
+      "candidate": "914058a53c6ea902165e1b9b1ed1d7fe193d1934dbfac66f31a5af73e0d080fe"
+    }
+  },
+  "composite": {
+    "reference": {
+      "paris": 2189307454,
+      "aquitaine": 2674346814,
+      "north_sea": 1527887341,
+      "permian": 4223600074,
+      "gulf_coast": 3645896881,
+      "rift": 3214913266,
+      "foreland": 2151567532,
+      "random": 2899745153,
+      "fluvial": 632697349,
+      "reef": 3577214649,
+      "passive": 2758328582
+    },
+    "candidate": {
+      "paris": 1386237694,
+      "aquitaine": 2093548253,
+      "north_sea": 1363594822,
+      "permian": 2620177577,
+      "gulf_coast": 1331191041,
+      "rift": 336149962,
+      "foreland": 829886039,
+      "random": 3818651489,
+      "fluvial": 2758041089,
+      "reef": 1801252288,
+      "passive": 3761705488
+    }
+  }
+}

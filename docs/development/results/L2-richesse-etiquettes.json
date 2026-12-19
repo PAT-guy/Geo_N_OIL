@@ -1,0 +1,41 @@
+{
+  "version": 3,
+  "low": 0.055,
+  "high": 0.118,
+  "train": {
+    "before": {
+      "pauvre": 246,
+      "moyen": 165,
+      "riche": 21
+    },
+    "after": {
+      "pauvre": 87,
+      "moyen": 258,
+      "riche": 87
+    }
+  },
+  "test": {
+    "before": {
+      "pauvre": 264,
+      "moyen": 150,
+      "riche": 18
+    },
+    "after": {
+      "pauvre": 91,
+      "moyen": 276,
+      "riche": 65
+    }
+  },
+  "historical": {
+    "before": {
+      "pauvre": 275,
+      "moyen": 163,
+      "riche": 12
+    },
+    "after": {
+      "pauvre": 88,
+      "moyen": 288,
+      "riche": 74
+    }
+  }
+}

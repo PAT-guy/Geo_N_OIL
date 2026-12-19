@@ -1,0 +1,6 @@
+ok génération déterministe : deux chargements donnent la même charge et les mêmes probabilités brutes (48 cartes)
+ok chaque charge supérieure au plancher a une cuisine d'origine valide, distance cohérente (8640 blocs, 7166 sans cuisine)
+ok le texte d'explication est affiché pour tous les blocs forés (8640/8640)
+ok des blocs sont leur propre cuisine (9)
+ok aucune erreur JS 
+TOUT OK

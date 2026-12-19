@@ -16,7 +16,7 @@ const res = await pg.evaluate(()=>{ document.getElementById('tutorialModal').sty
     const top=[...blocks].filter(b=>b.estimate?.structPos!==undefined).sort((a,z)=>z.estimate.structPos-a.estimate.structPos);
     for(const b of top){ if(guideStudySpent() >= GUIDE_STUDY_CAP*MODES[G.mode].budget) break; performStudy(b.id,'seismic2d'); performStudy(b.id,'seismic3d'); }
     const g = guideCompute(); const positif = blocks.some(b=>!b.well&&!b.dryHole&&b.estimate?.prob!==undefined&&b.studies.some(s=>s.type==='seismic3d')&&(guideEV(b)||{ev:-1}).ev>0);
-    const nouvelleEtude = g && /guideDo\('(seismic2d|seismic3d|section)'/.test(g.act?.call||'');
+    const nouvelleEtude = g && /guideDo\('(seismic2d|seismic3d|section|newsection)'/.test(g.act?.call||'');
     if(!positif && !out.plafondSansRentable){ out.plafondSansRentable = { texte:g.text.slice(0,95), action:g.act ? g.act.label : null, nouvelleEtudeRecommandee:nouvelleEtude }; }
     if(positif && !out.plafondAvecRentable){ out.plafondAvecRentable = { texte:g.text.slice(0,60), action:g.act ? g.act.label : null, nouvelleEtudeRecommandee:nouvelleEtude }; }
   }

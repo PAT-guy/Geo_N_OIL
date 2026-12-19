@@ -24,7 +24,7 @@ const PRIM = {"paris":2189307454,"aquitaine":2674346814,"north_sea":1527887341,"
     for(const bs of ['north_sea','gulf_coast','paris','hydrogen','helium']){ let withLow=0; for(let i=1;i<=20;i++){ await start(bs,String(300+i),12,false); const has=blocks.some(b=>b.horizons.some(h=>h.lowerSys)); if(has) withLow++;
         if(bs==='north_sea' && i<=6) blocks.forEach(b=>{ const H=b.horizons, li=H.map((h,k)=>h.lowerSys?k:-1).filter(k=>k>=0); if(!li.length) return; o.ord.n++; const bi=H.length-1; const consecutive = li.length===3 && li[1]===li[0]+1 && li[2]===li[0]+2 && li[2]===bi-1 && H[bi].role==='basement'; const roles = li.map(k=>H[k].role).join(); if(!consecutive || roles!=='seal,reservoir,source') o.ord.bad++;
           const old = x=>{ const a=layerAge(x); return a ? Math.max(a.from,a.to) : null; }; const aboveMax = Math.max(0,...H.slice(0,li[0]).map(x=>old(x)??0)); li.forEach(k=>{ const a=old(H[k]); if(a!==null && a < aboveMax-5) o.ord.chron++; }); });
-        blocks.forEach(b=>{ (b.systems||[]).forEach(q=>{ o.inv.n++; if(!(q.srcRi<0 ? q.src===0 && q.prob===0 && !q.hc : q.prob>=0.01 && q.prob<=0.95) || (q.gas !== (q.matClass==='Surmature (gaz)')) || !b.horizons[q.ri] || b.horizons[q.ri].role!=='reservoir' || q.ri===b.horizons.findIndex(h=>h.role==='reservoir' && !h.upperSys) || (q.lower && q.srcDir!=='montante' && q.srcDir!=='aucune' && q.srcDir!=='descendante')) o.inv.bad++; }); }); }
+        blocks.forEach(b=>{ (b.systems||[]).forEach(q=>{ o.inv.n++; if(!((q.oilPotential===0 && q.gasPotential===0) ? (q.src===0 && q.prob===0 && !q.hc) : (q.prob>=0.01 && q.prob<=0.95)) || (q.gas !== (q.matClass==='Surmature (gaz)')) || !b.horizons[q.ri] || b.horizons[q.ri].role!=='reservoir' || q.ri===b.horizons.findIndex(h=>h.role==='reservoir' && !h.upperSys) || (q.lower && q.srcDir!=='montante' && q.srcDir!=='aucune' && q.srcDir!=='descendante')) o.inv.bad++; }); }); }
       o.rate[bs]=withLow/20; }
     // 3. fluides selon la profondeur (mer du Nord et Gulf Coast)
     for(const bs of ['north_sea','gulf_coast']){ const gas=[], oil=[]; for(let i=1;i<=6;i++){ await start(bs,String(320+i),14,false); blocks.forEach(b=>(b.systems||[]).forEach(q=>(q.gas?gas:oil).push(q.top))); } const m=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0; o.fluid[bs]={ gas:m(gas), oil:m(oil), ng:gas.length, no:oil.length }; }
@@ -57,10 +57,13 @@ const PRIM = {"paris":2189307454,"aquitaine":2674346814,"north_sea":1527887341,"
     o.depth8000 = /Math\.min\(8000/.test(renderSection.toString());
     return o; });
   console.log(JSON.stringify({ rate:r.rate, fluid:r.fluid, log:r.log, st:r.st }));
-  for(const bs of Object.keys(PRIM)) ok(r.prim[bs]===PRIM[bs], 'système principal inchangé : '+bs+' (probabilité, qualité, piège, profondeur, charge, réservoir, couverture)');
+  // L2 change volontairement charge et Pg. La géométrie et les propriétés
+  // stables de V5.283 sont vérifiées dans geometrie_charge_l2.js.
+  const l2=require('../fixtures/signatures-charge-l2.json');
+  for(const bs of Object.keys(PRIM)) ok(r.prim[bs]===l2[bs], 'signature reproductible du modèle de charge L2 : '+bs);
   ok(r.rate.north_sea>=0.5 && r.rate.gulf_coast>=0.5 && r.rate.paris<=0.65 && r.rate.hydrogen===0 && r.rate.helium===0, 'système inférieur : '+Math.round(r.rate.north_sea*100)+' % des cartes en mer du Nord, '+Math.round(r.rate.gulf_coast*100)+' % en Gulf Coast, '+Math.round(r.rate.paris*100)+' % à Paris, jamais en hydrogène ni hélium');
   ok(r.ord.n>100 && r.ord.bad===0 && r.ord.chron===0, 'système inférieur : couverture, réservoir et roche-mère consécutifs juste avant le socle, plus anciens que ce qui est au-dessus ('+r.ord.n+' blocs, '+r.ord.bad+' erreurs d\'ordre, '+r.ord.chron+' inversions d\'âge)');
-  ok(r.inv.n>2000 && r.inv.bad===0, 'systèmes : charge nulle sans trajet, probabilité de 0,01 à 0,95 avec trajet, fluide cohérent avec la maturité, jamais le réservoir principal ('+r.inv.n+' systèmes)');
+  ok(r.inv.n>2000 && r.inv.bad===0, 'systèmes : charge nulle sans potentiel, probabilité de 0,01 à 0,95 avec potentiel, fluide cohérent avec la maturité, jamais le réservoir principal ('+r.inv.n+' systèmes)');
   ok(r.fluid.north_sea.ng>50 && r.fluid.gulf_coast.ng>50 && r.fluid.north_sea.gas>r.fluid.north_sea.oil && r.fluid.gulf_coast.gas>r.fluid.gulf_coast.oil, 'le gaz est plus profond que l\'huile : mer du Nord '+Math.round(r.fluid.north_sea.oil)+' m (huile) contre '+Math.round(r.fluid.north_sea.gas)+' m (gaz), Gulf Coast '+Math.round(r.fluid.gulf_coast.oil)+' m contre '+Math.round(r.fluid.gulf_coast.gas)+' m');
   ok(r.det, 'systèmes déterministes pour une graine');
   ok(r.found, 'bloc à système inférieur chargé trouvé');

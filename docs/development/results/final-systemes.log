@@ -1,0 +1,30 @@
+{"rate":{"north_sea":0.9,"gulf_coast":0.9,"paris":0.4,"hydrogen":0,"helium":0},"fluid":{"north_sea":{"gas":3784.8987341772154,"oil":2716.2827763496143,"ng":790,"no":1167},"gulf_coast":{"gas":4911.278637770898,"oil":3862.850530376085,"ng":323,"no":1037}},"log":{"rtHc":11.993801457348155,"rtWater":3.160583894634408,"n":8,"rhoHc":2.467013136903573,"rhoWater":2.4911425503658635,"gas":true},"st":{"same":{"launched":true,"ok":true,"q0":219.68349163416227,"done":true},"conv":{"gasInOil":0.18,"oilInGas":5.555555555555555,"gasInGas":1},"refusEau":true,"refusFait":true}}
+ECHEC système principal inchangé : paris (probabilité, qualité, piège, profondeur, charge, réservoir, couverture)
+ECHEC système principal inchangé : aquitaine (probabilité, qualité, piège, profondeur, charge, réservoir, couverture)
+ECHEC système principal inchangé : north_sea (probabilité, qualité, piège, profondeur, charge, réservoir, couverture)
+ECHEC système principal inchangé : permian (probabilité, qualité, piège, profondeur, charge, réservoir, couverture)
+ECHEC système principal inchangé : gulf_coast (probabilité, qualité, piège, profondeur, charge, réservoir, couverture)
+ECHEC système principal inchangé : rift (probabilité, qualité, piège, profondeur, charge, réservoir, couverture)
+ECHEC système principal inchangé : foreland (probabilité, qualité, piège, profondeur, charge, réservoir, couverture)
+ECHEC système principal inchangé : random (probabilité, qualité, piège, profondeur, charge, réservoir, couverture)
+ECHEC système principal inchangé : fluvial (probabilité, qualité, piège, profondeur, charge, réservoir, couverture)
+ECHEC système principal inchangé : reef (probabilité, qualité, piège, profondeur, charge, réservoir, couverture)
+ECHEC système principal inchangé : passive (probabilité, qualité, piège, profondeur, charge, réservoir, couverture)
+ok système inférieur : 90 % des cartes en mer du Nord, 90 % en Gulf Coast, 40 % à Paris, jamais en hydrogène ni hélium
+ok système inférieur : couverture, réservoir et roche-mère consécutifs juste avant le socle, plus anciens que ce qui est au-dessus (864 blocs, 0 erreurs d'ordre, 0 inversions d'âge)
+ok systèmes : probabilité entre 0,01 et 0,95, fluide cohérent avec la maturité, jamais le réservoir principal (11422 systèmes)
+ok le gaz est plus profond que l'huile : mer du Nord 2716 m (huile) contre 3785 m (gaz), Gulf Coast 3863 m contre 4911 m
+ok systèmes déterministes pour une graine
+ok bloc à système inférieur chargé trouvé
+ok fiche : rien avant la sismique, puis réservoirs possibles à contenu inconnu
+ok log : résistivité du réservoir inférieur chargé 12.0 Ω·m contre 3.2 Ω·m à l'eau
+ok log : densité plus basse dans le réservoir chargé (2.47 contre 2.49 g/cc)
+ok fiche après forage : tableau des systèmes superposés avec le fluide lu au log
+ok side-track sur le système confirmé : lancé, terminé, venue ajoutée au puits (+220 par mois)
+ok conversion de fluide : gaz sous un puits à huile ×0.18 (0,18), huile sous un puits à gaz ×5.56 (5,56), même fluide ×1.00
+ok side-track refusé sur un système à l'eau ou déjà complété
+ok les systèmes passent par la sauvegarde
+ok la coupe descend jusqu'à 8 000 m
+ok anglais : tableau et side-track sans reste de français
+ok aucune erreur JS 
+ECHECS: 11

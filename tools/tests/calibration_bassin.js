@@ -10,7 +10,10 @@ const { chromium } = require('playwright'); const path = require('path');
       const bs=[...blocks].sort((a,z)=>a.pRaw-z.pRaw); for(let i=1;i<bs.length;i++) if(bs[i].trueProbability < bs[i-1].trueProbability - 1e-12) { o.orderBad++; break; }
       const n=blocks.length, m=blocks.reduce((t,b)=>t+b.trueProbability,0)/n, hi=blocks.filter(b=>b.trueProbability>=0.25).length/n, n50=blocks.filter(b=>b.trueProbability>=0.2).length;
       o.means.push(m); o.his.push(hi); (o.byBt[bt]=o.byBt[bt]||[]).push(hi); if(n50 < 1) o.floorBad++;
-      if(blocks.some(b=>!isFinite(b.trueProbability) || b.trueProbability<0.01-1e-9 || b.trueProbability>0.95+1e-9)) o.nan++;
+      if(blocks.some(b=>{
+        const pg=b.trueProbability;
+        return b.srcFactor===0 ? pg!==0 : !Number.isFinite(pg) || pg<0.01-1e-9 || pg>0.95+1e-9;
+      })) o.nan++;
       const ri=mapRichness(); o.labels[ri.label]++; o.wUsed[PCAL_W]=(o.wUsed[PCAL_W]||0)+1; }
     const avg=a=>a.reduce((x,y)=>x+y,0)/a.length, srt=a=>[...a].sort((x,y)=>x-y);
     o.meanAvg=avg(o.means); o.meanMin=srt(o.means)[0]; o.meanMax=srt(o.means).at(-1); o.hiAvg=avg(o.his); o.hiMin=srt(o.his)[0]; o.hiMax=srt(o.his).at(-1);
@@ -19,7 +22,7 @@ const { chromium } = require('playwright'); const path = require('path');
     generateGeology(12,'paris',true,4242); const raw = blocks[5].pRaw; const withW = pCalibrate(raw); PCAL_MODE = 'rank'; PCAL_W = 0; const rankOnly = pCalibrate(raw); PCAL_W = 0.2; const mixed = pCalibrate(raw); PCAL_MODE = 'rose'; PCAL_W = 0; o.oldSave = withW === raw && Math.abs(mixed - rankOnly) < 0.5 && isFinite(rankOnly) && isFinite(mixed);
     o.richLog = true; return o; });
   ok(T.orderBad===0, 'l\'ordre des blocs est inchangé (la probabilité suit toujours la probabilité brute) sur '+T.maps+' cartes');
-  ok(T.nan===0, 'toutes les probabilités restent entre 1 et 95 %');
+  ok(T.nan===0, 'Pg nulle sans charge conventionnelle et comprise entre 1 et 95 % pour les pièges chargés');
   ok(T.floorBad===0, 'jouabilité : au moins un bloc à 20 % ou plus sur chaque carte (province productive garantie par la génération)');
   ok(T.hiMax-T.hiMin>=0.03, 'la part de blocs à 25 % ou plus varie d\'une carte à l\'autre : de '+Math.round(T.hiMin*100)+' % à '+Math.round(T.hiMax*100)+' %');
   ok(T.meanMax-T.meanMin>=0.03, 'la probabilité moyenne varie : de '+Math.round(T.meanMin*100)+' % à '+Math.round(T.meanMax*100)+' %');

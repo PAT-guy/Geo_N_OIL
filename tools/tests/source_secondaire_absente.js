@@ -2,7 +2,8 @@ const assert=require('node:assert/strict');
 const html=require('node:fs').readFileSync(require.resolve('../../index.html'),'utf8');
 const env={FRN:s=>s,clamp:(v,a,b)=>Math.max(a,Math.min(v,b)),systemProb:()=>0.5,
   seedToInt:()=>1,makeRng:()=>()=>0};
-const i=html.indexOf('function computeSystems(');
+const i=html.indexOf('function thermalYield(');
+assert.ok(i>=0);
 require('node:vm').runInNewContext(html.slice(i,html.indexOf('function generateGeology(',i)),env);
 const field=()=>0.9;
 const context={x:0,y:0,sysFields:{src:field,res:field,seal:field},

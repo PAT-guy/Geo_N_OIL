@@ -1,0 +1,4 @@
+ok cuisines matures suffisantes sur 1440 cartes (0 manquantes) []
+ok parmi les 3 meilleurs blocs de chaque carte, au moins un est chargé par une cuisine mature (ou par faille), tolérance 3 % (0 cartes sans)
+ok aucune erreur JS 
+TOUT OK

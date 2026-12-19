@@ -1,0 +1,518 @@
+{
+  "decouverte": {
+    "pairs": 60,
+    "reference": {
+      "reached": 60,
+      "stoppedEarly": 0,
+      "stalled": 0,
+      "neverDrilled": 0,
+      "drilledWithoutProducer": 0,
+      "producerWithoutMargin": 0,
+      "reachedMedianMonth": 2.0,
+      "reachedMedianNetOutlayM": 2.521741937556967,
+      "reachedMedianStudySpendM": 0.99
+    },
+    "candidat": {
+      "reached": 60,
+      "stoppedEarly": 0,
+      "stalled": 0,
+      "neverDrilled": 0,
+      "drilledWithoutProducer": 0,
+      "producerWithoutMargin": 0,
+      "reachedMedianMonth": 2.0,
+      "reachedMedianNetOutlayM": 2.360920833143256,
+      "reachedMedianStudySpendM": 0.99
+    },
+    "success": {
+      "n": 60,
+      "reference": 1,
+      "candidat": 1,
+      "delta": 0,
+      "ic95": [
+        0,
+        0
+      ]
+    },
+    "monthsCappedAt60": {
+      "n": 60,
+      "reference": 2,
+      "candidat": 2,
+      "delta": 0,
+      "ic95": [
+        0,
+        0
+      ]
+    },
+    "operatingMarginMonth": {
+      "n": 60,
+      "reference": 2,
+      "candidat": 2,
+      "delta": 0,
+      "ic95": [
+        0,
+        0
+      ]
+    },
+    "drillingStartMonth": {
+      "n": 60,
+      "reference": 0,
+      "candidat": 0,
+      "delta": 0,
+      "ic95": [
+        0,
+        0
+      ]
+    },
+    "drillCostM": {
+      "n": 60,
+      "reference": 0.5067411344144682,
+      "candidat": 0.5018144077109026,
+      "delta": -0.004926726703565591,
+      "ic95": [
+        -0.028840640588146598,
+        0.019378544598039317
+      ]
+    },
+    "netOutlayM": {
+      "n": 60,
+      "reference": 2.696552997907472,
+      "candidat": 2.51453157792913,
+      "delta": -0.18202141997834145,
+      "ic95": [
+        -0.27653741383549946,
+        -0.07992866397347151
+      ]
+    },
+    "cashUsedM": {
+      "n": 60,
+      "reference": 2.378918615937417,
+      "candidat": 2.211898030829443,
+      "delta": -0.16702058510797418,
+      "ic95": [
+        -0.27163170758857597,
+        -0.06099498816664035
+      ]
+    },
+    "studySpendM": {
+      "n": 60,
+      "reference": 0.9763000000000001,
+      "candidat": 0.9684,
+      "delta": -0.007900000000000003,
+      "ic95": [
+        -0.03140000000000001,
+        0.013399999999999997
+      ]
+    },
+    "attempts": {
+      "n": 60,
+      "reference": 3.6666666666666665,
+      "candidat": 3.2666666666666666,
+      "delta": -0.4,
+      "ic95": [
+        -0.6,
+        -0.2
+      ]
+    },
+    "firstPg": {
+      "n": 60,
+      "reference": 0.6604767230008836,
+      "candidat": 0.6875199466309067,
+      "delta": 0.027043223630023174,
+      "ic95": [
+        -0.0005023410217750935,
+        0.05507381518319685
+      ]
+    },
+    "firstEstimatedPg": {
+      "n": 60,
+      "reference": 0.6229803256321944,
+      "candidat": 0.6510573251965623,
+      "delta": 0.028076999564367985,
+      "ic95": [
+        0.003972369763952036,
+        0.05221805338711318
+      ]
+    },
+    "firstPgRankRelative": {
+      "n": 60,
+      "reference": 0.10416666666666667,
+      "candidat": 0.11484375,
+      "delta": 0.010677083333333334,
+      "ic95": [
+        -0.0067708333333333336,
+        0.029166666666666667
+      ]
+    },
+    "mapProspectsAbove40": {
+      "n": 60,
+      "reference": 16.333333333333332,
+      "candidat": 15.833333333333334,
+      "delta": -0.5,
+      "ic95": [
+        -1.8666666666666667,
+        0.9333333333333333
+      ]
+    },
+    "campaign": {
+      "toutes": {
+        "n": 60,
+        "referenceWins": 57,
+        "candidateWins": 58
+      },
+      "margePositiveDesDeuxCotes": {
+        "n": 60,
+        "referenceWins": 57,
+        "candidateWins": 58
+      },
+      "autresPaires": {
+        "n": 0,
+        "referenceWins": 0,
+        "candidateWins": 0
+      }
+    }
+  },
+  "junior": {
+    "pairs": 60,
+    "reference": {
+      "reached": 43,
+      "stoppedEarly": 0,
+      "stalled": 0,
+      "neverDrilled": 4,
+      "drilledWithoutProducer": 13,
+      "producerWithoutMargin": 0,
+      "reachedMedianMonth": 4,
+      "reachedMedianNetOutlayM": 5.7329909919549165,
+      "reachedMedianStudySpendM": 1.053
+    },
+    "candidat": {
+      "reached": 39,
+      "stoppedEarly": 0,
+      "stalled": 0,
+      "neverDrilled": 7,
+      "drilledWithoutProducer": 14,
+      "producerWithoutMargin": 0,
+      "reachedMedianMonth": 4,
+      "reachedMedianNetOutlayM": 5.7329909919549165,
+      "reachedMedianStudySpendM": 1.053
+    },
+    "success": {
+      "n": 60,
+      "reference": 0.7166666666666667,
+      "candidat": 0.65,
+      "delta": -0.06666666666666667,
+      "ic95": [
+        -0.16666666666666666,
+        0.03333333333333333
+      ]
+    },
+    "monthsCappedAt60": {
+      "n": 60,
+      "reference": 20.283333333333335,
+      "candidat": 24.083333333333332,
+      "delta": 3.8,
+      "ic95": [
+        -1.6833333333333333,
+        9.416666666666666
+      ]
+    },
+    "operatingMarginMonth": {
+      "n": 36,
+      "reference": 4.75,
+      "candidat": 4.722222222222222,
+      "delta": -0.027777777777777776,
+      "ic95": [
+        -0.19444444444444445,
+        0.1388888888888889
+      ]
+    },
+    "drillingStartMonth": {
+      "n": 53,
+      "reference": 1.150943396226415,
+      "candidat": 1.150943396226415,
+      "delta": 0,
+      "ic95": [
+        -0.05660377358490566,
+        0.05660377358490566
+      ]
+    },
+    "drillCostM": {
+      "n": 53,
+      "reference": 1.649669567986429,
+      "candidat": 1.6445288717296638,
+      "delta": -0.005140696256765303,
+      "ic95": [
+        -0.22925233351792967,
+        0.1995973124617961
+      ]
+    },
+    "netOutlayM": {
+      "n": 36,
+      "reference": 6.48947531268789,
+      "candidat": 6.434884730049094,
+      "delta": -0.05459058263879615,
+      "ic95": [
+        -0.482362174809428,
+        0.297772203103993
+      ]
+    },
+    "cashUsedM": {
+      "n": 36,
+      "reference": 6.033736062031948,
+      "candidat": 5.983607895878626,
+      "delta": -0.050128166153322364,
+      "ic95": [
+        -0.4737318974521847,
+        0.33065155839682925
+      ]
+    },
+    "studySpendM": {
+      "n": 36,
+      "reference": 1.0859166666666666,
+      "candidat": 1.07675,
+      "delta": -0.009166666666666665,
+      "ic95": [
+        -0.043833333333333335,
+        0.02191666666666666
+      ]
+    },
+    "attempts": {
+      "n": 36,
+      "reference": 2.6944444444444446,
+      "candidat": 2.4166666666666665,
+      "delta": -0.2777777777777778,
+      "ic95": [
+        -0.4722222222222222,
+        -0.1111111111111111
+      ]
+    },
+    "firstPg": {
+      "n": 53,
+      "reference": 0.5282417130584283,
+      "candidat": 0.4995991314500417,
+      "delta": -0.028642581608386616,
+      "ic95": [
+        -0.08845026797568883,
+        0.03225141845576053
+      ]
+    },
+    "firstEstimatedPg": {
+      "n": 44,
+      "reference": 0.48019805293160644,
+      "candidat": 0.4456380753896091,
+      "delta": -0.034559977541997376,
+      "ic95": [
+        -0.09885235706425766,
+        0.0307163796780926
+      ]
+    },
+    "firstPgRankRelative": {
+      "n": 53,
+      "reference": 0.10363529417899799,
+      "candidat": 0.09532921283179961,
+      "delta": -0.008306081347198383,
+      "ic95": [
+        -0.03217663647570467,
+        0.016617709216699385
+      ]
+    },
+    "mapProspectsAbove40": {
+      "n": 60,
+      "reference": 18.5,
+      "candidat": 15.666666666666666,
+      "delta": -2.8333333333333335,
+      "ic95": [
+        -4.5,
+        -1.35
+      ]
+    },
+    "campaign": {
+      "toutes": {
+        "n": 60,
+        "referenceWins": 35,
+        "candidateWins": 28
+      },
+      "margePositiveDesDeuxCotes": {
+        "n": 36,
+        "referenceWins": 29,
+        "candidateWins": 26
+      },
+      "autresPaires": {
+        "n": 24,
+        "referenceWins": 6,
+        "candidateWins": 2
+      }
+    }
+  },
+  "expert": {
+    "pairs": 60,
+    "reference": {
+      "reached": 31,
+      "stoppedEarly": 0,
+      "stalled": 0,
+      "neverDrilled": 8,
+      "drilledWithoutProducer": 21,
+      "producerWithoutMargin": 0,
+      "reachedMedianMonth": 3,
+      "reachedMedianNetOutlayM": 4.989522782054933,
+      "reachedMedianStudySpendM": 0.987
+    },
+    "candidat": {
+      "reached": 26,
+      "stoppedEarly": 0,
+      "stalled": 0,
+      "neverDrilled": 11,
+      "drilledWithoutProducer": 23,
+      "producerWithoutMargin": 0,
+      "reachedMedianMonth": 3.0,
+      "reachedMedianNetOutlayM": 4.998602951816251,
+      "reachedMedianStudySpendM": 0.9630000000000001
+    },
+    "success": {
+      "n": 60,
+      "reference": 0.5166666666666667,
+      "candidat": 0.43333333333333335,
+      "delta": -0.08333333333333333,
+      "ic95": [
+        -0.18333333333333332,
+        0
+      ]
+    },
+    "monthsCappedAt60": {
+      "n": 60,
+      "reference": 31.5,
+      "candidat": 36.166666666666664,
+      "delta": 4.666666666666667,
+      "ic95": [
+        -0.9166666666666666,
+        10.316666666666666
+      ]
+    },
+    "operatingMarginMonth": {
+      "n": 24,
+      "reference": 5.166666666666667,
+      "candidat": 5.083333333333333,
+      "delta": -0.08333333333333333,
+      "ic95": [
+        -0.20833333333333334,
+        0
+      ]
+    },
+    "drillingStartMonth": {
+      "n": 49,
+      "reference": 1.9591836734693877,
+      "candidat": 1.6734693877551021,
+      "delta": -0.2857142857142857,
+      "ic95": [
+        -0.8367346938775511,
+        0.04081632653061224
+      ]
+    },
+    "drillCostM": {
+      "n": 49,
+      "reference": 1.2452601407460742,
+      "candidat": 1.3313738969194384,
+      "delta": 0.08611375617336431,
+      "ic95": [
+        3.370195257770995e-05,
+        0.25136920063269214
+      ]
+    },
+    "netOutlayM": {
+      "n": 24,
+      "reference": 4.690602783065383,
+      "candidat": 4.230538483442417,
+      "delta": -0.4600642996229667,
+      "ic95": [
+        -0.8788888346959073,
+        -0.1387073561668678
+      ]
+    },
+    "cashUsedM": {
+      "n": 24,
+      "reference": 4.365939883132645,
+      "candidat": 3.91808814958438,
+      "delta": -0.4478517335482648,
+      "ic95": [
+        -0.8765223449802,
+        -0.11040103531878154
+      ]
+    },
+    "studySpendM": {
+      "n": 24,
+      "reference": 0.978,
+      "candidat": 0.971375,
+      "delta": -0.0066250000000000015,
+      "ic95": [
+        -0.041375,
+        0.03225
+      ]
+    },
+    "attempts": {
+      "n": 24,
+      "reference": 2.9166666666666665,
+      "candidat": 2.5,
+      "delta": -0.4166666666666667,
+      "ic95": [
+        -0.7083333333333334,
+        -0.16666666666666666
+      ]
+    },
+    "firstPg": {
+      "n": 49,
+      "reference": 0.5090218317687427,
+      "candidat": 0.47461236503607795,
+      "delta": -0.03440946673266476,
+      "ic95": [
+        -0.10052859833780245,
+        0.030904733115310265
+      ]
+    },
+    "firstEstimatedPg": {
+      "n": 45,
+      "reference": 0.4692873995627277,
+      "candidat": 0.43726874397449284,
+      "delta": -0.03201865558823486,
+      "ic95": [
+        -0.0952573565774093,
+        0.030620085522424848
+      ]
+    },
+    "firstPgRankRelative": {
+      "n": 49,
+      "reference": 0.1096731372000005,
+      "candidat": 0.10254429596546126,
+      "delta": -0.007128841234539252,
+      "ic95": [
+        -0.03413791122757688,
+        0.01912678889433031
+      ]
+    },
+    "mapProspectsAbove40": {
+      "n": 60,
+      "reference": 18.5,
+      "candidat": 15.666666666666666,
+      "delta": -2.8333333333333335,
+      "ic95": [
+        -4.45,
+        -1.3333333333333333
+      ]
+    },
+    "campaign": {
+      "toutes": {
+        "n": 60,
+        "referenceWins": 24,
+        "candidateWins": 18
+      },
+      "margePositiveDesDeuxCotes": {
+        "n": 24,
+        "referenceWins": 18,
+        "candidateWins": 17
+      },
+      "autresPaires": {
+        "n": 36,
+        "referenceWins": 6,
+        "candidateWins": 1
+      }
+    }
+  }
+}

@@ -11,9 +11,9 @@ const REF12 = {"paris":920171757,"aquitaine":-15893764,"north_sea":1197749434,"f
 (async()=>{ let ko=0; const ok=(c,m)=>{ if(!c){ko++; console.log('ECHEC',m);} else console.log('ok',m); };
   const br=await chromium.launch(); const pg=await br.newPage(); const errs=[]; pg.on('pageerror',e=>errs.push(e.message));
   await pg.addInitScript(()=>{try{localStorage.setItem('geoexplorer_tutorialSeen','1');localStorage.setItem('geoexplorer_played','1')}catch(e){}}); await pg.goto('file://'+path.resolve(__dirname,'../../index.html')); await pg.waitForTimeout(500);
-  const r=await pg.evaluate(async()=>{ const o={ h:{}, ext:{} };
-    for(const bs of ['paris','aquitaine','north_sea','fluvial','reef']){ let h=0; for(const sd of ['1','2','3','4','5']){ document.getElementById('geoSeed').value=sd; menuConfig.mode='expert'; menuConfig.basinType=bs; menuConfig.gridSize=12; labOptLaunch(); await new Promise(r=>setTimeout(r,120)); setSpeed(0);
-      blocks.forEach(b=>{ if(b.inSalt||b.isOffshore) return; h=(Math.imul(h,31)+Math.round(b.trueQuality*10)+Math.round(b.trueProbability*1e4))|0; }); } o.h[bs]=h; }
+  const r=await pg.evaluate(async()=>{ const o={ h:{}, qh:{}, ext:{} };
+    for(const bs of ['paris','aquitaine','north_sea','fluvial','reef']){ let h=0,qh=0; for(const sd of ['1','2','3','4','5']){ document.getElementById('geoSeed').value=sd; menuConfig.mode='expert'; menuConfig.basinType=bs; menuConfig.gridSize=12; labOptLaunch(); await new Promise(r=>setTimeout(r,120)); setSpeed(0);
+      blocks.forEach(b=>{ if(b.inSalt||b.isOffshore) return; h=(Math.imul(h,31)+Math.round(b.trueQuality*10)+Math.round(b.trueProbability*1e4))|0; qh=(Math.imul(qh,31)+Math.round(b.trueQuality*10))|0; }); } o.h[bs]=h; o.qh[bs]=qh; }
     // éventail deltaïque : distance maximale au centre de la carte des cases de sable, sur 12 et 40 cases, 6 graines
     for(const g of [12,40]){ let mx=0; for(let i=0;i<6;i++){ const f=makeChannelField('deltaic',g,'ech|'+i); for(let y=0;y<g;y++) for(let x=0;x<g;x++) if(f(x,y)>0.5){ const d=Math.hypot(x-g/2,y-g/2); if(d>mx) mx=d; } } o.ext[g]=mx; }
     // chenaux fluviatiles : longueur moyenne des tronçons de sable le long des lignes et des colonnes (largeur apparente d'un corps de sable), indépendante de la taille de la carte
@@ -22,7 +22,12 @@ const REF12 = {"paris":920171757,"aquitaine":-15893764,"north_sea":1197749434,"f
     o.rf={}; for(const g of [12,30]){ let c=0,n=0; for(let i=0;i<8;i++){ const f=makeChannelField('reef',g,'ech|'+i); for(let y=0;y<g;y++) for(let x=0;x<g;x++){ n++; if(f(x,y)>0.5) c++; } } o.rf[g]=c/n; }
     return o; });
   console.log(JSON.stringify(r));
-  for(const bs in REF12) ok(r.h[bs]===REF12[bs], 'carte 12 × 12 verrouillée (V5.79) : '+bs+' ('+r.h[bs]+')');
+  const signatures=require('../fixtures/signatures-facies-l2.json').echelle;
+  for(const [basin,legacy] of Object.entries(REF12)){
+    const expected=signatures[basin];
+    ok(expected.historical===legacy && r.qh[basin]===expected.stableQuality, 'qualité historique préservée dans carte 12 × 12 : '+basin);
+    ok(r.h[basin]===expected.l2, 'signature de probabilité L2 reproductible : '+basin);
+  }
   ok(r.ext[40] <= r.ext[12]*1.35 + 2, 'éventail deltaïque : même étendue sur 12 et 40 cases ('+r.ext[12].toFixed(1)+' et '+r.ext[40].toFixed(1)+' cases)');
   ok(Math.abs(r.fl[40]-r.fl[12]) < 0.3*r.fl[12], 'largeur apparente des chenaux fluviatiles comparable sur 12 et 40 cases ('+r.fl[12].toFixed(2)+' et '+r.fl[40].toFixed(2)+' cases)');
   ok(r.rf[30] > 0.6*r.rf[12] && r.rf[30] < 1.6*r.rf[12], 'densité de récifs par km² comparable sur 12 et 30 cases ('+(r.rf[12]*100).toFixed(0)+' % et '+(r.rf[30]*100).toFixed(0)+' %)');

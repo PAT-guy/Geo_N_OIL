@@ -41,7 +41,7 @@ const { chromium } = require('playwright'); const path = require('path');
         // des réservoirs secondaires, par exemple deepResProb, qu'il n'appartient pas à ce protocole de vérifier).
         if(n>0){ const H = blocks[0].horizons; for(let i=1;i<H.length;i++){ if(!H[i-1].secRes && !H[i].secRes) continue; const a=layerAge(H[i-1]), b=layerAge(H[i]); if(a && b && Math.max(a.from,a.to) > Math.max(b.from,b.to) + 5) o.ageBad++; } }
         // 9. systèmes : chaque réservoir secondaire chargé ou non a une entrée dans systems, probabilité plausible
-        blocks.forEach(b=>{ (b.systems||[]).forEach(q=>{ if(b.horizons[q.ri]?.secRes){ o.nSys++; const valid=q.srcRi<0 ? q.src===0 && q.prob===0 && !q.hc : q.prob>=0.01 && q.prob<=0.95; if(!valid) o.sysOk=false; } }); });
+        blocks.forEach(b=>{ (b.systems||[]).forEach(q=>{ if(b.horizons[q.ri]?.secRes){ o.nSys++; if(!((q.oilPotential===0 && q.gasPotential===0) ? (q.src===0 && q.prob===0 && !q.hc) : (q.prob>=0.01 && q.prob<=0.95))) o.sysOk=false; } }); });
       }
     }
     // 2. jamais en hydrogène ni hélium
@@ -114,7 +114,7 @@ const { chromium } = require('playwright'); const path = require('path');
   ok(r.invariant.length===0, 'profondeur de la roche-mère, du socle et facteurs du système principal identiques avec ou sans l\'option ('+JSON.stringify(r.invariant.slice(0,3))+')');
   ok(r.secresDecouverte===false, 'préréglage Découverte : option secres désactivée');
   ok(r.decouverteHasSec===false, 'préréglage Découverte : aucun réservoir secondaire généré');
-  ok(r.nSys>0 && r.sysOk, 'chaque réservoir secondaire a une entrée dans systems, probabilité nulle sans trajet de charge et bornée avec une source ('+r.nSys+')');
+  ok(r.nSys>0 && r.sysOk, 'chaque réservoir secondaire a une entrée dans systems, probabilité nulle sans potentiel et bornée avec potentiel ('+r.nSys+')');
   ok(r.saveOk, 'sauvegarde : aller-retour identique (horizons et réservoirs secondaires)');
   ok(r.lensVaries, 'lentille : l\'épaisseur d\'un réservoir secondaire varie d\'un bloc à l\'autre');
   ok(r.lensSumBad===0, 'lentille : les trois morceaux d\'une même hôte partagent le même indice d\'origine ('+r.lensSumBad+')');
